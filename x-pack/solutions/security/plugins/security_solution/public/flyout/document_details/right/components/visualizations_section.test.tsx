@@ -33,7 +33,6 @@ import { useExpandSection } from '../../../../flyout_v2/shared/hooks/use_expand_
 import { useInvestigateInTimeline } from '../../../../detections/components/alerts_table/timeline_actions/use_investigate_in_timeline';
 import { useGraphPreview } from '../../shared/hooks/use_graph_preview';
 import { useUpsellingComponent } from '../../../../common/hooks/use_upselling';
-import { useIsExperimentalFeatureEnabled } from '../../../../common/hooks/use_experimental_features';
 import { useSelectedPatterns } from '../../../../data_view_manager/hooks/use_selected_patterns';
 import { useNavigateToSessionView } from '../../shared/hooks/use_navigate_to_session_view';
 
@@ -106,7 +105,6 @@ describe('<VisualizationsSection />', () => {
       navigateToSessionView: jest.fn(),
     });
     (useSelectedPatterns as jest.Mock).mockReturnValue(['index']);
-    (useIsExperimentalFeatureEnabled as jest.Mock).mockReturnValue(true);
     mockUseAlertPrevalenceFromProcessTree.mockReturnValue({
       loading: false,
       error: false,

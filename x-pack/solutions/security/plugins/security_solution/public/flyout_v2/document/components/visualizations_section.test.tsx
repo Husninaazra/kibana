@@ -45,9 +45,6 @@ jest.mock('../../../detections/hooks/use_is_analyzer_enabled', () => ({
 jest.mock('../../../common/hooks/use_experimental_features', () => ({
   useIsExperimentalFeatureEnabled: jest.fn(),
 }));
-jest.mock('../../../sourcerer/containers', () => ({
-  useSourcererDataView: jest.fn(() => ({ selectedPatterns: [] })),
-}));
 jest.mock('../../../data_view_manager/hooks/use_selected_patterns', () => ({
   useSelectedPatterns: jest.fn(() => []),
 }));
