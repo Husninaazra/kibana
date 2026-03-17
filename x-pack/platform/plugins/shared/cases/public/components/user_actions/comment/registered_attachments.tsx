@@ -124,11 +124,43 @@ export const createRegisteredAttachmentUserActionBuilder = <
       ];
     }
 
-    const attachmentType = registry.get(attachmentTypeId);
+    let attachmentType;
+    try {
+      attachmentType = registry.get(attachmentTypeId);
+    } catch {
+      return [
+        {
+          username: (
+            <HoverableUserWithAvatarResolver
+              user={attachment.createdBy}
+              userProfiles={userProfiles}
+            />
+          ),
+          event: (
+            <>
+              {`${DEFAULT_EVENT_ATTACHMENT_TITLE} `}
+              <EuiCode>{attachmentTypeId}</EuiCode>
+            </>
+          ),
+          className: `comment-${attachment.type}-not-found`,
+          'data-test-subj': `comment-${attachment.type}-not-found`,
+          timestamp: <UserActionTimestamp createdAt={userAction.createdAt} />,
+          children: (
+            <EuiCallOut
+              announceOnMount={false}
+              title={ATTACHMENT_NOT_REGISTERED_ERROR}
+              color="danger"
+              iconType="warning"
+            />
+          ),
+        },
+      ];
+    }
 
+    const viewProps = getAttachmentViewProps();
     const props = {
-      ...getAttachmentViewProps(),
-      attachmentId: attachment.id,
+      ...viewProps,
+      attachmentId: viewProps.attachmentId ?? attachment.id,
       caseData: { id: caseData.id, title: caseData.title },
     };
 

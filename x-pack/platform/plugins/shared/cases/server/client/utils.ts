@@ -225,10 +225,13 @@ export const decodeCommentRequestV2 = (
   externalRefRegistry: ExternalReferenceAttachmentTypeRegistry,
   unifiedRegistry: UnifiedAttachmentTypeRegistry
 ) => {
-  if (isLegacyAttachmentRequest(attachment)) {
-    decodeCommentRequest(attachment, externalRefRegistry);
-  } else if (isUnifiedAttachmentRequest(attachment)) {
+  // Check unified first: { type: 'securityEvent', attachmentId, ... } is unified format;
+  // isLegacyAttachmentRequest would also be true (event is in LEGACY_ATTACHMENT_TYPES)
+  // but we must use unified validation when attachmentId is present
+  if (isUnifiedAttachmentRequest(attachment)) {
     decodeUnifiedCommentRequest(attachment, unifiedRegistry);
+  } else if (isLegacyAttachmentRequest(attachment)) {
+    decodeCommentRequest(attachment, externalRefRegistry);
   } else {
     assertUnreachable(attachment);
   }

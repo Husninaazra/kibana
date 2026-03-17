@@ -15,13 +15,14 @@ import type { UserActionBuilder, UserActionBuilderArgs } from '../types';
 import type { AttachmentUIV2 } from '../../../../common/ui/types';
 import { createCommonUpdateUserActionBuilder } from '../common';
 import * as i18n from './translations';
+import { createRegisteredAttachmentUserActionBuilder } from './registered_attachments';
 import { createUnifiedAttachmentUserActionBuilder } from './unified_attachment';
 import { createAlertAttachmentUserActionBuilder } from '../../attachments/alert/alert';
 import { createActionAttachmentUserActionBuilder } from '../../attachments/host_isolation/actions';
 import { createExternalReferenceAttachmentUserActionBuilder } from './external_reference';
 import { createPersistableStateAttachmentUserActionBuilder } from './persistable_state';
 import type { AttachmentType as AttachmentFrameworkAttachmentType } from '../../../client/attachment_framework/types';
-import { createEventAttachmentUserActionBuilder } from '../../attachments/event/event';
+import { EVENT_ATTACHMENT_TYPE } from '../../../../common/constants/attachments';
 import {
   isLegacyAttachmentRequest,
   isUnifiedAttachmentRequest,
@@ -74,6 +75,15 @@ const getDeleteLabelTitle = ({
           persistableStateAttachmentState: comment.persistableStateAttachmentState,
         }),
       });
+    }
+
+    if (comment.type === AttachmentType.event) {
+      const totalEvents = Array.isArray(comment.eventId) ? comment.eventId.length : 1;
+      const eventLabel =
+        totalEvents === 1
+          ? i18n.EVENT_COMMENT_LABEL_TITLE
+          : i18n.MULTIPLE_EVENTS_COMMENT_LABEL_TITLE(totalEvents);
+      return `${i18n.REMOVED_FIELD} ${eventLabel}`;
     }
   }
 
@@ -194,16 +204,37 @@ const getCreateCommentUserAction = ({
         return alertBuilder.build();
 
       case AttachmentType.event:
-        const eventBuilder = createEventAttachmentUserActionBuilder({
-          userProfiles,
-          attachment,
-          userAction,
-          onShowAlertDetails,
-          handleDeleteComment,
-          loadingCommentIds,
-        });
-
-        return eventBuilder.build();
+        if (unifiedAttachmentTypeRegistry.has(EVENT_ATTACHMENT_TYPE)) {
+          const eventAttachment = attachment as SnakeToCamelCase<{
+            id: string;
+            type: string;
+            eventId?: string | string[];
+            index?: string | string[];
+          }>;
+          const eventId = Array.isArray(eventAttachment.eventId)
+            ? eventAttachment.eventId[0]
+            : eventAttachment.eventId;
+          const eventIndex = Array.isArray(eventAttachment.index)
+            ? eventAttachment.index[0]
+            : eventAttachment.index;
+          const eventBuilder = createRegisteredAttachmentUserActionBuilder({
+            userAction,
+            userProfiles,
+            attachment,
+            registry: unifiedAttachmentTypeRegistry,
+            caseData,
+            handleDeleteComment,
+            isLoading: loadingCommentIds.includes(attachment.id),
+            getId: () => 'event',
+            getAttachmentViewProps: () => ({
+              attachmentId: eventId ?? '',
+              metadata: eventIndex != null ? { index: eventIndex } : undefined,
+              onShowEventDetails: onShowAlertDetails,
+            }),
+          });
+          return eventBuilder.build();
+        }
+        return [];
 
       case AttachmentType.actions:
         const actionBuilder = createActionAttachmentUserActionBuilder({
@@ -261,6 +292,7 @@ const getCreateCommentUserAction = ({
       loadingCommentIds,
       appId,
       euiTheme,
+      onShowAlertDetails,
     });
 
     return unifiedBuilder.build();

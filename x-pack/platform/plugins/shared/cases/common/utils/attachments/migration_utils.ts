@@ -32,3 +32,6 @@ export const toUnifiedAttachmentType = (type: string): string => {
 
 export const isCommentAttachmentType = (type?: string): boolean =>
   toLegacyAttachmentType(type) === AttachmentType.user;
+
+export const isEventAttachmentType = (type?: string): boolean =>
+  toLegacyAttachmentType(type) === AttachmentType.event;

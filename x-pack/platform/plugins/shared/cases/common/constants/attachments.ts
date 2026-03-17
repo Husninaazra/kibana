@@ -8,6 +8,7 @@ import { AttachmentType } from '../types/domain';
 
 // ----------------Unified attachment types-------------------------
 export const COMMENT_ATTACHMENT_TYPE = 'comment';
+export const EVENT_ATTACHMENT_TYPE = 'securityEvent';
 
 export const LEGACY_ATTACHMENT_TYPES = new Set([
   AttachmentType.actions,
@@ -18,7 +19,7 @@ export const LEGACY_ATTACHMENT_TYPES = new Set([
   AttachmentType.user,
 ]);
 
-export const UNIFIED_ATTACHMENT_TYPES = new Set([COMMENT_ATTACHMENT_TYPE]);
+export const UNIFIED_ATTACHMENT_TYPES = new Set([COMMENT_ATTACHMENT_TYPE, EVENT_ATTACHMENT_TYPE]);
 
 /**
  * Valid attachment types (legacy and unified).
@@ -33,6 +34,7 @@ export const VALID_ATTACHMENT_TYPES = new Set([
  */
 export const LEGACY_TO_UNIFIED_MAP: Record<string, string> = {
   [AttachmentType.user]: COMMENT_ATTACHMENT_TYPE,
+  [AttachmentType.event]: EVENT_ATTACHMENT_TYPE,
 } as const;
 
 /**
@@ -40,6 +42,7 @@ export const LEGACY_TO_UNIFIED_MAP: Record<string, string> = {
  */
 export const UNIFIED_TO_LEGACY_MAP: Record<string, string> = {
   [COMMENT_ATTACHMENT_TYPE]: AttachmentType.user,
+  [EVENT_ATTACHMENT_TYPE]: AttachmentType.event,
 } as const;
 
 /**
@@ -49,4 +52,6 @@ export const UNIFIED_TO_LEGACY_MAP: Record<string, string> = {
 export const MIGRATED_ATTACHMENT_TYPES = new Set<string>([
   AttachmentType.user,
   COMMENT_ATTACHMENT_TYPE,
+  AttachmentType.event,
+  EVENT_ATTACHMENT_TYPE,
 ]);

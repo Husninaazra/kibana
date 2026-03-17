@@ -23,6 +23,7 @@ type BuilderArgs = Pick<
   | 'loadingCommentIds'
   | 'appId'
   | 'euiTheme'
+  | 'onShowAlertDetails'
 > & {
   attachment: SnakeToCamelCase<UnifiedAttachment>;
   isLoading: boolean;
@@ -41,6 +42,7 @@ export const createUnifiedAttachmentUserActionBuilder = ({
   loadingCommentIds,
   appId,
   euiTheme,
+  onShowAlertDetails,
 }: BuilderArgs): ReturnType<UserActionBuilder> => {
   return createRegisteredAttachmentUserActionBuilder({
     userAction,
@@ -51,19 +53,29 @@ export const createUnifiedAttachmentUserActionBuilder = ({
     handleDeleteComment,
     isLoading,
     getId: () => toUnifiedAttachmentType(attachment.type),
-    getAttachmentViewProps: () => ({
-      data: attachment.data,
-      metadata: attachment.metadata,
-      createdBy: attachment.createdBy,
-      version: attachment.version,
-      caseData: { id: caseData.id, title: caseData.title },
-      rowContext: {
-        manageMarkdownEditIds,
-        selectedOutlineCommentId,
-        loadingCommentIds,
-        appId,
-        euiTheme,
-      },
-    }),
+    getAttachmentViewProps: () => {
+      const baseProps = {
+        data: attachment.data,
+        metadata: attachment.metadata,
+        createdBy: attachment.createdBy,
+        version: attachment.version,
+        caseData: { id: caseData.id, title: caseData.title },
+        rowContext: {
+          manageMarkdownEditIds,
+          selectedOutlineCommentId,
+          loadingCommentIds,
+          appId,
+          euiTheme,
+        },
+      };
+      if ('attachmentId' in attachment && attachment.attachmentId != null) {
+        return {
+          ...baseProps,
+          attachmentId: attachment.attachmentId as string,
+          onShowEventDetails: onShowAlertDetails,
+        };
+      }
+      return baseProps;
+    },
   });
 };
