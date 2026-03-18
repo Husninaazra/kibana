@@ -62,6 +62,7 @@ import {
   SERVER_APP_ID,
   CASE_ATTACHMENT_INDICATOR_TYPE_ID,
 } from '../common/constants';
+import { getEndpointActionAttachmentType } from './cases/attachments/endpoint_action';
 import { getEventAttachmentType } from './cases/attachments/event';
 import { registerEndpointRoutes } from './endpoint/routes/metadata';
 import { registerPolicyRoutes } from './endpoint/routes/policy';
@@ -429,6 +430,7 @@ export class Plugin implements ISecuritySolutionPlugin {
       id: CASE_ATTACHMENT_ENDPOINT_TYPE_ID,
     });
     plugins.cases.attachmentFramework.registerUnified(getEventAttachmentType());
+    plugins.cases.attachmentFramework.registerUnified(getEndpointActionAttachmentType());
 
     const { ruleDataService } = plugins.ruleRegistry;
     let ruleDataClient: IRuleDataClient | null = null;

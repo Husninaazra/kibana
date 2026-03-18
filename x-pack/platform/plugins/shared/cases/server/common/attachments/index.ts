@@ -7,6 +7,7 @@
 
 import {
   COMMENT_ATTACHMENT_TYPE,
+  ENDPOINT_ACTION_ATTACHMENT_TYPE,
   EVENT_ATTACHMENT_TYPE,
 } from '../../../common/constants/attachments';
 import { toUnifiedAttachmentType } from '../../../common/utils/attachments';
@@ -16,6 +17,7 @@ import type {
 } from '../types/attachments_v2';
 import { passThroughTransformer, type AttachmentTypeTransformer } from './base';
 import { commentAttachmentTransformer } from './comment';
+import { endpointActionAttachmentTransformer } from './endpoint_action';
 import { eventAttachmentTransformer } from './event';
 
 export { getCommentContentFromUnifiedPayload, commentAttachmentTransformer } from './comment';
@@ -55,6 +57,9 @@ export function getAttachmentTypeTransformers(
   }
   if (normalizedType === EVENT_ATTACHMENT_TYPE) {
     return eventAttachmentTransformer;
+  }
+  if (normalizedType === ENDPOINT_ACTION_ATTACHMENT_TYPE) {
+    return endpointActionAttachmentTransformer;
   }
   return passThroughTransformer;
 }

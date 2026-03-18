@@ -80,6 +80,8 @@ export type AlertsAttachedToCaseArgs = AttachedToCaseArgs;
 export interface AttachmentsAttachedToCaseArgs extends AttachedToCaseArgs {
   attachmentType: AttachmentType;
   aggregations: Record<string, estypes.AggregationsAggregationContainer>;
+  /** Saved object type for the filter. Defaults to CASE_COMMENT_SAVED_OBJECT. Use CASE_ATTACHMENT_SAVED_OBJECT for unified types. */
+  filterSavedObjectType?: string;
 }
 
 export interface CountActionsAttachedToCaseArgs extends AttachedToCaseArgs {

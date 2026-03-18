@@ -29,6 +29,10 @@ export {
   useCaseViewNavigation,
   useCaseViewParams,
 } from './common/navigation';
-export type { UnifiedReferenceAttachmentType } from './client/attachment_framework/types';
+export type {
+  UnifiedReferenceAttachmentType,
+  UnifiedValueAttachmentType,
+  UnifiedValueAttachmentViewProps,
+} from './client/attachment_framework/types';
 export { AttachmentActionType } from './client/attachment_framework/types';
 export { useCasesContext } from './components/cases_context/use_cases_context';

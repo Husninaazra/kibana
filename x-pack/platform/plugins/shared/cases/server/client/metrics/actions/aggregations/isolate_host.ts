@@ -7,7 +7,10 @@
 
 import { IsolateHostActionType } from '../../../../../common/types/domain';
 import type { SingleCaseMetricsResponse } from '../../../../../common/types/api';
-import { CASE_COMMENT_SAVED_OBJECT } from '../../../../../common/constants';
+import {
+  CASE_ATTACHMENT_SAVED_OBJECT,
+  CASE_COMMENT_SAVED_OBJECT,
+} from '../../../../../common/constants';
 import type { AggregationBuilder, AggregationResponse } from '../../types';
 
 interface ActionsAggregation {
@@ -17,15 +20,24 @@ interface ActionsAggregation {
 }
 type ActionsAggregationResponse = ActionsAggregation | undefined;
 
+/** Field path for legacy actions (cases-comments) */
+export const LEGACY_ACTIONS_FIELD = `${CASE_COMMENT_SAVED_OBJECT}.attributes.actions.type`;
+
+/** Field path for unified endpoint actions (cases-attachments) */
+export const UNIFIED_ENDPOINT_ACTION_FIELD = `${CASE_ATTACHMENT_SAVED_OBJECT}.attributes.data.action.type`;
+
 export class IsolateHostActions implements AggregationBuilder<SingleCaseMetricsResponse> {
   // uniqueValuesLimit should not be lower than the number of actions.type values (currently 2) or some information could be lost
-  constructor(private readonly uniqueValuesLimit: number = 10) {}
+  constructor(
+    private readonly uniqueValuesLimit: number = 10,
+    private readonly fieldPath: string = LEGACY_ACTIONS_FIELD
+  ) {}
 
   build() {
     return {
       actions: {
         terms: {
-          field: `${CASE_COMMENT_SAVED_OBJECT}.attributes.actions.type`,
+          field: this.fieldPath,
           size: this.uniqueValuesLimit,
         },
       },

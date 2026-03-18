@@ -10,7 +10,10 @@ import type {
   UnifiedReferenceAttachmentPayload,
   UnifiedValueAttachmentPayload,
 } from '../../types/domain';
-import { COMMENT_ATTACHMENT_TYPE } from '../../constants/attachments';
+import {
+  COMMENT_ATTACHMENT_TYPE,
+  ENDPOINT_ACTION_ATTACHMENT_TYPE,
+} from '../../constants/attachments';
 
 /**
  * A type narrowing function for  reference-based unified attachment.
@@ -51,3 +54,21 @@ export const isUnifiedCommentAttachment = (
   isUnifiedValueAttachmentRequest(attachment) &&
   attachment.type === COMMENT_ATTACHMENT_TYPE &&
   typeof attachment.data.content === 'string';
+
+/**
+ * A type narrowing function for unified endpoint action attachment.
+ */
+export const isUnifiedEndpointActionAttachment = (
+  attachment: AttachmentRequestV2
+): attachment is UnifiedValueAttachmentPayload & {
+  type: typeof ENDPOINT_ACTION_ATTACHMENT_TYPE;
+  data: {
+    content: string;
+    action: { type: string; targets: Array<{ hostname: string; endpointId: string }> };
+  };
+} =>
+  isUnifiedValueAttachmentRequest(attachment) &&
+  attachment.type === ENDPOINT_ACTION_ATTACHMENT_TYPE &&
+  attachment.data != null &&
+  typeof (attachment.data as { content?: string }).content === 'string' &&
+  typeof (attachment.data as { action?: unknown }).action === 'object';

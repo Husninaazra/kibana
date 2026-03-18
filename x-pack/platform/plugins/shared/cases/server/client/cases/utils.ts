@@ -40,7 +40,11 @@ import type { ExternalServiceComment, ExternalServiceIncident } from './types';
 import { getAlertIds } from '../utils';
 import type { CasesConnectorsMap } from '../../connectors';
 import { getCaseViewPath } from '../../common/utils';
-import { isLegacyAttachmentRequest } from '../../../common/utils/attachments';
+import { ENDPOINT_ACTION_ATTACHMENT_TYPE } from '../../../common/constants/attachments';
+import {
+  isLegacyAttachmentRequest,
+  isUnifiedEndpointActionAttachment,
+} from '../../../common/utils/attachments';
 import * as i18n from './translations';
 
 interface CreateIncidentArgs {
@@ -106,6 +110,26 @@ const getCommentContent = (comment: AttachmentV2): string => {
 
       return `${actionText} host ${firstHostname} ${additionalHostsText}with comment: ${comment.comment}`;
     }
+  }
+
+  if (isUnifiedEndpointActionAttachment(comment)) {
+    const data = comment.data as {
+      content: string;
+      action: { type: string; targets: Array<{ hostname: string }> };
+    };
+    const firstHostname =
+      data.action?.targets?.length > 0 ? data.action.targets[0].hostname : 'unknown';
+    const totalHosts = data.action?.targets?.length ?? 0;
+    const actionText =
+      data.action?.type === 'isolate'
+        ? 'Isolated'
+        : data.action?.type === 'unisolate'
+        ? 'Released'
+        : '';
+    const additionalHostsText = totalHosts - 1 > 0 ? `and ${totalHosts - 1} more ` : '';
+    return `${actionText} host ${firstHostname} ${additionalHostsText}with comment: ${
+      data.content ?? ''
+    }`;
   }
 
   return '';
@@ -266,8 +290,10 @@ export const formatComments = ({
 
   const commentsToBeUpdated = theCase.comments?.filter(
     (comment) =>
-      // We push only user's comments
-      (comment.type === AttachmentType.user || comment.type === AttachmentType.actions) &&
+      // We push only user's comments and endpoint action comments
+      (comment.type === AttachmentType.user ||
+        comment.type === AttachmentType.actions ||
+        comment.type === ENDPOINT_ACTION_ATTACHMENT_TYPE) &&
       commentsIdsToBeUpdated.has(comment.id)
   );
 
