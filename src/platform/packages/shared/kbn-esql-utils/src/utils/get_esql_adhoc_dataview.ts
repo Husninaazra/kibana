@@ -16,7 +16,7 @@ import {
 } from '@kbn/esql-types';
 import { getIndexPatternFromESQLQuery } from './get_index_pattern_from_query';
 
-const timeFieldCache = new Map<string, string | undefined>();
+const timeFieldCache = new Map<string, [string, string]>();
 
 // uses browser sha256 method with fallback if unavailable
 async function sha256(str: string) {
@@ -81,18 +81,22 @@ export async function getESQLAdHocDataview({
   }
 
   let timeField: string | undefined;
+  let timeFieldType: string | undefined;
   if (timeFieldCache.has(query)) {
-    timeField = timeFieldCache.get(query);
+    const cached = timeFieldCache.get(query);
+    timeField = cached?.[0];
+    timeFieldType = cached?.[1];
   } else if (http) {
     const encodedQuery = encodeURIComponent(query);
     const response = (await http.get(`${TIMEFIELD_ROUTE}${encodedQuery}`).catch((error) => {
       // eslint-disable-next-line no-console
       console.error('Failed to fetch the timefield', error);
       return undefined;
-    })) as { timeField?: string } | undefined;
+    })) as { timeField?: string; timeFieldType?: 'date' | 'date_nanos' } | undefined;
     timeField = response?.timeField;
-    if (response !== undefined) {
-      timeFieldCache.set(query, timeField);
+    timeFieldType = response?.timeFieldType ?? 'date';
+    if (timeField && timeFieldType) {
+      timeFieldCache.set(query, [timeField, timeFieldType]);
     }
   }
 
@@ -116,6 +120,18 @@ export async function getESQLAdHocDataview({
       id: dataViewId,
       allowNoIndex: options?.allowNoIndex,
       timeFieldName: timeField || undefined,
+      fields:
+        skipFetchFields && timeField && timeFieldType
+          ? {
+              [timeField]: {
+                name: timeField,
+                type: 'date',
+                esTypes: [timeFieldType],
+                searchable: true,
+                aggregatable: true,
+              },
+            }
+          : undefined,
     },
     // important to skip if you just need the dataview without the fields for performance reasons
     skipFetchFields
