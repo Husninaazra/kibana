@@ -25,7 +25,7 @@ import type {
 import { AttachmentActionType } from '../../../client/attachment_framework/types';
 import { UserActionTimestamp } from '../timestamp';
 import type { AttachmentTypeRegistry } from '../../../../common/registry';
-import type { Attachment } from '../../../../common/types/domain';
+import type { AttachmentV2 } from '../../../../common/types/domain';
 import type { UserActionBuilder, UserActionBuilderArgs } from '../types';
 import type { SnakeToCamelCase } from '../../../../common/types';
 import {
@@ -76,7 +76,7 @@ const getAttachmentRenderer = memoize((cachingKey: string) => {
 });
 
 export const createRegisteredAttachmentUserActionBuilder = <
-  C extends Attachment,
+  C extends AttachmentV2,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   R extends AttachmentTypeRegistry<AttachmentType<any>>
 >({
@@ -124,11 +124,43 @@ export const createRegisteredAttachmentUserActionBuilder = <
       ];
     }
 
-    const attachmentType = registry.get(attachmentTypeId);
+    let attachmentType;
+    try {
+      attachmentType = registry.get(attachmentTypeId);
+    } catch {
+      return [
+        {
+          username: (
+            <HoverableUserWithAvatarResolver
+              user={attachment.createdBy}
+              userProfiles={userProfiles}
+            />
+          ),
+          event: (
+            <>
+              {`${DEFAULT_EVENT_ATTACHMENT_TITLE} `}
+              <EuiCode>{attachmentTypeId}</EuiCode>
+            </>
+          ),
+          className: `comment-${attachment.type}-not-found`,
+          'data-test-subj': `comment-${attachment.type}-not-found`,
+          timestamp: <UserActionTimestamp createdAt={userAction.createdAt} />,
+          children: (
+            <EuiCallOut
+              announceOnMount={false}
+              title={ATTACHMENT_NOT_REGISTERED_ERROR}
+              color="danger"
+              iconType="warning"
+            />
+          ),
+        },
+      ];
+    }
 
+    const viewProps = getAttachmentViewProps();
     const props = {
-      ...getAttachmentViewProps(),
-      attachmentId: attachment.id,
+      ...viewProps,
+      attachmentId: viewProps.attachmentId ?? attachment.id,
       caseData: { id: caseData.id, title: caseData.title },
     };
 
@@ -139,6 +171,8 @@ export const createRegisteredAttachmentUserActionBuilder = <
     const [primaryActions, nonPrimaryActions] = partition(actions, 'isPrimary');
     const visiblePrimaryActions = primaryActions.slice(0, 2);
     const nonVisiblePrimaryActions = primaryActions.slice(2, primaryActions.length);
+    const className =
+      attachmentViewObject.className ?? `comment-${attachment.type}-attachment-${attachmentTypeId}`;
 
     return [
       {
@@ -148,7 +182,8 @@ export const createRegisteredAttachmentUserActionBuilder = <
             userProfiles={userProfiles}
           />
         ),
-        className: `comment-${attachment.type}-attachment-${attachmentTypeId}`,
+        className,
+        css: attachmentViewObject.css,
         event: attachmentViewObject.event,
         'data-test-subj': `comment-${attachment.type}-${attachmentTypeId}`,
         timestamp: <UserActionTimestamp createdAt={userAction.createdAt} />,

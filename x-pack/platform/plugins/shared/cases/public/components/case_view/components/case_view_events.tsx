@@ -12,12 +12,38 @@ import { css } from '@emotion/react';
 import { type CaseUI } from '../../../../common';
 import type { CaseViewProps } from '../types';
 
+import { EVENT_ATTACHMENT_TYPE } from '../../../../common/constants/attachments';
 import { AttachmentType, type EventAttachment } from '../../../../common/types/domain';
+import { isUnifiedReferenceAttachmentRequest } from '../../../../common/utils/attachments';
 
 interface CaseViewEventsProps {
   caseData: CaseUI;
   renderEventsTable: CaseViewProps['renderEventsTable'];
 }
+
+const toEventItem = (
+  attachment: { type: string } & (
+    | { eventId: string | string[]; index?: string | string[] }
+    | { attachmentId: string; metadata?: { index?: string } }
+  )
+): Array<{ eventId: string; index: string }> => {
+  if (isUnifiedReferenceAttachmentRequest(attachment)) {
+    const unified = attachment as { attachmentId: string; metadata?: { index?: string } };
+    return [
+      {
+        eventId: unified.attachmentId,
+        index: unified.metadata?.index ?? '',
+      },
+    ];
+  }
+  const legacy = attachment as EventAttachment;
+  const eventIds = Array.isArray(legacy.eventId) ? legacy.eventId : [legacy.eventId];
+  const indices = Array.isArray(legacy.index) ? legacy.index : [legacy.index];
+  return eventIds.map((eventId, i) => ({
+    eventId,
+    index: indices[i] ?? '',
+  }));
+};
 
 export const CaseViewEvents = ({
   caseData,
@@ -26,15 +52,11 @@ export const CaseViewEvents = ({
   const events = useMemo(
     () =>
       caseData.comments
-        .filter((comment) => comment.type === AttachmentType.event)
-        .map((attachment) => {
-          const eventAttachment = attachment as unknown as EventAttachment;
-
-          return {
-            eventId: eventAttachment.eventId,
-            index: eventAttachment.index,
-          };
-        }),
+        .filter(
+          (comment) =>
+            comment.type === AttachmentType.event || comment.type === EVENT_ATTACHMENT_TYPE
+        )
+        .flatMap((attachment) => toEventItem(attachment as EventAttachment)),
     [caseData.comments]
   );
 

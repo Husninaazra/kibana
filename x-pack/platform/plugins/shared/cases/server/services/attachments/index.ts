@@ -17,6 +17,7 @@ import type {
 import type { estypes } from '@elastic/elasticsearch';
 import { fromKueryExpression } from '@kbn/es-query';
 import { AttachmentType } from '../../../common/types/domain';
+import type { AttachmentMode } from '../../../common/types/domain/attachment/v2';
 import {
   UnifiedAttachmentAttributesRt,
   AttachmentAttributesRtV2,
@@ -35,8 +36,13 @@ import {
   getAttachmentTypeTransformers,
   resolveAttachmentSavedObjectType,
 } from '../../common/attachments';
-
+import { transformAttributesForMode } from './operations/utils';
+import { ENDPOINT_ACTION_ATTACHMENT_TYPE } from '../../../common/constants/attachments';
 import { buildFilter, combineFilters } from '../../client/utils';
+import {
+  LEGACY_ACTIONS_FIELD,
+  UNIFIED_ENDPOINT_ACTION_FIELD,
+} from '../../client/metrics/actions/aggregations/isolate_host';
 import { defaultSortField } from '../../common/utils';
 import type { AggregationResponse } from '../../client/metrics/types';
 import {
@@ -143,6 +149,7 @@ export class AttachmentService {
     filter,
     aggregations,
     attachmentType,
+    filterSavedObjectType = CASE_COMMENT_SAVED_OBJECT,
   }: AttachmentsAttachedToCaseArgs): Promise<Agg | undefined> {
     try {
       this.context.log.debug(`Attempting to aggregate for case id ${caseId}`);
@@ -150,13 +157,18 @@ export class AttachmentService {
         filters: attachmentType,
         field: 'type',
         operator: 'or',
-        type: CASE_COMMENT_SAVED_OBJECT,
+        type: filterSavedObjectType,
       });
 
       const combinedFilter = combineFilters([attachmentFilter, filter]);
 
+      const soTypes =
+        filterSavedObjectType === CASE_ATTACHMENT_SAVED_OBJECT
+          ? [CASE_ATTACHMENT_SAVED_OBJECT]
+          : [CASE_COMMENT_SAVED_OBJECT, CASE_ATTACHMENT_SAVED_OBJECT];
+
       const response = await this.context.unsecuredSavedObjectsClient.find<unknown, Agg>({
-        type: [CASE_COMMENT_SAVED_OBJECT, CASE_ATTACHMENT_SAVED_OBJECT],
+        type: soTypes,
         hasReference: { type: CASE_SAVED_OBJECT, id: caseId },
         page: 1,
         perPage: 1,
@@ -218,20 +230,76 @@ export class AttachmentService {
 
   /**
    * Executes the aggregations against the actions attached to a case.
+   * Includes both legacy (AttachmentType.actions in cases-comments) and unified (endpointAction in cases-attachments).
+   * Runs separate aggregations for each SO type (different field paths) and merges the results.
    */
   public async executeCaseActionsAggregations(
     params: CountActionsAttachedToCaseArgs
   ): Promise<AggregationResponse | undefined> {
     try {
       this.context.log.debug(`Attempting to count actions for case id ${params.caseId}`);
-      return await this.executeCaseAggregations({
-        ...params,
-        attachmentType: AttachmentType.actions,
-      });
+
+      const legacyAggregations = this.buildActionsAggregations(LEGACY_ACTIONS_FIELD);
+      const unifiedAggregations = this.buildActionsAggregations(UNIFIED_ENDPOINT_ACTION_FIELD);
+
+      const [legacyResponse, unifiedResponse] = await Promise.all([
+        this.executeCaseAggregations({
+          ...params,
+          attachmentType: AttachmentType.actions,
+          aggregations: legacyAggregations,
+        }),
+        this.executeCaseAggregations({
+          ...params,
+          attachmentType: ENDPOINT_ACTION_ATTACHMENT_TYPE as AttachmentType,
+          aggregations: unifiedAggregations,
+          filterSavedObjectType: CASE_ATTACHMENT_SAVED_OBJECT,
+        }),
+      ]);
+
+      return this.mergeActionsAggregations(legacyResponse, unifiedResponse);
     } catch (error) {
       this.context.log.error(`Error while counting actions for case id ${params.caseId}: ${error}`);
       throw error;
     }
+  }
+
+  private buildActionsAggregations(
+    fieldPath: string
+  ): Record<string, estypes.AggregationsAggregationContainer> {
+    return {
+      actions: {
+        terms: {
+          field: fieldPath,
+          size: 10,
+        },
+      },
+    };
+  }
+
+  private mergeActionsAggregations(
+    legacy?: AggregationResponse,
+    unified?: AggregationResponse
+  ): AggregationResponse | undefined {
+    const legacyBuckets =
+      (legacy as { actions?: { buckets?: Array<{ key: string; doc_count: number }> } })?.actions
+        ?.buckets ?? [];
+    const unifiedBuckets =
+      (unified as { actions?: { buckets?: Array<{ key: string; doc_count: number }> } })?.actions
+        ?.buckets ?? [];
+
+    const merged = [...legacyBuckets, ...unifiedBuckets].reduce<Record<string, number>>(
+      (acc, { key, doc_count }) => {
+        acc[key] = (acc[key] ?? 0) + doc_count;
+        return acc;
+      },
+      {}
+    );
+
+    return {
+      actions: {
+        buckets: Object.entries(merged).map(([key, doc_count]) => ({ key, doc_count })),
+      },
+    };
   }
 
   public async bulkDelete({ attachmentIds, refresh }: DeleteAttachmentArgs) {
@@ -402,8 +470,28 @@ export class AttachmentService {
       if (isSOError(so)) {
         validatedAttachments.push(so as AttachmentSavedObjectTransformed);
       } else if (so.type === CASE_ATTACHMENT_SAVED_OBJECT) {
-        const validatedAttributes = decodeOrThrow(UnifiedAttachmentAttributesRt)(so.attributes);
-        validatedAttachments.push(Object.assign(so, { attributes: validatedAttributes }));
+        const transformed = transformAttributesForMode({
+          attributes: so.attributes,
+          mode: 'unified',
+        });
+        if (transformed.isUnified) {
+          validatedAttachments.push(Object.assign(so, { attributes: transformed.attributes }));
+        } else {
+          const legacySo = {
+            ...so,
+            attributes: transformed.attributes,
+          } as SavedObject<AttachmentPersistedAttributes>;
+          const transformedAttachment = injectAttachmentSOAttributesFromRefs(
+            legacySo,
+            this.context.persistableStateAttachmentTypeRegistry
+          );
+          const validatedAttributes = decodeOrThrow(AttachmentTransformedAttributesRt)(
+            transformedAttachment.attributes
+          );
+          validatedAttachments.push(
+            Object.assign(transformedAttachment, { attributes: validatedAttributes })
+          );
+        }
       } else if (so.type === CASE_COMMENT_SAVED_OBJECT) {
         const legacySo = so as SavedObject<AttachmentPersistedAttributes>;
         const transformedAttachment = injectAttachmentSOAttributesFromRefs(
@@ -606,10 +694,31 @@ export class AttachmentService {
         // TODO: we should fix the return type of this function so that it can return errors
         validatedAttachments.push(attachment as SavedObjectsUpdateResponse<AttachmentAttributesV2>);
       } else if (attachment.type === CASE_ATTACHMENT_SAVED_OBJECT) {
-        const validatedAttributes = decodeOrThrow(UnifiedAttachmentAttributesRt)(
-          attachment.attributes
-        );
-        validatedAttachments.push(Object.assign(attachment, { attributes: validatedAttributes }));
+        const transformed = transformAttributesForMode({
+          attributes: attachment.attributes,
+          mode: 'unified',
+        });
+        if (transformed.isUnified) {
+          validatedAttachments.push(
+            Object.assign(attachment, { attributes: transformed.attributes })
+          );
+        } else {
+          const legacySo = {
+            ...attachment,
+            attributes: transformed.attributes,
+          } as SavedObject<AttachmentPersistedAttributes>;
+          const transformedAttachment = injectAttachmentSOAttributesFromRefsForPatch(
+            transformed.attributes,
+            legacySo,
+            this.context.persistableStateAttachmentTypeRegistry
+          );
+          const validatedAttributes = decodeOrThrow(AttachmentPartialAttributesRt)(
+            transformedAttachment.attributes
+          );
+          validatedAttachments.push(
+            Object.assign(transformedAttachment, { attributes: validatedAttributes })
+          );
+        }
       } else {
         const decodedAttributes = decodeOrThrow(AttachmentPatchAttributesRtV2)(
           comments[i].updatedAttributes
@@ -642,38 +751,50 @@ export class AttachmentService {
 
   public async find({
     options,
+    mode,
   }: {
     options?: SavedObjectFindOptionsKueryNode;
-  }): Promise<SavedObjectsFindResponse<AttachmentTransformedAttributes>> {
+    mode: AttachmentMode;
+  }): Promise<SavedObjectsFindResponse<AttachmentAttributesV2>> {
     try {
       this.context.log.debug(`Attempting to find comments`);
-      const res =
-        await this.context.unsecuredSavedObjectsClient.find<AttachmentPersistedAttributes>({
-          sortField: defaultSortField,
-          ...options,
-          type: CASE_COMMENT_SAVED_OBJECT,
-        });
 
-      const validatedAttachments: Array<SavedObjectsFindResult<AttachmentTransformedAttributes>> =
-        [];
+      const isCasesAttachmentsEnabled = this.context.config.attachments?.enabled === true;
+      const res = await this.context.unsecuredSavedObjectsClient.find<AttachmentAttributesV2>({
+        sortField: defaultSortField,
+        ...options,
+        type: isCasesAttachmentsEnabled
+          ? [CASE_COMMENT_SAVED_OBJECT, CASE_ATTACHMENT_SAVED_OBJECT]
+          : CASE_COMMENT_SAVED_OBJECT,
+      });
+
+      const validatedAttachments: Array<SavedObjectsFindResult<AttachmentAttributesV2>> = [];
 
       for (const so of res.saved_objects) {
-        const transformedAttachment = injectAttachmentSOAttributesFromRefs(
-          so,
-          this.context.persistableStateAttachmentTypeRegistry
-          // casting here because injectAttachmentSOAttributesFromRefs returns a SavedObject but we need a SavedObjectsFindResult
-          // which has the score in it. The score is returned but the type is not correct
-        ) as SavedObjectsFindResult<AttachmentTransformedAttributes>;
+        const transformed = transformAttributesForMode({
+          attributes: so.attributes,
+          mode,
+        });
+        if (transformed.isUnified) {
+          validatedAttachments.push(Object.assign(so, { attributes: transformed.attributes }));
+        } else {
+          const transformedAttachment = injectAttachmentSOAttributesFromRefs(
+            { ...so, attributes: transformed.attributes },
+            this.context.persistableStateAttachmentTypeRegistry
+            // casting here because injectAttachmentSOAttributesFromRefs returns a SavedObject but we need a SavedObjectsFindResult
+            // which has the score in it. The score is returned but the type is not correct
+          ) as SavedObjectsFindResult<AttachmentTransformedAttributes>;
 
-        const validatedAttributes = decodeOrThrow(AttachmentTransformedAttributesRt)(
-          transformedAttachment.attributes
-        );
+          const validatedAttributes = decodeOrThrow(AttachmentTransformedAttributesRt)(
+            transformedAttachment.attributes
+          );
 
-        validatedAttachments.push(
-          Object.assign(transformedAttachment, {
-            attributes: validatedAttributes,
-          })
-        );
+          validatedAttachments.push(
+            Object.assign(transformedAttachment, {
+              attributes: validatedAttributes,
+            })
+          );
+        }
       }
 
       return Object.assign(res, { saved_objects: validatedAttachments });

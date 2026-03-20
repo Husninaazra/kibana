@@ -7,6 +7,7 @@
 
 import { EuiFlexGroup, EuiFlexItem, EuiSpacer } from '@elastic/eui';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { EVENT_ATTACHMENT_TYPE } from '../../../common/constants/attachments';
 import { CASE_VIEW_PAGE_TABS } from '../../../common/types';
 import { useUrlParams } from '../../common/navigation';
 import { useCasesContext } from '../cases_context/use_cases_context';
@@ -54,7 +55,9 @@ export const CaseViewPage = React.memo<CaseViewPageProps>(
     renderAlertsTable,
     renderEventsTable,
   }) => {
-    const { features } = useCasesContext();
+    const { features, unifiedAttachmentTypeRegistry } = useCasesContext();
+    const isEventsTabEnabled =
+      features.events.enabled && unifiedAttachmentTypeRegistry.has(EVENT_ATTACHMENT_TYPE);
     const { urlParams } = useUrlParams();
     const refreshCaseViewPage = useRefreshCaseViewPage();
 
@@ -163,7 +166,7 @@ export const CaseViewPage = React.memo<CaseViewPageProps>(
                     onAlertsTableLoaded={onAlertsTableLoaded}
                   />
                 )}
-                {activeTabId === CASE_VIEW_PAGE_TABS.EVENTS && features.events.enabled && (
+                {activeTabId === CASE_VIEW_PAGE_TABS.EVENTS && isEventsTabEnabled && (
                   <CaseViewEvents
                     caseData={caseWithFilteredAttachments}
                     renderEventsTable={renderEventsTable}

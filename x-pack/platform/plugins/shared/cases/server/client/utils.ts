@@ -57,13 +57,13 @@ import {
   isUnifiedReferenceAttachmentRequest,
   isUnifiedValueAttachmentRequest,
   isLegacyAttachmentRequest,
+  isLegacyCommentAttachment,
 } from '../../common/utils/attachments';
 import { combineFilterWithAuthorizationFilter } from '../authorization/utils';
 import { SEVERITY_EXTERNAL_TO_ESMODEL, STATUS_EXTERNAL_TO_ESMODEL } from '../common/constants';
 import {
   getIDsAndIndicesAsArrays,
   isCommentRequestTypeAlert,
-  isCommentRequestTypeUser,
   isCommentRequestTypeActions,
   assertUnreachable,
   isCommentRequestTypeEvent,
@@ -84,7 +84,7 @@ export const decodeCommentRequest = (
   comment: AttachmentRequest,
   externalRefRegistry: ExternalReferenceAttachmentTypeRegistry
 ) => {
-  if (isCommentRequestTypeUser(comment)) {
+  if (isLegacyCommentAttachment(comment)) {
     decodeWithExcessOrThrow(UserCommentAttachmentPayloadRt)(comment);
   } else if (isCommentRequestTypeActions(comment)) {
     decodeWithExcessOrThrow(ActionsAttachmentPayloadRt)(comment);
@@ -225,10 +225,13 @@ export const decodeCommentRequestV2 = (
   externalRefRegistry: ExternalReferenceAttachmentTypeRegistry,
   unifiedRegistry: UnifiedAttachmentTypeRegistry
 ) => {
-  if (isLegacyAttachmentRequest(attachment)) {
-    decodeCommentRequest(attachment, externalRefRegistry);
-  } else if (isUnifiedAttachmentRequest(attachment)) {
+  // Check unified first: { type: 'securityEvent', attachmentId, ... } is unified format;
+  // isLegacyAttachmentRequest would also be true (event is in LEGACY_ATTACHMENT_TYPES)
+  // but we must use unified validation when attachmentId is present
+  if (isUnifiedAttachmentRequest(attachment)) {
     decodeUnifiedCommentRequest(attachment, unifiedRegistry);
+  } else if (isLegacyAttachmentRequest(attachment)) {
+    decodeCommentRequest(attachment, externalRefRegistry);
   } else {
     assertUnreachable(attachment);
   }

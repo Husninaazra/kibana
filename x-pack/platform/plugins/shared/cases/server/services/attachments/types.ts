@@ -17,13 +17,20 @@ import type {
 import type { KueryNode } from '@kbn/es-query';
 import type { AttachmentType } from '../../../common';
 import type {
+  AttachmentMode,
   AttachmentAttributesV2,
   AttachmentPatchAttributesV2,
 } from '../../../common/types/domain';
 import type { PersistableStateAttachmentTypeRegistry } from '../../attachment_framework/persistable_state_registry';
+import type { AttachmentPersistedAttributes } from '../../common/types/attachments_v1';
+import type { UnifiedAttachmentAttributes } from '../../common/types/attachments_v2';
 import type { PartialField } from '../../types';
 import type { IndexRefresh } from '../types';
 import type { ConfigType } from '../../config';
+
+export type MixSavedObjectResponse =
+  | SavedObject<AttachmentPersistedAttributes>
+  | SavedObject<UnifiedAttachmentAttributes>;
 
 export interface ServiceContext {
   log: Logger;
@@ -40,6 +47,7 @@ export interface AttachedToCaseArgs {
 
 export interface GetAttachmentArgs {
   attachmentId: string;
+  mode: AttachmentMode;
 }
 
 export type OptionalAttributes<T> = PartialField<SavedObject<T>, 'attributes'>;
@@ -72,6 +80,8 @@ export type AlertsAttachedToCaseArgs = AttachedToCaseArgs;
 export interface AttachmentsAttachedToCaseArgs extends AttachedToCaseArgs {
   attachmentType: AttachmentType;
   aggregations: Record<string, estypes.AggregationsAggregationContainer>;
+  /** Saved object type for the filter. Defaults to CASE_COMMENT_SAVED_OBJECT. Use CASE_ATTACHMENT_SAVED_OBJECT for unified types. */
+  filterSavedObjectType?: string;
 }
 
 export interface CountActionsAttachedToCaseArgs extends AttachedToCaseArgs {

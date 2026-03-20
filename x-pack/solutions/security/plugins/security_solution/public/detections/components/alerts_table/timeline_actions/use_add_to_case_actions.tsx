@@ -8,6 +8,7 @@
 import { useCallback, useMemo } from 'react';
 import { AttachmentType } from '@kbn/cases-plugin/common';
 import type { CaseAttachmentsWithoutOwner } from '@kbn/cases-plugin/public';
+import { useCasesContext } from '@kbn/cases-plugin/public';
 import type { EcsSecurityExtension as Ecs } from '@kbn/securitysolution-ecs';
 import { APP_ID } from '../../../../../common';
 import { useKibana } from '../../../../common/lib/kibana';
@@ -33,6 +34,7 @@ export const useAddToCaseActions = ({
   refetch,
 }: UseAddToCaseActions) => {
   const { cases: casesUi } = useKibana().services;
+  const { features } = useCasesContext();
   const userCasesPermissions = casesUi.helpers.canUseCases([APP_ID]);
 
   const isAlert = useMemo(() => {
@@ -41,15 +43,22 @@ export const useAddToCaseActions = ({
 
   const caseAttachments: CaseAttachmentsWithoutOwner = useMemo(() => {
     if (!isAlert) {
-      return ecsData?._id
+      if (!ecsData?._id) return [];
+      return features.events.enabled
         ? [
             {
-              eventId: ecsData?._id ?? '',
-              index: ecsData?._index ?? '',
-              type: AttachmentType.event,
+              type: 'securityEvent',
+              attachmentId: ecsData._id ?? '',
+              metadata: { index: ecsData._index ?? '' },
             },
           ]
-        : [];
+        : [
+            {
+              type: AttachmentType.event,
+              eventId: ecsData._id ?? '',
+              index: ecsData._index ?? '',
+            },
+          ];
     }
 
     return ecsData?._id
@@ -62,7 +71,7 @@ export const useAddToCaseActions = ({
           },
         ]
       : [];
-  }, [casesUi.helpers, ecsData, isAlert, nonEcsData]);
+  }, [casesUi.helpers, ecsData, isAlert, nonEcsData, features.events.enabled]);
 
   const onCaseSuccess = useCallback(() => {
     if (onSuccess) {
