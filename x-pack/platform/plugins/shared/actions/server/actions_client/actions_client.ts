@@ -155,7 +155,7 @@ export interface ActionsClientContext {
   getCurrentUserIdentifiersFromAPIKey?: GetCurrentUserIdentifiersFromAPIKeyFn;
 }
 
-const noop = async (_request: KibanaRequest): Promise<string | undefined> => undefined;
+const noop: GetCurrentUserIdentifiersFromAPIKeyFn = async (_request: KibanaRequest) => undefined;
 
 export class ActionsClient {
   private readonly context: ActionsClientContext;
