@@ -201,7 +201,6 @@ describe('WebhookActionConnectorFields renders', () => {
             __internal__: {
               hasHeaders: true,
               hasCA: false,
-              hasQueryParams: false,
               headers: [{ key: 'content-type', value: 'text', type: 'config' }],
             },
             isDeprecated: false,
@@ -257,7 +256,6 @@ describe('WebhookActionConnectorFields renders', () => {
           __internal__: {
             hasHeaders: true,
             hasCA: false,
-            hasQueryParams: false,
             headers: [{ key: 'content-type', value: 'text', type: 'config' }],
           },
           isDeprecated: false,
@@ -309,7 +307,6 @@ describe('WebhookActionConnectorFields renders', () => {
           __internal__: {
             hasHeaders: false,
             hasCA: false,
-            hasQueryParams: false,
           },
           isDeprecated: false,
         },
@@ -434,7 +431,6 @@ describe('WebhookActionConnectorFields renders', () => {
           __internal__: {
             hasHeaders: true,
             hasCA: true,
-            hasQueryParams: false,
             headers: [{ key: 'content-type', value: 'text', type: 'config' }],
           },
           isDeprecated: false,
@@ -498,7 +494,6 @@ describe('WebhookActionConnectorFields renders', () => {
           __internal__: {
             hasHeaders: true,
             hasCA: false,
-            hasQueryParams: false,
             headers: [{ key: 'content-type', value: 'text', type: 'config' }],
           },
           isDeprecated: false,
@@ -556,13 +551,13 @@ describe('WebhookActionConnectorFields renders', () => {
           },
           secrets: {
             pfx: Buffer.from('some binary string').toString('base64'),
+            secretHeaders: undefined,
           },
           isDeprecated: false,
           __internal__: {
             hasHeaders: true,
             headers: [{ key: 'content-type', value: 'text', type: 'config' }],
             hasCA: false,
-            hasQueryParams: false,
           },
         },
         isValid: true,
