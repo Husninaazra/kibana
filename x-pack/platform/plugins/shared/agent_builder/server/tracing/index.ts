@@ -8,3 +8,11 @@
 export { withAgentSpan } from './with_agent_span';
 export { withConverseSpan } from './with_converse_span';
 export { getCurrentTraceId } from './get_current_trace_id';
+export { AgentBuilderESSpanProcessor } from './es_span_processor';
+export type { TraceDocument } from './es_span_processor';
+export { createTraceStorage, traceIndexName } from './trace_index_manager';
+export type {
+  TraceStorage,
+  TraceDocumentProperties,
+  SpanProperties,
+} from './trace_index_manager';

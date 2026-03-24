@@ -52,6 +52,9 @@ export const queryKeys = {
     all: ['plugins', 'list'] as const,
     byId: (pluginId?: string) => ['plugins', pluginId],
   },
+  traces: {
+    detail: (traceId: string) => ['traces', traceId] as const,
+  },
   connectors: {
     all: ['connectors'] as const,
   },

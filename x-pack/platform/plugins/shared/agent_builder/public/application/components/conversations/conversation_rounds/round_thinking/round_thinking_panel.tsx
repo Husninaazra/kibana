@@ -19,7 +19,6 @@ import React, { useState, useMemo } from 'react';
 import type { ConversationRound, ConversationRoundStep } from '@kbn/agent-builder-common';
 import { i18n } from '@kbn/i18n';
 import { css } from '@emotion/react';
-import { useKibana } from '../../../../hooks/use_kibana';
 import { useExperimentalFeatures } from '../../../../hooks/use_experimental_features';
 import { RoundFlyout } from './round_flyout';
 import { TraceFlyout } from './trace_flyout';
@@ -59,11 +58,9 @@ export const RoundThinkingPanel = ({
   onClose,
 }: RoundThinkingPanelProps) => {
   const { euiTheme } = useEuiTheme();
-  const { services } = useKibana();
   const [showFlyout, setShowFlyout] = useState(false);
   const [showTraceFlyout, setShowTraceFlyout] = useState(false);
 
-  const TraceWaterfallComponent = services.plugins.evals?.TraceWaterfall;
   const isExperimentalEnabled = useExperimentalFeatures();
 
   const traceId = useMemo(() => {
@@ -72,7 +69,7 @@ export const RoundThinkingPanel = ({
     return Array.isArray(id) ? id[0] : id;
   }, [rawRound.trace_id]);
 
-  const showTraceButton = isExperimentalEnabled && !!TraceWaterfallComponent && !!traceId;
+  const showTraceButton = isExperimentalEnabled && !!traceId;
 
   const containerStyles = css`
     background-color: ${euiTheme.colors.backgroundBasePlain};
@@ -150,13 +147,11 @@ export const RoundThinkingPanel = ({
         )}
       </EuiFlexGroup>
       <RoundFlyout isOpen={showFlyout} onClose={toggleFlyout} rawRound={rawRound} />
-      {showTraceFlyout && TraceWaterfallComponent && traceId && (
-        <TraceFlyout
-          traceId={traceId}
-          onClose={() => setShowTraceFlyout(false)}
-          TraceWaterfall={TraceWaterfallComponent}
-        />
-      )}
+      <TraceFlyout
+        isOpen={showTraceFlyout}
+        traceId={traceId}
+        onClose={() => setShowTraceFlyout(false)}
+      />
     </>
   );
 };
