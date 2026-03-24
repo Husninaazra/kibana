@@ -73,6 +73,18 @@ import {
   CASES_INTERNAL_URL,
   INTERNAL_CASE_GET_CASES_BY_ATTACHMENT_URL,
 } from '../../common/constants';
+import type { CaseTask } from '../../common/types/domain/task/v1';
+import type { CaseTaskTemplate } from '../../common/types/domain/task_template/v1';
+import {
+  getCaseTasksUrl,
+  getCaseTaskDetailsUrl,
+  getCaseTasksReorderUrl,
+  getCaseTasksApplyTemplateUrl,
+} from '../../common/api';
+import {
+  CASES_TASK_TEMPLATES_URL,
+  CASE_TASK_TEMPLATE_DETAILS_URL,
+} from '../../common/constants';
 import { getAllConnectorTypesUrl } from '../../common/utils/connectors_api';
 
 import { KibanaServices } from '../common/lib/kibana';
@@ -699,4 +711,218 @@ export const getSimilarCases = async ({
   );
 
   return convertSimilarCasesToCamel(decodeCasesSimilarResponse(response));
+};
+
+// ---- Tasks -----------------------------------------------------------------
+
+export interface CreateTaskRequest {
+  title: string;
+  description?: string;
+  status?: string;
+  priority?: 'low' | 'medium' | 'high' | 'critical';
+  assignees?: Array<{ uid: string }>;
+  due_date?: string | null;
+  parent_task_id?: string | null;
+  completion_notes?: string | null;
+  owner: string;
+}
+
+export interface UpdateTaskRequest {
+  version: string;
+  title?: string;
+  description?: string;
+  status?: string;
+  priority?: 'low' | 'medium' | 'high' | 'critical';
+  assignees?: Array<{ uid: string }>;
+  due_date?: string | null;
+  completion_notes?: string | null;
+}
+
+export interface FindTasksRequest {
+  status?: string;
+  priority?: string;
+  sort_field?: string;
+  sort_order?: 'asc' | 'desc';
+  page?: number;
+  per_page?: number;
+}
+
+export type CaseTasksResponse = { tasks: CaseTask[]; total: number };
+
+export const getCaseTasks = async (
+  caseId: string,
+  params?: FindTasksRequest,
+  signal?: AbortSignal
+): Promise<CaseTasksResponse> => {
+  const query = params
+    ? Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined))
+    : {};
+  const response = await KibanaServices.get().http.fetch<CaseTasksResponse>(
+    getCaseTasksUrl(caseId),
+    {
+      method: 'GET',
+      query,
+      signal,
+    }
+  );
+  return response;
+};
+
+export const createTask = async (
+  caseId: string,
+  request: CreateTaskRequest,
+  signal?: AbortSignal
+): Promise<CaseTask> => {
+  const response = await KibanaServices.get().http.fetch<CaseTask>(getCaseTasksUrl(caseId), {
+    method: 'POST',
+    body: JSON.stringify(request),
+    signal,
+  });
+  return response;
+};
+
+export const updateTask = async (
+  caseId: string,
+  taskId: string,
+  request: UpdateTaskRequest,
+  signal?: AbortSignal
+): Promise<CaseTask> => {
+  const response = await KibanaServices.get().http.fetch<CaseTask>(
+    getCaseTaskDetailsUrl(caseId, taskId),
+    {
+      method: 'PATCH',
+      body: JSON.stringify(request),
+      signal,
+    }
+  );
+  return response;
+};
+
+export const deleteTask = async (
+  caseId: string,
+  taskId: string,
+  signal?: AbortSignal
+): Promise<void> => {
+  await KibanaServices.get().http.fetch(getCaseTaskDetailsUrl(caseId, taskId), {
+    method: 'DELETE',
+    signal,
+  });
+};
+
+export const reorderTasks = async (
+  caseId: string,
+  orderedTaskIds: string[],
+  parentTaskId: string | null,
+  signal?: AbortSignal
+): Promise<void> => {
+  await KibanaServices.get().http.fetch(getCaseTasksReorderUrl(caseId), {
+    method: 'PUT',
+    body: JSON.stringify({ ordered_task_ids: orderedTaskIds, parent_task_id: parentTaskId }),
+    signal,
+  });
+};
+
+export const applyTaskTemplate = async (
+  caseId: string,
+  templateId: string,
+  owner: string,
+  signal?: AbortSignal
+): Promise<{ tasks: CaseTask[] }> => {
+  const response = await KibanaServices.get().http.fetch<{ tasks: CaseTask[] }>(
+    getCaseTasksApplyTemplateUrl(caseId),
+    {
+      method: 'POST',
+      body: JSON.stringify({ template_id: templateId, owner }),
+      signal,
+    }
+  );
+  return response;
+};
+
+// ---------------------------------------------------------------------------
+// Task Templates API
+// ---------------------------------------------------------------------------
+
+export interface FindTaskTemplatesRequest {
+  scope?: 'global' | 'space';
+  owners?: string[];
+  search?: string;
+  page?: number;
+  per_page?: number;
+}
+
+export interface CreateTaskTemplateRequest {
+  name: string;
+  description?: string;
+  scope?: 'global' | 'space';
+  tags?: string[];
+  tasks: Array<{
+    title: string;
+    description?: string;
+    priority: 'low' | 'medium' | 'high' | 'critical';
+    relative_due_days?: number | null;
+    sort_order?: number;
+    subtasks?: Array<{
+      title: string;
+      description?: string;
+      priority: 'low' | 'medium' | 'high' | 'critical';
+      relative_due_days?: number | null;
+      sort_order?: number;
+    }>;
+  }>;
+  owner: string;
+}
+
+export interface UpdateTaskTemplateRequest {
+  version: string;
+  name?: string;
+  description?: string;
+  scope?: 'global' | 'space';
+  tags?: string[];
+  tasks?: CreateTaskTemplateRequest['tasks'];
+}
+
+export const findTaskTemplates = async (
+  params?: FindTaskTemplatesRequest,
+  signal?: AbortSignal
+): Promise<{ templates: CaseTaskTemplate[]; total: number }> => {
+  const query = params
+    ? Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined))
+    : {};
+  return KibanaServices.get().http.fetch<{ templates: CaseTaskTemplate[]; total: number }>(
+    CASES_TASK_TEMPLATES_URL,
+    { method: 'GET', query, signal }
+  );
+};
+
+export const createTaskTemplate = async (
+  request: CreateTaskTemplateRequest,
+  signal?: AbortSignal
+): Promise<CaseTaskTemplate> => {
+  return KibanaServices.get().http.fetch<CaseTaskTemplate>(CASES_TASK_TEMPLATES_URL, {
+    method: 'POST',
+    body: JSON.stringify(request),
+    signal,
+  });
+};
+
+export const updateTaskTemplate = async (
+  templateId: string,
+  request: UpdateTaskTemplateRequest,
+  signal?: AbortSignal
+): Promise<CaseTaskTemplate> => {
+  const url = CASE_TASK_TEMPLATE_DETAILS_URL.replace('{template_id}', templateId);
+  return KibanaServices.get().http.fetch<CaseTaskTemplate>(url, {
+    method: 'PATCH',
+    body: JSON.stringify(request),
+    signal,
+  });
+};
+
+export const deleteTaskTemplate = async (
+  templateId: string,
+  signal?: AbortSignal
+): Promise<void> => {
+  const url = CASE_TASK_TEMPLATE_DETAILS_URL.replace('{template_id}', templateId);
+  await KibanaServices.get().http.fetch(url, { method: 'DELETE', signal });
 };

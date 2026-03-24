@@ -42,6 +42,7 @@ export interface ReferencesAggregation {
 export interface CollectTelemetryDataParams {
   savedObjectsClient: TelemetrySavedObjectsClient;
   logger: Logger;
+  tasksEnabled?: boolean;
 }
 
 export interface TypeLong {
@@ -279,6 +280,20 @@ export interface CasesTelemetry {
   casesSystemAction: {
     totalCasesCreated: number;
     totalRules: number;
+  };
+  tasks: {
+    all: {
+      total: number;
+      byStatus: {
+        open: number;
+        inProgress: number;
+        completed: number;
+        cancelled: number;
+      };
+    };
+    templates: {
+      total: number;
+    };
   };
 }
 
