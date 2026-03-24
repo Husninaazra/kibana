@@ -158,6 +158,7 @@ describe('checking changes on all registered encrypted SO types', () => {
         "task|3",
         "task|2",
         "task|1",
+        "user_connector_token|2",
         "user_connector_token|1",
       ]
     `);
