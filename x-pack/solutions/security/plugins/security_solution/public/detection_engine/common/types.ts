@@ -169,6 +169,19 @@ export interface DefineStepRule {
   newTermsFields: string[];
   historyWindowSize: string;
   shouldLoadQueryDynamically: boolean;
+  correlation?: {
+    type: string;
+    rules: string[];
+    groupBy: string[];
+    timespan: string;
+    remoteClusters?: string[];
+    targetSpaces?: string[];
+    condition?: {
+      operator: string;
+      value: number;
+      field?: string;
+    };
+  };
   [ALERT_SUPPRESSION_FIELDS_FIELD_NAME]: string[];
   [ALERT_SUPPRESSION_DURATION_TYPE_FIELD_NAME]: AlertSuppressionDurationType;
   [ALERT_SUPPRESSION_DURATION_FIELD_NAME]: Duration;
@@ -237,6 +250,19 @@ export interface DefineStepRuleJson {
   alert_suppression?: AlertSuppression | ThresholdAlertSuppression;
   related_integrations?: RelatedIntegration[];
   required_fields?: RequiredFieldInput[];
+  correlation?: {
+    rules: string[];
+    type: string;
+    group_by: string[];
+    timespan: string;
+    remote_clusters?: string[];
+    target_spaces?: string[];
+    condition?: {
+      operator: string;
+      value: number;
+      field?: string;
+    };
+  };
 }
 
 export interface AboutStepRuleJson {

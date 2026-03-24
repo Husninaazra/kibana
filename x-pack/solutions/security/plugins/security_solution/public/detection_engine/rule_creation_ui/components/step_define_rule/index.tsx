@@ -57,6 +57,7 @@ import {
   isSuppressionRuleInGA,
   isThreatMatchRule,
   isThresholdRule as getIsThresholdRule,
+  isCorrelationRule,
 } from '../../../../../common/detection_engine/utils';
 import { EqlQueryEdit } from '../../../rule_creation/components/eql_query_edit';
 import { DataViewSelectorField } from '../data_view_selector_field';
@@ -82,6 +83,7 @@ import { ThresholdEdit } from '../../../rule_creation/components/threshold_edit'
 import { AnomalyThresholdEdit } from '../../../rule_creation/components/anomaly_threshold_edit/anomaly_threshold_edit';
 import { HistoryWindowStartEdit } from '../../../rule_creation/components/history_window_start_edit';
 import { NewTermsFieldsEdit } from '../../../rule_creation/components/new_terms_fields_edit';
+import { CorrelationEdit } from '../../../rule_creation/components/correlation_edit';
 import { EsqlQueryEdit } from '../../../rule_creation/components/esql_query_edit';
 import { CreateCustomMlJobButton } from '../../../rule_creation/components/create_ml_job_button/create_ml_job_button';
 import { ThreatMatchEdit } from '../threat_match_edit';
@@ -552,7 +554,12 @@ const StepDefineRuleComponent: FC<StepDefineRuleProps> = ({
             component={SelectRuleType}
             componentProps={selectRuleTypeProps}
           />
-          <RuleTypeEuiFormRow $isVisible={!isMlRule(ruleType) && !isEsqlRule(ruleType)} fullWidth>
+          <RuleTypeEuiFormRow
+            $isVisible={
+              !isMlRule(ruleType) && !isEsqlRule(ruleType) && !isCorrelationRule(ruleType)
+            }
+            fullWidth
+          >
             <>
               <EuiSpacer size="s" />
               {DataSource}
@@ -577,7 +584,7 @@ const StepDefineRuleComponent: FC<StepDefineRuleProps> = ({
                   disabled={isLoading}
                   onValidityChange={setIsQueryBarValid}
                 />
-              ) : isEsqlRule(ruleType) ? (
+              ) : isEsqlRule(ruleType) || isCorrelationRule(ruleType) ? (
                 <EsqlQueryEdit
                   path="queryBar"
                   fieldsToValidateOnChange={ALERT_SUPPRESSION_FIELDS_FIELD_NAME}
@@ -661,6 +668,11 @@ const StepDefineRuleComponent: FC<StepDefineRuleProps> = ({
                 <NewTermsFieldsEdit path="newTermsFields" fieldNames={termsAggregationFieldNames} />
                 <HistoryWindowStartEdit path="historyWindowSize" />
               </>
+            </EuiFormRow>
+          )}
+          {isCorrelationRule(ruleType) && (
+            <EuiFormRow data-test-subj="correlationInput" fullWidth>
+              <CorrelationEdit path="correlation" />
             </EuiFormRow>
           )}
           <EuiSpacer size="m" />

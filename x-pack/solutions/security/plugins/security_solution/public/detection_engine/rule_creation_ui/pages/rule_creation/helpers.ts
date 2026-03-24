@@ -34,6 +34,7 @@ import type { ActionTypeRegistryContract } from '@kbn/triggers-actions-ui-plugin
 
 import { TimeDuration } from '@kbn/securitysolution-utils/time_duration';
 import { assertUnreachable } from '../../../../../common/utility_types';
+import { isCorrelationRule } from '../../../../../common/detection_engine/utils';
 import {
   transformAlertToRuleAction,
   transformAlertToRuleResponseAction,
@@ -344,6 +345,20 @@ export const filterRuleFieldsForType = <T extends Partial<RuleFields>>(
         'index',
         'dataViewId',
       ]);
+    case 'correlation':
+      return omit(fields, [
+        'anomalyThreshold',
+        'machineLearningJobId',
+        'threshold',
+        'threatIndex',
+        'threatQueryBar',
+        'threatMapping',
+        'newTermsFields',
+        'historyWindowSize',
+        'eqlOptions',
+        'index',
+        'dataViewId',
+      ]);
   }
   assertUnreachable(type);
 };
@@ -515,6 +530,45 @@ export const formatDefineStepData = (defineStepData: DefineStepRule): DefineStep
         history_window_start: convertDurationToDateMath(ruleFields.historyWindowSize),
         ...alertSuppressionFields,
       }
+    : isCorrelationRule(ruleFields.ruleType)
+    ? (() => {
+        const { queryBar, correlation } = ruleFields as typeof ruleFields & {
+          correlation?: DefineStepRule['correlation'];
+        };
+        return {
+          language: 'esql',
+          query: queryBar?.query?.query as string,
+          required_fields: requiredFields,
+          ...(correlation
+            ? {
+                correlation: {
+                  rules: correlation.rules,
+                  type: correlation.type,
+                  group_by: correlation.groupBy,
+                  timespan: correlation.timespan,
+                  ...(correlation.remoteClusters && correlation.remoteClusters.length > 0
+                    ? { remote_clusters: correlation.remoteClusters }
+                    : {}),
+                  ...(correlation.targetSpaces && correlation.targetSpaces.length > 0
+                    ? { target_spaces: correlation.targetSpaces }
+                    : {}),
+                  ...(correlation.condition &&
+                  (correlation.type === 'event_count' || correlation.type === 'value_count')
+                    ? {
+                        condition: {
+                          operator: correlation.condition.operator,
+                          value: correlation.condition.value,
+                          ...(correlation.condition.field
+                            ? { field: correlation.condition.field }
+                            : {}),
+                        },
+                      }
+                    : {}),
+                },
+              }
+            : {}),
+        };
+      })()
     : isEsqlFields(ruleFields) && !('index' in ruleFields)
     ? {
         language: ruleFields.queryBar?.query?.language,
