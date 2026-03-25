@@ -1,0 +1,62 @@
+/*
+ * Copyright Elasticsearch B.V. and/or licensed to Elasticsearch B.V. under one
+ * or more contributor license agreements. Licensed under the "Elastic License
+ * 2.0", the "GNU Affero General Public License v3.0 only", and the "Server Side
+ * Public License v 1"; you may not use this file except in compliance with, at
+ * your election, the "Elastic License 2.0", the "GNU Affero General Public
+ * License v3.0 only", or the "Server Side Public License, v 1".
+ */
+
+import { LensConfigBuilder } from '../../../config_builder';
+import type { LensApiStateByType, LensApiStateChartType } from '../../../schema';
+import { lensApiStateSchema } from '../../../schema';
+import type { ValidateTransform } from './types';
+import { getChartSchema } from './schema';
+import { getChartNormalizer } from './normalizers';
+
+/**
+ * Test harness to validate LensConfigBuilder conversions
+ *
+ * - Starts with LensAttributes
+ * - Converts to API format
+ * - Validates against the provided schema
+ * - Validates against the general lensApiStateSchema
+ * - Converts back to LensAttributes
+ * - Converts new LensAttributes to API format
+ * - Validates against the provided schema
+ * - Validates against the general lensApiStateSchema
+ */
+export function validateStateTransformsFn(
+  chartType: LensApiStateChartType
+): ValidateTransform<LensApiStateByType[typeof chartType]>['fromState'] {
+  const schema = getChartSchema(chartType);
+  const normalizer = getChartNormalizer(chartType);
+  const builder = new LensConfigBuilder(undefined, true);
+
+  return function validateStateTransforms(attributes, strict = false, excludedFields = []) {
+    const newApiConfig = builder.toAPIFormat(attributes);
+
+    expect(() => {
+      schema.validate(newApiConfig);
+    }).not.toThrow();
+
+    expect(() => {
+      lensApiStateSchema.validate(newApiConfig);
+    }).not.toThrow();
+
+    const newAttributes = builder.fromAPIFormat(newApiConfig);
+
+    const normalizedAttributes = normalizer?.({
+      original: attributes,
+      transformed: newAttributes,
+    }) ?? {
+      original: attributes,
+      transformed: newAttributes,
+    };
+
+    // Temporary strict mode, all checks should eventually be strict
+    if (strict) {
+      expect(normalizedAttributes.transformed).toEqual(normalizedAttributes.original);
+    }
+  };
+}

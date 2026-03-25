@@ -113,7 +113,6 @@ function isPrimaryMetric(metric: MetricState['metrics'][number]): metric is Prim
 
 function buildVisualizationState(config: MetricState): MetricVisualizationState {
   const layer = config;
-
   const [primaryMetric, secondaryMetric] = layer.metrics;
 
   if (isSecondaryMetric(primaryMetric)) {
@@ -123,6 +122,8 @@ function buildVisualizationState(config: MetricState): MetricVisualizationState 
   if (secondaryMetric && isPrimaryMetric(secondaryMetric)) {
     throw new Error('The second metric must be the secondary metric.');
   }
+
+  const subtitle = primaryMetric.sub_label;
 
   return {
     layerId: DEFAULT_LAYER_ID,
@@ -135,8 +136,8 @@ function buildVisualizationState(config: MetricState): MetricVisualizationState 
       ? { palette: fromColorByValueAPIToLensState(primaryMetric.color) }
       : {}),
     ...(primaryMetric.apply_color_to ? { applyColorTo: primaryMetric.apply_color_to } : {}),
-    subtitle: primaryMetric.sub_label ?? '',
-    showBar: false,
+    ...(subtitle && { subtitle }),
+    showBar: false, // connect this to state property
     valueFontMode: primaryMetric.fit ? 'fit' : 'default',
     ...(primaryMetric.alignments
       ? {
@@ -178,7 +179,11 @@ function buildVisualizationState(config: MetricState): MetricVisualizationState 
           maxCols: layer.breakdown_by.columns,
         }
       : {}),
-    collapseFn: layer.breakdown_by?.collapse_by,
+    ...(layer.breakdown_by?.collapse_by
+      ? {
+          collapseFn: layer.breakdown_by.collapse_by,
+        }
+      : undefined),
     ...(primaryMetric?.background_chart?.type === 'bar'
       ? {
           maxAccessor: getAccessorName('max'),
@@ -608,6 +613,7 @@ export function fromAPItoLensState(config: MetricState): MetricAttributesWithout
     visualizationType: 'lnsMetric',
     ...getSharedChartAPIToLensState(config),
     references,
+    version: 2,
     state: {
       datasourceStates: layers,
       internalReferences,
