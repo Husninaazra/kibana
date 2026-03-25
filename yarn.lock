@@ -6844,6 +6844,10 @@
   version "0.0.0"
   uid ""
 
+"@kbn/evals-suite-attack-discovery@link:x-pack/solutions/security/packages/kbn-evals-suite-attack-discovery":
+  version "0.0.0"
+  uid ""
+
 "@kbn/evals-suite-endpoint@link:x-pack/solutions/security/packages/kbn-evals-suite-endpoint":
   version "0.0.0"
   uid ""
@@ -7537,6 +7541,10 @@
   uid ""
 
 "@kbn/lists-plugin@link:x-pack/solutions/security/plugins/lists":
+  version "0.0.0"
+  uid ""
+
+"@kbn/llm-batch-processing@link:x-pack/platform/packages/shared/kbn-llm-batch-processing":
   version "0.0.0"
   uid ""
 
