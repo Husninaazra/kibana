@@ -14,6 +14,7 @@ import type { ParsedMetricItem } from '../../../types';
 import { OverviewTab } from './overview_tab';
 import { ES_FIELD_TYPES } from '@kbn/field-types';
 import { METRIC_TYPE_DESCRIPTIONS } from '../components';
+import type { UnifiedHistogramServices } from '@kbn/unified-histogram/types';
 
 jest.mock('../../../common/utils', () => ({
   getUnitLabel: jest.fn(({ unit }) => {
@@ -38,6 +39,23 @@ describe('Metric Flyout Overview Tab', () => {
     ...overrides,
   });
 
+  const mockServices = {
+    share: {
+      url: {
+        locators: {
+          get: jest.fn(),
+        },
+      },
+    },
+    discoverShared: {
+      features: {
+        registry: {
+          getById: jest.fn(),
+        },
+      },
+    },
+  } as unknown as UnifiedHistogramServices;
+
   beforeEach(() => {
     jest.clearAllMocks();
   });
@@ -45,7 +63,9 @@ describe('Metric Flyout Overview Tab', () => {
   describe('basic rendering', () => {
     it('renders the tab title and description', () => {
       const metricItem = createMockMetric();
-      const { getByText, getByTestId } = render(<OverviewTab metricItem={metricItem} />);
+      const { getByText, getByTestId } = render(
+        <OverviewTab metricItem={metricItem} services={mockServices} />
+      );
 
       expect(getByTestId('metricsExperienceFlyoutMetricName')).toBeInTheDocument();
       expect(getByText(metricItem.metricName)).toBeInTheDocument();
@@ -56,7 +76,9 @@ describe('Metric Flyout Overview Tab', () => {
         dataStream: 'my-data-stream',
         fieldTypes: [ES_FIELD_TYPES.LONG],
       });
-      const { getByTestId, getByText } = render(<OverviewTab metricItem={metricItem} />);
+      const { getByTestId, getByText } = render(
+        <OverviewTab metricItem={metricItem} services={mockServices} />
+      );
 
       expect(getByTestId('metricsExperienceFlyoutOverviewTabDescriptionList')).toBeInTheDocument();
       expect(getByText('my-data-stream')).toBeInTheDocument();
@@ -67,7 +89,7 @@ describe('Metric Flyout Overview Tab', () => {
   describe('unit display', () => {
     it('renders unit when present', () => {
       const metricItem = createMockMetric({ units: ['ms'] });
-      const { getByTestId, getByText } = render(<OverviewTab metricItem={metricItem} />);
+      const { getByTestId, getByText } = render(<OverviewTab metricItem={metricItem} services={mockServices} />);
 
       expect(getByTestId('metricsExperienceFlyoutOverviewTabMetricUnitLabel')).toBeInTheDocument();
       expect(getByText('Milliseconds')).toBeInTheDocument();
@@ -75,7 +97,7 @@ describe('Metric Flyout Overview Tab', () => {
 
     it('renders NoValueBadge when units are empty', () => {
       const metricItem = createMockMetric({ units: [] });
-      const { getByTestId, getByText } = render(<OverviewTab metricItem={metricItem} />);
+      const { getByTestId, getByText } = render(<OverviewTab metricItem={metricItem} services={mockServices} />);
 
       expect(getByTestId('metricsExperienceFlyoutOverviewTabMetricUnitLabel')).toBeInTheDocument();
       expect(getByText('No value')).toBeInTheDocument();
@@ -85,7 +107,7 @@ describe('Metric Flyout Overview Tab', () => {
   describe('instrument display', () => {
     it('renders instrument when present', () => {
       const metricItem = createMockMetric({ metricTypes: ['counter'] });
-      const { getByTestId, getByText } = render(<OverviewTab metricItem={metricItem} />);
+      const { getByTestId, getByText } = render(<OverviewTab metricItem={metricItem} services={mockServices} />);
 
       expect(getByTestId('metricsExperienceFlyoutOverviewTabMetricTypeLabel')).toBeInTheDocument();
       expect(getByText('counter')).toBeInTheDocument();
@@ -93,7 +115,7 @@ describe('Metric Flyout Overview Tab', () => {
 
     it('renders NoValueBadge when metricTypes is undefined', () => {
       const metricItem = createMockMetric({ metricTypes: undefined });
-      const { getByTestId, getByText } = render(<OverviewTab metricItem={metricItem} />);
+      const { getByTestId, getByText } = render(<OverviewTab metricItem={metricItem} services={mockServices} />);
 
       expect(getByTestId('metricsExperienceFlyoutOverviewTabMetricTypeLabel')).toBeInTheDocument();
       expect(getByText('No value')).toBeInTheDocument();
@@ -105,7 +127,7 @@ describe('Metric Flyout Overview Tab', () => {
       instruments.forEach((instrument) => {
         const metricItem = createMockMetric({ metricTypes: [instrument] });
         const { rerender, getByTestId, getByText } = render(
-          <OverviewTab metricItem={metricItem} />
+          <OverviewTab metricItem={metricItem} services={mockServices} />
         );
 
         expect(
@@ -121,7 +143,7 @@ describe('Metric Flyout Overview Tab', () => {
       'shows tooltip with description when hovering over %s badge',
       async (instrument) => {
         const metricItem = createMockMetric({ metricTypes: [instrument] });
-        render(<OverviewTab metricItem={metricItem} />);
+        render(<OverviewTab metricItem={metricItem} services={mockServices} />);
 
         const badge = screen.getByText(instrument);
         await userEvent.hover(badge);
@@ -136,7 +158,7 @@ describe('Metric Flyout Overview Tab', () => {
 
     it('does not show tooltip for unknown instrument type', async () => {
       const metricItem = createMockMetric({ metricTypes: ['position'] });
-      render(<OverviewTab metricItem={metricItem} />);
+      render(<OverviewTab metricItem={metricItem} services={mockServices} />);
 
       const badge = screen.getByText('position');
       await userEvent.hover(badge);
@@ -150,7 +172,7 @@ describe('Metric Flyout Overview Tab', () => {
   describe('dimensions handling', () => {
     it('does not render dimensions section when no dimensions', () => {
       const metricItem = createMockMetric({ dimensionFields: [] });
-      const { queryByTestId } = render(<OverviewTab metricItem={metricItem} />);
+      const { queryByTestId } = render(<OverviewTab metricItem={metricItem} services={mockServices} />);
 
       expect(
         queryByTestId('metricsExperienceFlyoutOverviewTabDimensionsLabel')
@@ -167,7 +189,7 @@ describe('Metric Flyout Overview Tab', () => {
         { name: 'attributes.state' },
       ];
       const metricItem = createMockMetric({ dimensionFields });
-      const { getByTestId, getByText } = render(<OverviewTab metricItem={metricItem} />);
+      const { getByTestId, getByText } = render(<OverviewTab metricItem={metricItem} services={mockServices} />);
 
       expect(getByTestId('metricsExperienceFlyoutOverviewTabDimensionsLabel')).toBeInTheDocument();
       expect(getByTestId('metricsExperienceFlyoutOverviewTabDimensionsList')).toBeInTheDocument();
@@ -183,7 +205,7 @@ describe('Metric Flyout Overview Tab', () => {
         name: `dimension.${String(i).padStart(2, '0')}`,
       }));
       const metricItem = createMockMetric({ dimensionFields });
-      const { getByTestId } = render(<OverviewTab metricItem={metricItem} />);
+      const { getByTestId } = render(<OverviewTab metricItem={metricItem} services={mockServices} />);
 
       expect(
         getByTestId('metricsExperienceFlyoutOverviewTabDimensionsPagination')
@@ -193,7 +215,7 @@ describe('Metric Flyout Overview Tab', () => {
     it('does not show pagination when dimensions count is less than 20', () => {
       const dimensionFields = [{ name: 'dimension.01' }, { name: 'dimension.02' }];
       const metricItem = createMockMetric({ dimensionFields });
-      const { queryByTestId } = render(<OverviewTab metricItem={metricItem} />);
+      const { queryByTestId } = render(<OverviewTab metricItem={metricItem} services={mockServices} />);
 
       expect(
         queryByTestId('metricsExperienceFlyoutOverviewTabDimensionsPagination')
@@ -205,7 +227,7 @@ describe('Metric Flyout Overview Tab', () => {
         name: `dimension.${String(i).padStart(2, '0')}`,
       }));
       const metricItem = createMockMetric({ dimensionFields });
-      const { getByTestId } = render(<OverviewTab metricItem={metricItem} />);
+      const { getByTestId } = render(<OverviewTab metricItem={metricItem} services={mockServices} />);
 
       expect(
         getByTestId('metricsExperienceFlyoutOverviewTabDimensionsPagination')
@@ -219,7 +241,7 @@ describe('Metric Flyout Overview Tab', () => {
         { name: 'beta.field' },
       ];
       const metricItem = createMockMetric({ dimensionFields });
-      const { container } = render(<OverviewTab metricItem={metricItem} />);
+      const { container } = render(<OverviewTab metricItem={metricItem} services={mockServices} />);
 
       const dimensionsList = container.querySelector(
         '[data-test-subj="metricsExperienceFlyoutOverviewTabDimensionsList"]'
@@ -241,7 +263,7 @@ describe('Metric Flyout Overview Tab', () => {
       const metricItem = createMockMetric({
         fieldTypes: [ES_FIELD_TYPES.DOUBLE, ES_FIELD_TYPES.LONG],
       });
-      const { getByText } = render(<OverviewTab metricItem={metricItem} />);
+      const { getByText } = render(<OverviewTab metricItem={metricItem} services={mockServices} />);
 
       expect(getByText('double')).toBeInTheDocument();
       expect(getByText('long')).toBeInTheDocument();
@@ -249,7 +271,7 @@ describe('Metric Flyout Overview Tab', () => {
 
     it('renders multiple units as badges', () => {
       const metricItem = createMockMetric({ units: ['ms', 'bytes'] });
-      const { getByText } = render(<OverviewTab metricItem={metricItem} />);
+      const { getByText } = render(<OverviewTab metricItem={metricItem} services={mockServices} />);
 
       expect(getByText('Milliseconds')).toBeInTheDocument();
       expect(getByText('Bytes')).toBeInTheDocument();
@@ -259,7 +281,7 @@ describe('Metric Flyout Overview Tab', () => {
       const metricItem = createMockMetric({
         fieldTypes: [ES_FIELD_TYPES.NULL],
       });
-      const { getByText, queryByText } = render(<OverviewTab metricItem={metricItem} />);
+      const { getByText, queryByText } = render(<OverviewTab metricItem={metricItem} services={mockServices} />);
 
       expect(getByText('No value')).toBeInTheDocument();
       expect(queryByText('null')).not.toBeInTheDocument();
@@ -269,7 +291,7 @@ describe('Metric Flyout Overview Tab', () => {
       const metricItem = createMockMetric({
         fieldTypes: [ES_FIELD_TYPES.NULL, ES_FIELD_TYPES.DOUBLE],
       });
-      const { getByText } = render(<OverviewTab metricItem={metricItem} />);
+      const { getByText } = render(<OverviewTab metricItem={metricItem} services={mockServices} />);
 
       expect(getByText('No value')).toBeInTheDocument();
       expect(getByText('double')).toBeInTheDocument();
@@ -277,7 +299,7 @@ describe('Metric Flyout Overview Tab', () => {
 
     it('renders multiple metric types as badges', () => {
       const metricItem = createMockMetric({ metricTypes: ['counter', 'gauge'] });
-      const { getByText } = render(<OverviewTab metricItem={metricItem} />);
+      const { getByText } = render(<OverviewTab metricItem={metricItem} services={mockServices} />);
 
       expect(getByText('counter')).toBeInTheDocument();
       expect(getByText('gauge')).toBeInTheDocument();
@@ -288,7 +310,7 @@ describe('Metric Flyout Overview Tab', () => {
     it('renders description when present', () => {
       const metricItem = createMockMetric();
       const { getByTestId, getByText } = render(
-        <OverviewTab metricItem={metricItem} description="Test description" />
+        <OverviewTab metricItem={metricItem} description="Test description" services={mockServices} />
       );
 
       expect(getByTestId('metricsExperienceFlyoutMetricDescription')).toBeInTheDocument();
