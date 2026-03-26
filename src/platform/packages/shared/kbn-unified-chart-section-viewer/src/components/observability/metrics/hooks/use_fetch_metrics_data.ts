@@ -20,6 +20,7 @@ import type {
 } from '../../../../types';
 import { executeEsqlQuery } from '../utils/execute_esql_query';
 import { parseMetricsResponse } from '../utils/parse_metrics_response';
+import { enrichWithDataStreamInfo } from '../utils/enrich_with_data_stream_info';
 import { getEsqlQuery } from '../utils/get_esql_query';
 
 /**
@@ -72,14 +73,18 @@ export function useFetchMetricsData({
       };
 
       const parsed = parseMetricsResponse(result, getFieldType);
+      const enrichedItems = await enrichWithDataStreamInfo(
+        services.dataViews,
+        parsed.metricItems,
+        parsed.uniqueDataStreamNames
+      );
 
       return {
-        metricItems: [...(parsed?.metricItems ?? [])].sort((a, b) =>
-          a.metricName.localeCompare(b.metricName)
-        ),
+        metricItems: [...enrichedItems].sort((a, b) => a.metricName.localeCompare(b.metricName)),
         allDimensions: [...(parsed?.allDimensions ?? [])].sort((a, b) =>
           a.name.localeCompare(b.name)
         ),
+        uniqueDataStreamNames: parsed.uniqueDataStreamNames,
       };
     },
     [
@@ -89,6 +94,7 @@ export function useFetchMetricsData({
       fetchParams.filters,
       fetchParams.esqlVariables,
       services.data.search.search,
+      services.dataViews,
       services.uiSettings,
     ]
   );

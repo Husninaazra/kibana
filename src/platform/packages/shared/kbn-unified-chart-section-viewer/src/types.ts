@@ -62,6 +62,7 @@ export interface MetricsESQLResponse {
 export interface ParsedMetricItem {
   metricName: string;
   dataStream: string;
+  isDataStream: boolean;
   readonly units: MetricUnit[];
   readonly metricTypes: MappingTimeSeriesMetricType[];
   readonly fieldTypes: ES_FIELD_TYPES[];
@@ -71,6 +72,7 @@ export interface ParsedMetricItem {
 export interface ParsedMetricsResult {
   metricItems: ParsedMetricItem[];
   allDimensions: Dimension[];
+  uniqueDataStreamNames: Set<string>;
 }
 
 export interface MetricsInfoResponse {
