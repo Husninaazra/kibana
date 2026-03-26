@@ -29,6 +29,7 @@ export const MetricsExperienceGrid = ({
   onFilter,
   actions,
   services,
+  externalServices,
   fetch$: discoverFetch$,
   fetchParams,
   isComponentVisible,
@@ -146,6 +147,7 @@ export const MetricsExperienceGrid = ({
       <MetricsExperienceGridContent
         metricItems={filteredMetricItems}
         services={services}
+        externalServices={externalServices}
         discoverFetch$={discoverFetch$}
         fetchParams={fetchParams}
         onBrushEnd={onBrushEnd}

@@ -26,7 +26,7 @@ import { useChartLayers } from '../../chart/hooks/use_chart_layers';
 
 export type MetricsGridProps = Pick<
   UnifiedMetricsGridProps,
-  'services' | 'onBrushEnd' | 'onFilter' | 'fetchParams' | 'actions'
+  'services' | 'onBrushEnd' | 'onFilter' | 'fetchParams' | 'actions' | 'externalServices'
 > & {
   dimensions: Dimension[];
   searchTerm?: string;
@@ -48,6 +48,7 @@ export const MetricsGrid = ({
   dimensions,
   whereStatements,
   services,
+  externalServices,
   columns,
   fetchParams,
   discoverFetch$,
@@ -167,7 +168,7 @@ export const MetricsGrid = ({
           metricItem={expandedMetric.metricItem}
           esqlQuery={expandedMetric.esqlQuery}
           onClose={handleCloseFlyout}
-          services={services}
+          externalServices={externalServices}
         />
       )}
     </FieldsMetadataProvider>
