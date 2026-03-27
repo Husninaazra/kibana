@@ -20,15 +20,25 @@ const featuresSchema = {
       items: {
         type: 'object',
         properties: {
+          extraction_reasoning: {
+            type: 'string',
+            description:
+              'Before defining the feature, write 1-2 sentences explaining exactly which raw log lines justify this feature. If you cannot quote exact text from the provided logs, you must not output this feature.',
+          },
           id: {
             type: 'string',
             description: 'Unique identifier for the feature.',
           },
           type: {
             type: 'string',
+            enum: ['entity', 'infrastructure', 'technology', 'dependency', 'schema'],
+            description:
+              'Feature category. Must be one of: entity, infrastructure, technology, dependency, schema.',
           },
           subtype: {
             type: 'string',
+            description:
+              'Categorization within the type (e.g. service, database, cloud_deployment, programming_language, service_dependency).',
           },
           description: {
             type: 'string',
