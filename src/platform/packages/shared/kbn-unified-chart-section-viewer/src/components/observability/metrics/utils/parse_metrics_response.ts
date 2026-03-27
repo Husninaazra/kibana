@@ -24,6 +24,7 @@ export const parseMetricsResponse = (
 ): ParsedMetricsResult => {
   const result: ParsedMetricItem[] = [];
   const allDimensionsSet = new Set<string>();
+  const allDataStreamNamesSet = new Set<string>();
 
   const toDimension = (name: string): Dimension => {
     const type = getFieldType?.(name);
@@ -52,9 +53,11 @@ export const parseMetricsResponse = (
     });
 
     for (const stream of dataStreams) {
+      allDataStreamNamesSet.add(stream);
       result.push({
         metricName: metric.metric_name,
         dataStream: stream,
+        isDataStream: true, // Defaults to true since most TSDB sources are data streams.
         units,
         metricTypes,
         fieldTypes,
@@ -66,5 +69,6 @@ export const parseMetricsResponse = (
   return {
     metricItems: result,
     allDimensions: Array.from(allDimensionsSet).map(toDimension),
+    uniqueDataStreamNames: allDataStreamNamesSet,
   };
 };

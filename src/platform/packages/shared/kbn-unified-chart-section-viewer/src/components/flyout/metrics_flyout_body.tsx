@@ -10,7 +10,7 @@
 import React, { useState } from 'react';
 import { EuiTabs, EuiTab } from '@elastic/eui';
 import { i18n } from '@kbn/i18n';
-import type { ParsedMetricItem } from '../../types';
+import type { ParsedMetricItem, ExternalServices } from '../../types';
 import { OverviewTab, EsqlQueryTab } from './tabs';
 
 const tabIds = {
@@ -45,9 +45,15 @@ interface MetricFlyoutBodyProps {
   metricItem: ParsedMetricItem;
   description?: string;
   esqlQuery?: string;
+  externalServices?: ExternalServices;
 }
 
-export const MetricFlyoutBody = ({ metricItem, esqlQuery, description }: MetricFlyoutBodyProps) => {
+export const MetricFlyoutBody = ({
+  metricItem,
+  esqlQuery,
+  description,
+  externalServices,
+}: MetricFlyoutBodyProps) => {
   const [selectedTabId, setSelectedTabId] = useState<TabId>(tabIds.OVERVIEW);
 
   const onSelectedTabChanged = (id: TabId) => {
@@ -71,7 +77,11 @@ export const MetricFlyoutBody = ({ metricItem, esqlQuery, description }: MetricF
     <>
       <EuiTabs size="s">{renderTabs()}</EuiTabs>
       {selectedTabId === tabIds.OVERVIEW && (
-        <OverviewTab metricItem={metricItem} description={description} />
+        <OverviewTab
+          metricItem={metricItem}
+          description={description}
+          externalServices={externalServices}
+        />
       )}
       {selectedTabId === tabIds.ESQL_QUERY && (
         <EsqlQueryTab esqlQuery={esqlQuery} metricItem={metricItem} />

@@ -25,19 +25,22 @@ import { i18n } from '@kbn/i18n';
 import useWindowSize from 'react-use/lib/useWindowSize';
 import { ES_FIELD_TYPES } from '@kbn/field-types';
 import { getUnitLabel } from '../../../common/utils';
-import { TabTitleAndDescription, MetricTypeBadge, BadgeGroup } from '../components';
+import { TabTitleAndDescription, MetricTypeBadge, BadgeGroup, DataStreamLink } from '../components';
+import { useStreamsNavigation } from '../hooks/use_streams_navigation';
 import { calculateFlyoutContentHeight, DEFAULT_MARGIN_BOTTOM } from '../utils';
-import type { Dimension, ParsedMetricItem } from '../../../types';
+import type { Dimension, ParsedMetricItem, ExternalServices } from '../../../types';
 
 interface OverviewTabProps {
   metricItem: ParsedMetricItem;
   description?: string;
+  externalServices?: ExternalServices;
 }
 
 const DEFAULT_PAGINATION_SIZE = 20;
 
-export const OverviewTab = ({ metricItem, description }: OverviewTabProps) => {
+export const OverviewTab = ({ metricItem, description, externalServices }: OverviewTabProps) => {
   const { euiTheme } = useEuiTheme();
+  const { getStreamUrl } = useStreamsNavigation(externalServices);
   const [activePage, setActivePage] = useState(0);
   const [itemsPerPage, setItemsPerPage] = useState(DEFAULT_PAGINATION_SIZE);
   const [containerRef, setContainerRef] = useState<HTMLDivElement | null>(null);
@@ -80,16 +83,21 @@ export const OverviewTab = ({ metricItem, description }: OverviewTabProps) => {
     [euiTheme.base]
   );
 
-  // Create description list items
+  const sourceLabel = metricItem.isDataStream
+    ? i18n.translate('metricsExperience.overviewTab.strong.dataStreamLabel', {
+        defaultMessage: 'Data stream',
+      })
+    : i18n.translate('metricsExperience.overviewTab.strong.indexLabel', {
+        defaultMessage: 'Index',
+      });
+
+  const streamUrl = metricItem.isDataStream ? getStreamUrl(metricItem.dataStream) : undefined;
+
   const descriptionListItems = useMemo(
     () => [
       createDescriptionListItem(
-        i18n.translate('metricsExperience.overviewTab.strong.dataStreamLabel', {
-          defaultMessage: 'Data stream',
-        }),
-        <EuiText color="primary" size="s">
-          {metricItem.dataStream ?? ''}
-        </EuiText>
+        sourceLabel,
+        <DataStreamLink dataStream={metricItem.dataStream} streamUrl={streamUrl} />
       ),
       createDescriptionListItem(
         i18n.translate('metricsExperience.overviewTab.strong.fieldTypeLabel', {
@@ -129,6 +137,8 @@ export const OverviewTab = ({ metricItem, description }: OverviewTabProps) => {
       ),
     ],
     [
+      sourceLabel,
+      streamUrl,
       metricItem.dataStream,
       metricItem.fieldTypes,
       metricItem.metricTypes,

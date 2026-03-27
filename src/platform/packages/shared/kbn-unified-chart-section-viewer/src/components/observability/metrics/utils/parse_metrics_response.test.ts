@@ -16,6 +16,7 @@ describe('parseMetricsResponse', () => {
     expect(parseMetricsResponse([])).toEqual({
       metricItems: [],
       allDimensions: [],
+      uniqueDataStreamNames: new Set(),
     });
   });
 
@@ -24,6 +25,7 @@ describe('parseMetricsResponse', () => {
     expect(parseMetricsResponse(response)).toEqual({
       metricItems: [],
       allDimensions: [],
+      uniqueDataStreamNames: new Set(),
     });
   });
 
@@ -44,6 +46,7 @@ describe('parseMetricsResponse', () => {
         {
           metricName: 'my.metric',
           dataStream: 'my-index',
+          isDataStream: true,
           metricTypes: ['gauge'],
           fieldTypes: [ES_FIELD_TYPES.DOUBLE],
           units: [],
@@ -51,6 +54,7 @@ describe('parseMetricsResponse', () => {
         },
       ],
       allDimensions: [{ name: 'host.name' }],
+      uniqueDataStreamNames: new Set(['my-index']),
     });
   });
 
@@ -71,6 +75,7 @@ describe('parseMetricsResponse', () => {
         {
           metricName: 'cpu.usage',
           dataStream: 'my-index',
+          isDataStream: true,
           metricTypes: ['gauge'],
           fieldTypes: [ES_FIELD_TYPES.DOUBLE],
           units: ['percent'],
@@ -78,6 +83,7 @@ describe('parseMetricsResponse', () => {
         },
       ],
       allDimensions: [{ name: 'host.name' }],
+      uniqueDataStreamNames: new Set(['my-index']),
     });
   });
 
@@ -98,6 +104,7 @@ describe('parseMetricsResponse', () => {
         {
           metricName: 'cpu.usage',
           dataStream: 'stream-a',
+          isDataStream: true,
           metricTypes: ['gauge'],
           fieldTypes: [ES_FIELD_TYPES.DOUBLE],
           units: ['percent'],
@@ -106,6 +113,7 @@ describe('parseMetricsResponse', () => {
         {
           metricName: 'cpu.usage',
           dataStream: 'stream-b',
+          isDataStream: true,
           metricTypes: ['gauge'],
           fieldTypes: [ES_FIELD_TYPES.DOUBLE],
           units: ['percent'],
@@ -113,6 +121,7 @@ describe('parseMetricsResponse', () => {
         },
       ],
       allDimensions: [{ name: 'host.name' }],
+      uniqueDataStreamNames: new Set(['stream-a', 'stream-b']),
     });
   });
 
@@ -133,6 +142,7 @@ describe('parseMetricsResponse', () => {
         {
           metricName: 'my.metric',
           dataStream: 'my-index',
+          isDataStream: true,
           metricTypes: ['gauge'],
           fieldTypes: [ES_FIELD_TYPES.DOUBLE],
           units: ['bytes'],
@@ -140,6 +150,7 @@ describe('parseMetricsResponse', () => {
         },
       ],
       allDimensions: [{ name: 'host.name' }],
+      uniqueDataStreamNames: new Set(['my-index']),
     });
   });
 
@@ -160,6 +171,7 @@ describe('parseMetricsResponse', () => {
         {
           metricName: 'my.metric',
           dataStream: 'my-index',
+          isDataStream: true,
           metricTypes: ['gauge', 'counter'],
           fieldTypes: [ES_FIELD_TYPES.DOUBLE, ES_FIELD_TYPES.LONG],
           units: ['bytes'],
@@ -167,6 +179,7 @@ describe('parseMetricsResponse', () => {
         },
       ],
       allDimensions: [{ name: 'host.name' }, { name: 'pod.name' }],
+      uniqueDataStreamNames: new Set(['my-index']),
     });
   });
 
