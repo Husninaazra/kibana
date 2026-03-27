@@ -74,7 +74,7 @@ export class ConnectorTokenClient {
     userIdentifiers?: UserIdentifiers,
     authMode?: typeof PER_USER_TOKEN_SCOPE | typeof SHARED_TOKEN_SCOPE
   ): typeof PER_USER_TOKEN_SCOPE | typeof SHARED_TOKEN_SCOPE {
-    const id = userIdentifiers?.userCloudId || userIdentifiers?.profileUid;
+    const id = userIdentifiers?.profileUid;
     return id || (authMode && authMode === PER_USER_TOKEN_SCOPE)
       ? PER_USER_TOKEN_SCOPE
       : SHARED_TOKEN_SCOPE;
