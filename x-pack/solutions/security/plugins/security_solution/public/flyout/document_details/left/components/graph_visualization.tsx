@@ -6,8 +6,6 @@
  */
 
 import React, { memo, useCallback, useMemo } from 'react';
-import { css } from '@emotion/react';
-import { EuiLoadingSpinner } from '@elastic/eui';
 import type { Filter, Query, TimeRange } from '@kbn/es-query';
 import dateMath from '@kbn/datemath';
 import { buildDataTableRecord, type EsHitRecord } from '@kbn/discover-utils';
@@ -28,8 +26,6 @@ import { PageScope } from '../../../../data_view_manager/constants';
 import { useDataView } from '../../../../data_view_manager/hooks/use_data_view';
 import { useGetScopedSourcererDataView } from '../../../../sourcerer/components/use_get_sourcerer_data_view';
 import { useDocumentDetailsContext } from '../../shared/context';
-import { GRAPH_VISUALIZATION_TEST_ID } from './test_ids';
-import { useGraphPreview } from '../../../../flyout_v2/document/hooks/use_graph_preview';
 import { useInvestigateInTimeline } from '../../../../common/hooks/timeline/use_investigate_in_timeline';
 import { normalizeTimeRange } from '../../../../common/utils/normalize_time_range';
 import { useIsExperimentalFeatureEnabled } from '../../../../common/hooks/use_experimental_features';
@@ -42,12 +38,7 @@ import {
 import { useToasts } from '../../../../common/lib/kibana';
 import { GenericEntityPanelKey } from '../../../entity_details/shared/constants';
 import { FlowTargetSourceDest } from '../../../../../common/search_strategy';
-
-const GraphInvestigationLazy = React.lazy(() =>
-  import('@kbn/cloud-security-posture-graph').then((module) => ({
-    default: module.GraphInvestigation,
-  }))
-);
+import { GraphVisualization as GraphVisualizationV2 } from '../../../../flyout_v2/graph';
 
 export const GRAPH_ID = 'graph-visualization' as const;
 
@@ -58,19 +49,17 @@ const MAX_DOCUMENTS_TO_LOAD = 50;
  */
 export const GraphVisualization: React.FC = memo(() => {
   const toasts = useToasts();
+
   const oldDataView = useGetScopedSourcererDataView({
     sourcererScope: PageScope.default,
   });
-
   const { dataView: experimentalDataView } = useDataView(PageScope.default);
   const newDataViewPickerEnabled = useIsExperimentalFeatureEnabled('newDataViewPickerEnabled');
-
   const dataView = newDataViewPickerEnabled ? experimentalDataView : oldDataView;
   const dataViewIndexPattern = dataView ? dataView.getIndexPattern() : undefined;
 
   const { searchHit, scopeId } = useDocumentDetailsContext();
   const hit = useMemo(() => buildDataTableRecord(searchHit as EsHitRecord), [searchHit]);
-  const { eventIds, timestamp = new Date().toISOString(), isAlert } = useGraphPreview({ hit });
 
   const { openPreviewPanel } = useExpandableFlyoutApi();
 
@@ -129,6 +118,7 @@ export const GraphVisualization: React.FC = memo(() => {
           },
         });
       };
+
       if ((docMode === 'single-event' || docMode === 'single-alert') && singleDocumentData) {
         showEventOrAlertPreview(
           singleDocumentData,
@@ -188,7 +178,6 @@ export const GraphVisualization: React.FC = memo(() => {
     [toasts, openPreviewPanel, scopeId, dataViewIndexPattern]
   );
 
-  const originEventIds = eventIds.map((id) => ({ id, isAlert }));
   const { investigateInTimeline } = useInvestigateInTimeline();
   const openTimelineCallback = useCallback(
     (query: Query | undefined, filters: Filter[], timeRange: TimeRange) => {
@@ -234,35 +223,13 @@ export const GraphVisualization: React.FC = memo(() => {
   );
 
   return (
-    <div
-      data-test-subj={GRAPH_VISUALIZATION_TEST_ID}
-      css={css`
-        height: calc(100vh - 250px);
-        min-height: 400px;
-        width: 100%;
-      `}
-    >
-      {dataView && (
-        <React.Suspense fallback={<EuiLoadingSpinner />}>
-          <GraphInvestigationLazy
-            scopeId={scopeId}
-            initialState={{
-              dataView,
-              originEventIds,
-              timeRange: {
-                from: `${timestamp}||-30m`,
-                to: `${timestamp}||+30m`,
-              },
-            }}
-            showInvestigateInTimeline={true}
-            showToggleSearch={true}
-            onInvestigateInTimeline={openTimelineCallback}
-            onOpenEventPreview={onOpenEventPreview}
-            onOpenNetworkPreview={onOpenNetworkPreview}
-          />
-        </React.Suspense>
-      )}
-    </div>
+    <GraphVisualizationV2
+      hit={hit}
+      scopeId={scopeId}
+      onOpenNetwork={onOpenNetworkPreview}
+      onOpenEvent={onOpenEventPreview}
+      onInvestigateInTimeline={openTimelineCallback}
+    />
   );
 });
 

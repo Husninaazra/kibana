@@ -7,13 +7,15 @@
 
 import React, { memo, useCallback } from 'react';
 import { i18n } from '@kbn/i18n';
+import type { Filter, Query, TimeRange } from '@kbn/es-query';
 import type { DataTableRecord } from '@kbn/discover-utils';
 import { useHistory } from 'react-router-dom';
 import { useStore } from 'react-redux';
+import dateMath from '@kbn/datemath';
 import { useGraphPreview } from '../hooks/use_graph_preview';
 import type { CellActionRenderer } from '../../shared/components/cell_actions';
 import { FLYOUT_STORAGE_KEYS } from '../constants/local_storage';
-import { useKibana } from '../../../common/lib/kibana';
+import { useKibana, useToasts } from '../../../common/lib/kibana';
 import { useExpandSection } from '../../shared/hooks/use_expand_section';
 import { ExpandableSection } from '../../shared/components/expandable_section';
 import { PREFIX } from '../../../flyout/shared/test_ids';
@@ -22,8 +24,11 @@ import { GraphPreviewContainer } from './graph_preview_container';
 import { SessionPreviewContainer } from './session_preview_container';
 import { flyoutProviders } from '../../shared/components/flyout_provider';
 import { AnalyzerGraph } from '../../analyzer';
+import { GraphVisualization } from '../../graph';
 import { useSessionViewConfig } from '../../session_view/hooks/use_session_view_config';
 import { SessionView } from '../../session_view';
+import { useInvestigateInTimeline } from '../../../common/hooks/timeline/use_investigate_in_timeline';
+import { normalizeTimeRange } from '../../../common/utils/normalize_time_range';
 
 export const VISUALIZATION_SECTION_TEST_ID = `${PREFIX}Visualizations` as const;
 
@@ -119,8 +124,74 @@ export const VisualizationsSection = memo(
       ]
     );
 
+    const toasts = useToasts();
+    const { investigateInTimeline } = useInvestigateInTimeline();
+    const onInvestigateInTimeline = useCallback(
+      (query: Query | undefined, filters: Filter[], timeRange: TimeRange) => {
+        const from = dateMath.parse(timeRange.from);
+        const to = dateMath.parse(timeRange.to);
+
+        if (!from || !to) {
+          toasts.addDanger({
+            title: i18n.translate(
+              'xpack.securitySolution.flyout.document.visualizations.graphVisualization.errorInvalidTimeRange',
+              { defaultMessage: 'Invalid time range' }
+            ),
+            text: i18n.translate(
+              'xpack.securitySolution.flyout.document.visualizations.graphVisualization.errorInvalidTimeRangeDescription',
+              { defaultMessage: 'Please select a valid time range.' }
+            ),
+          });
+          return;
+        }
+
+        const normalizedTimeRange = normalizeTimeRange({
+          ...timeRange,
+          from: from.toISOString(),
+          to: to.toISOString(),
+        });
+
+        investigateInTimeline({
+          keepDataView: true,
+          query,
+          filters,
+          timeRange: {
+            from: normalizedTimeRange.from,
+            to: normalizedTimeRange.to,
+            kind: 'absolute',
+          },
+        });
+      },
+      [investigateInTimeline, toasts]
+    );
+
     const { hasGraphData } = useGraphPreview({ hit });
-    const onShowGraph = useCallback(() => {}, []);
+    const onShowGraph = useCallback(
+      () =>
+        overlays.openSystemFlyout(
+          flyoutProviders({
+            services,
+            store,
+            history,
+            children: (
+              <GraphVisualization
+                hit={hit}
+                scopeId="flyout_v2_graph"
+                onOpenNetwork={() => {}}
+                onOpenEvent={() => {}}
+                onInvestigateInTimeline={onInvestigateInTimeline}
+              />
+            ),
+          }),
+          {
+            ownFocus: false,
+            resizable: true,
+            size: 'm',
+            type: 'overlay',
+          }
+        ),
+      [history, hit, onInvestigateInTimeline, overlays, services, store]
+    );
 
     return (
       <ExpandableSection
