@@ -11,8 +11,7 @@ import { execFileSync } from 'child_process';
 import Fs from 'fs';
 import Path from 'path';
 
-const EVALS_SUITES_METADATA_RELATIVE_PATH =
-  '.buildkite/pipelines/evals/evals.suites.json';
+const EVALS_SUITES_METADATA_RELATIVE_PATH = '.buildkite/pipelines/evals/evals.suites.json';
 
 export interface EvalsSuiteMetadataEntry {
   id: string;
