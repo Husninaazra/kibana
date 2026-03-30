@@ -1,0 +1,11 @@
+steps:
+  - label: Run Dynamic Pipeline
+    command: |
+      bash -eo pipefail -c '.buildkite/scripts/pipelines/pull_request/pipeline.sh | buildkite-agent pipeline upload'
+    plugins:
+      - sparse-checkout#v1.6.0:
+          no_cone: true
+          paths:
+            - '/*'
+            - '!/*/'
+            - '/.buildkite/'
