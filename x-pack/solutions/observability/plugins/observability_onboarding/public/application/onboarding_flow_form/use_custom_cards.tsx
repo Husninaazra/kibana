@@ -55,6 +55,10 @@ export function useCustomCards(
     history,
     `/cloudforwarder/${location.search}`
   );
+  const { href: elasticConsoleUrl } = reactRouterNavigate(
+    history,
+    `/elastic-console/${location.search}`
+  );
 
   const apmUrl = `${getUrlForApp?.('apm')}/${isServerless ? 'onboarding' : 'tutorial'}`;
   const otelApmUrl = isManagedOtlpServiceAvailable ? otelApmQuickstartUrl : apmUrl;
@@ -502,6 +506,37 @@ export function useCustomCards(
      * Also visible in dev mode for local development.
      */
     ...(isServerless || isDev ? [cloudforwarderQuickstartCard] : []),
+    ...(isDev
+      ? [
+          {
+            id: 'elastic-console-quick-start',
+            name: 'elastic-console-quick-start',
+            type: 'virtual' as const,
+            title: i18n.translate(
+              'xpack.observability_onboarding.packageList.elasticConsoleTitle',
+              { defaultMessage: 'Elastic Console' }
+            ),
+            description: i18n.translate(
+              'xpack.observability_onboarding.packageList.elasticConsoleDescription',
+              {
+                defaultMessage:
+                  'Get connection details for your locally running Elastic Console distribution.',
+              }
+            ),
+            categories: ['observability' as const],
+            icons: [
+              {
+                type: 'eui' as const,
+                src: 'launch',
+              },
+            ],
+            url: elasticConsoleUrl,
+            version: '',
+            integration: '',
+            isQuickstart: true,
+          },
+        ]
+      : []),
   ];
 }
 
