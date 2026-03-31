@@ -20,12 +20,10 @@ import { enableAllPolicyProtections } from '../../tasks/endpoint_policy';
 import { createEndpointHost } from '../../tasks/create_endpoint_host';
 import { deleteAllLoadedEndpointData } from '../../tasks/delete_all_endpoint_data';
 
-describe('Response console', { tags: ['@ess', '@serverless', '@brokenInServerless'] }, () => {
-  beforeEach(() => {
-    login();
-  });
-
-  describe('From endpoint list', () => {
+describe(
+  'Response console - open responder from endpoint list',
+  { tags: ['@ess', '@serverless', '@brokenInServerless'] },
+  () => {
     let indexedPolicy: IndexedFleetEndpointPolicyResponse;
     let policy: PolicyData;
     let createdHost: CreateAndEnrollEndpointHostResponse;
@@ -37,7 +35,6 @@ describe('Response console', { tags: ['@ess', '@serverless', '@brokenInServerles
           policy = indexedPolicy.integrationPolicies[0];
 
           return enableAllPolicyProtections(policy.id).then(() => {
-            // Create and enroll a new Endpoint host
             return createEndpointHost(policy.policy_ids[0]).then((host) => {
               createdHost = host as CreateAndEnrollEndpointHostResponse;
             });
@@ -60,10 +57,14 @@ describe('Response console', { tags: ['@ess', '@serverless', '@brokenInServerles
       }
     });
 
-    it('should open responder', () => {
+    beforeEach(() => {
+      login();
+    });
+
+    it('should open responder from endpoint list', () => {
       waitForEndpointListPageToBeLoaded(createdHost.hostname);
       openResponseConsoleFromEndpointList();
       ensureOnResponder();
     });
-  });
-});
+  }
+);

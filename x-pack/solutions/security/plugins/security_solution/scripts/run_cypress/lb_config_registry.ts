@@ -7,6 +7,7 @@
 
 import type { LoadBalancerConfig } from './utils';
 import { SECURITY_SOLUTION_LOAD_BALANCER_CONFIG } from './security_solution_config';
+import { DW_LOAD_BALANCER_CONFIG } from './dw_config';
 
 /**
  * Registry that maps Buildkite JOB names to their LoadBalancerConfig.
@@ -18,6 +19,8 @@ import { SECURITY_SOLUTION_LOAD_BALANCER_CONFIG } from './security_solution_conf
  */
 const CONFIG_REGISTRY: Record<string, LoadBalancerConfig> = {
   'kibana-security-solution-chrome': SECURITY_SOLUTION_LOAD_BALANCER_CONFIG,
+  'kibana-defend-workflows-cypress': DW_LOAD_BALANCER_CONFIG,
+  'kibana-defend-workflows-serverless-cypress': DW_LOAD_BALANCER_CONFIG,
 };
 
 /**
