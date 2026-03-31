@@ -47,6 +47,7 @@ import type {
   InMemoryConnector,
   ActionTypeExecutorResult,
   ConnectorTokenClientContract,
+  GetCurrentUserIdentifiersFromAPIKeyFn,
   HookServices,
   ActionType,
   ConnectorLifecycleListener,
@@ -124,7 +125,7 @@ export interface ConstructorOptions {
   spaces?: SpacesServiceSetup;
   isESOCanEncrypt: boolean;
   connectorLifecycleListeners?: ConnectorLifecycleListener[];
-  getCurrentUserProfileIdFromAPIKey?: (request: KibanaRequest) => Promise<string | undefined>;
+  getCurrentUserIdentifiersFromAPIKey?: GetCurrentUserIdentifiersFromAPIKeyFn;
 }
 
 export interface ActionsClientContext {
@@ -151,10 +152,10 @@ export interface ActionsClientContext {
   spaces?: SpacesServiceSetup;
   isESOCanEncrypt: boolean;
   connectorLifecycleListeners?: ConnectorLifecycleListener[];
-  getCurrentUserProfileIdFromAPIKey?: (request: KibanaRequest) => Promise<string | undefined>;
+  getCurrentUserIdentifiersFromAPIKey?: GetCurrentUserIdentifiersFromAPIKeyFn;
 }
 
-const noop = async (_request: KibanaRequest): Promise<string | undefined> => undefined;
+const noop: GetCurrentUserIdentifiersFromAPIKeyFn = async (_request: KibanaRequest) => undefined;
 
 export class ActionsClient {
   private readonly context: ActionsClientContext;
@@ -181,7 +182,7 @@ export class ActionsClient {
     spaces,
     isESOCanEncrypt,
     connectorLifecycleListeners,
-    getCurrentUserProfileIdFromAPIKey,
+    getCurrentUserIdentifiersFromAPIKey,
   }: ConstructorOptions) {
     this.context = {
       logger,
@@ -205,7 +206,7 @@ export class ActionsClient {
       spaces,
       isESOCanEncrypt,
       connectorLifecycleListeners,
-      getCurrentUserProfileIdFromAPIKey: getCurrentUserProfileIdFromAPIKey ?? noop,
+      getCurrentUserIdentifiersFromAPIKey: getCurrentUserIdentifiersFromAPIKey ?? noop,
     };
   }
 
@@ -460,7 +461,7 @@ export class ActionsClient {
           );
         }
 
-        const profileUid = await this.context.getCurrentUserProfileIdFromAPIKey?.(
+        const userIdentifiers = await this.context.getCurrentUserIdentifiersFromAPIKey?.(
           this.context.request
         );
 
@@ -475,7 +476,7 @@ export class ActionsClient {
           connectorTokenClient: this.context.connectorTokenClient,
           scope: tokenOpts.scope,
           authMode,
-          profileUid,
+          userIdentifiers,
         });
 
         this.context.logger.debug(
