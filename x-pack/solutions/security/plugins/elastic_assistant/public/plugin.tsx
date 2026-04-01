@@ -49,8 +49,9 @@ export class ElasticAssistantPublicPlugin
     this.isServerless = context.env.packageInfo.buildFlavor === 'serverless';
   }
 
-  public setup(coreSetup: CoreSetup) {
+  public setup(coreSetup: CoreSetup, dependencies: ElasticAssistantPublicPluginSetupDependencies) {
     this.telemetry.setup({ analytics: coreSetup.analytics });
+
     return {};
   }
 
