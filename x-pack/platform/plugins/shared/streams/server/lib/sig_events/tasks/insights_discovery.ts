@@ -19,6 +19,10 @@ import { generateInsights } from '../insights/generate_insights';
 import { getErrorMessage } from '../../streams/errors/parse_error';
 import { formatInferenceProviderError } from '../../../routes/utils/create_connector_sse_error';
 import { resolveConnectorId } from '../../../routes/utils/resolve_connector_id';
+import type { MemoryGenerationTaskParams } from '../../tasks/task_definitions/memory_generation';
+import { MEMORY_GENERATION_TASK_TYPE } from '../../tasks/task_definitions/memory_generation';
+import { MemoryServiceImpl } from '../../memory';
+import { createMemoryDiscoveryTools } from '../memory_discovery_tools';
 
 export interface InsightsDiscoveryTaskResult {
   insights: Insight[];
@@ -69,6 +73,15 @@ export function createStreamsInsightsDiscoveryTask(taskContext: TaskContext) {
               taskLogger.debug(`Using connector ${connectorId} for discovery`);
               const boundInferenceClient = inferenceClient.bindTo({ connectorId });
 
+              const memoryTools = settings.useMemory
+                ? createMemoryDiscoveryTools({
+                    memoryService: new MemoryServiceImpl({
+                      logger: taskLogger.get('memory'),
+                      esClient: scopedClusterClient.asCurrentUser,
+                    }),
+                  })
+                : undefined;
+
               try {
                 const result = await generateInsights({
                   streamsClient,
@@ -78,6 +91,13 @@ export function createStreamsInsightsDiscoveryTask(taskContext: TaskContext) {
                   signal: runContext.abortController.signal,
                   logger: taskLogger,
                   streamNames,
+                  memoryTools: memoryTools
+                    ? {
+                        tools: memoryTools.tools,
+                        callbacks: memoryTools.callbacks,
+                        systemPromptSnippet: memoryTools.promptSnippet,
+                      }
+                    : undefined,
                 });
 
                 taskContext.telemetry.trackInsightsGenerated({
@@ -117,6 +137,24 @@ export function createStreamsInsightsDiscoveryTask(taskContext: TaskContext) {
                   { streamNames },
                   { insights, tokensUsed: result.tokens_used }
                 );
+
+                if (insights.length > 0 && runContext.fakeRequest) {
+                  try {
+                    await taskClient.schedule<MemoryGenerationTaskParams>({
+                      task: {
+                        type: MEMORY_GENERATION_TASK_TYPE,
+                        id: MEMORY_GENERATION_TASK_TYPE,
+                        space: '*',
+                      },
+                      params: { insights },
+                      request: runContext.fakeRequest,
+                    });
+                  } catch (scheduleError) {
+                    taskLogger.warn(
+                      `Failed to schedule memory generation: ${getErrorMessage(scheduleError)}`
+                    );
+                  }
+                }
               } catch (error) {
                 // Get connector info for error enrichment
                 const connector = await inferenceClient.getConnectorById(connectorId);

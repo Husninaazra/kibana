@@ -49,6 +49,7 @@ const putSignificantEventsSettingsBodySchema = z.object({
   connectorIdRuleGeneration: z.string().optional(),
   connectorIdDiscovery: z.string().optional(),
   indexPatterns: z.string().optional(),
+  useMemory: z.boolean().optional(),
 });
 
 export const putSignificantEventsSettingsRoute = createServerRoute({
@@ -73,6 +74,12 @@ export const putSignificantEventsSettingsRoute = createServerRoute({
     });
     await assertSignificantEventsAccess({ server, licensing, uiSettingsClient });
     await modelSettingsClient.updateSettings(params.body);
+
+    if (params.body.useMemory) {
+      server.ensureMemorySkillRegistered?.();
+      await server.ensureMemoryTasksScheduled?.();
+    }
+
     return { success: true };
   },
 });

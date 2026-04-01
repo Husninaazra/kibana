@@ -47,12 +47,20 @@ import type {
 } from './types';
 import { registerStreamsAgentBuilder } from './agent_builder/register';
 import { createStreamsGlobalSearchResultProvider } from './lib/streams/create_streams_global_search_result_provider';
+import { ModelSettingsConfigClientImpl } from './lib/sig_events/saved_objects/model_settings_config_client';
 import { backfillWiredStreamViews } from './lib/streams/esql_views/backfill_wired_stream_views';
 import { FeatureService } from './lib/streams/feature/feature_service';
 import { ProcessorSuggestionsService } from './lib/streams/ingest_pipelines/processor_suggestions_service';
 import { registerStreamsSavedObjects } from './lib/saved_objects/register_saved_objects';
 import { ModelSettingsConfigService } from './lib/sig_events/saved_objects/model_settings_config_service';
+import {
+  MemoryTriggerRegistry,
+  discoveryCompletedTrigger,
+  chatLearningTrigger,
+} from './lib/memory/triggers';
 import { TaskService } from './lib/tasks/task_service';
+import { CONVERSATION_SCRAPER_TASK_TYPE } from './lib/tasks/task_definitions/conversation_scraper';
+import { MEMORY_CONSOLIDATION_TASK_TYPE } from './lib/tasks/task_definitions/memory_consolidation';
 import { InsightService } from './lib/sig_events/insights/client/insight_service';
 import { baseFields } from './lib/streams/component_templates/logs_layer';
 import { ecsBaseFields } from './lib/streams/component_templates/logs_ecs_layer';
@@ -213,7 +221,21 @@ export class StreamsPlugin
         getScopedClients,
         server: this.server,
         logger: this.logger,
-      });
+        getModelSettingsClient: () => {
+          try {
+            const soClient = this.server!.core.savedObjects.createInternalRepository();
+            return modelSettingsConfigService.getClient({ soClient });
+          } catch {
+            return undefined;
+          }
+        },
+      })
+        .then(({ ensureMemorySkillRegistered }) => {
+          this.server!.ensureMemorySkillRegistered = ensureMemorySkillRegistered;
+        })
+        .catch((err) => {
+          this.logger.error(`Failed to register agent builder: ${err.message}`);
+        });
     }
 
     const telemetryClient = this.ebtTelemetryService.getClient();
@@ -222,6 +244,7 @@ export class StreamsPlugin
       getScopedClients,
       logger: this.logger,
       telemetry: telemetryClient,
+      getInternalEsClient: () => this.server!.core.elasticsearch.client.asInternalUser,
     });
 
     plugins.features.registerKibanaFeature({
@@ -371,6 +394,28 @@ export class StreamsPlugin
         });
     }
 
+    if (this.config.significantEvents.useMemory !== undefined) {
+      core
+        .getStartServices()
+        .then(async ([coreStart]) => {
+          const soClient = coreStart.savedObjects.getUnsafeInternalClient();
+          const modelSettingsClient = new ModelSettingsConfigClientImpl(soClient, this.logger);
+          await modelSettingsClient.updateSettings({
+            useMemory: this.config.significantEvents.useMemory,
+          });
+          if (this.config.significantEvents.useMemory) {
+            this.server?.ensureMemorySkillRegistered?.();
+            await this.server?.ensureMemoryTasksScheduled?.();
+          }
+          this.logger.info(
+            `Preconfigured significantEvents.useMemory: ${this.config.significantEvents.useMemory}`
+          );
+        })
+        .catch((error) => {
+          this.logger.error(`Error preconfiguring significant events settings: ${error}`);
+        });
+    }
+
     return {};
   }
 
@@ -383,6 +428,40 @@ export class StreamsPlugin
       this.server.encryptedSavedObjects = plugins.encryptedSavedObjects;
       this.server.inference = plugins.inference;
       this.server.taskManager = plugins.taskManager;
+
+      // Set up memory trigger registry with all built-in triggers
+      const memoryTriggerRegistry = new MemoryTriggerRegistry({ logger: this.logger });
+      memoryTriggerRegistry.register(discoveryCompletedTrigger);
+      memoryTriggerRegistry.register(chatLearningTrigger);
+      this.server.memoryTriggerRegistry = memoryTriggerRegistry;
+
+      // Set up recurring memory tasks (conversation scraper + consolidation).
+      // These are scheduled only when useMemory is enabled.
+      const taskManager = plugins.taskManager;
+      const logger = this.logger;
+      this.server.ensureMemoryTasksScheduled = async () => {
+        try {
+          await taskManager.ensureScheduled({
+            id: 'streams_conversation_scraper_recurring',
+            taskType: CONVERSATION_SCRAPER_TASK_TYPE,
+            params: {},
+            state: {},
+            scope: ['streams'],
+            schedule: { interval: '4h' },
+          });
+          await taskManager.ensureScheduled({
+            id: 'streams_memory_consolidation_recurring',
+            taskType: MEMORY_CONSOLIDATION_TASK_TYPE,
+            params: {},
+            state: {},
+            scope: ['streams'],
+            schedule: { interval: '24h' },
+          });
+          logger.info('Recurring memory tasks scheduled');
+        } catch (err) {
+          logger.error(`Failed to schedule recurring memory tasks: ${(err as Error).message}`);
+        }
+      };
     }
 
     this.processorSuggestionsService.setConsoleStart(plugins.console);
