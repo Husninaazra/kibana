@@ -12,6 +12,7 @@ import {
   EuiProgress,
   useGeneratedHtmlId,
   EuiSpacer,
+  useEuiTheme,
 } from '@elastic/eui';
 import { FormattedMessage } from '@kbn/i18n-react';
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
@@ -29,7 +30,11 @@ import { useBulkActionsDryRun } from './bulk_actions/use_bulk_actions_dry_run';
 import { useBulkEditFormFlyout } from './bulk_actions/use_bulk_edit_form_flyout';
 import { useRulesTableContext } from './rules_table/rules_table_context';
 import { useAsyncConfirmation } from './rules_table/use_async_confirmation';
-import { RulesTableFilters } from './rules_table_filters/rules_table_filters';
+import { RulesTableFiltersLayout } from './rules_table_filters/rules_table_filters_layout';
+import {
+  RulesTableSearchBar,
+  RulesTableFiltersSidebarContent,
+} from './rules_table_filters/rules_table_filters';
 import { AllRulesTabs } from './rules_table_toolbar';
 import { RulesTableUtilityBar } from '../rules_table_utility_bar/rules_table_utility_bar';
 import { useMonitoringColumns, useRulesColumns } from './use_columns';
@@ -73,7 +78,7 @@ const NO_ITEMS_MESSAGE = (
 // eslint-disable-next-line complexity
 export const RulesTables = React.memo<RulesTableProps>(({ selectedTab }) => {
   const modalTitleId = useGeneratedHtmlId();
-
+  const { euiTheme } = useEuiTheme();
   const canEditRules = useUserPrivileges().rulesPrivileges.rules.edit;
   const isUpgradingSecurityPackages = useIsUpgradingSecurityPackages();
 
@@ -378,34 +383,44 @@ export const RulesTables = React.memo<RulesTableProps>(({ selectedTab }) => {
         <>
           {selectedTab === AllRulesTabs.monitoring && (
             <>
+              <EuiSpacer />
               <RulesWithGapsOverviewPanel />
               <EuiSpacer />
             </>
           )}
-          <RulesTableFilters selectedTab={selectedTab} />
-          <RulesTableWarnings warnings={warnings} />
-          <RulesTableUtilityBar
-            canBulkEdit={canEditRules}
-            onGetBulkItemsPopoverContent={getBulkItemsPopoverContent}
-            onToggleSelectAll={toggleSelectAll}
-            isBulkActionInProgress={isBulkActionsDryRunLoading || loadingRulesAction != null}
-          />
-          <EuiBasicTable
-            itemId="id"
-            items={rules}
-            noItemsMessage={NO_ITEMS_MESSAGE}
-            onChange={tableOnChangeCallback}
-            pagination={paginationMemo}
-            selection={isTableSelectable ? euiBasicTableSelectionProps : undefined}
-            sorting={{
-              sort: {
-                // EuiBasicTable has incorrect `sort.field` types which accept only `keyof Item` and reject fields in dot notation
-                field: sortingOptions.field as keyof Rule,
-                direction: sortingOptions.order,
-              },
-            }}
-            {...tableProps}
-          />
+          <RulesTableFiltersLayout
+            sidebarContent={<RulesTableFiltersSidebarContent selectedTab={selectedTab} />}
+            onClearFilters={rulesTableContext.actions.clearFilters}
+          >
+            <RulesTableSearchBar />
+            <EuiSpacer />
+            <RulesTableWarnings warnings={warnings} />
+            <RulesTableUtilityBar
+              canBulkEdit={canEditRules}
+              onGetBulkItemsPopoverContent={getBulkItemsPopoverContent}
+              onToggleSelectAll={toggleSelectAll}
+              isBulkActionInProgress={isBulkActionsDryRunLoading || loadingRulesAction != null}
+            />
+            <EuiBasicTable
+              itemId="id"
+              items={rules}
+              noItemsMessage={NO_ITEMS_MESSAGE}
+              onChange={tableOnChangeCallback}
+              pagination={paginationMemo}
+              tableCaption={i18n.RULES_TABLE_CAPTION}
+              selection={isTableSelectable ? euiBasicTableSelectionProps : undefined}
+              sorting={{
+                sort: {
+                  // EuiBasicTable has incorrect `sort.field` types which accept only `keyof Item` and reject fields in dot notation
+                  field: sortingOptions.field as keyof Rule,
+                  direction: sortingOptions.order,
+                },
+              }}
+              {...tableProps}
+              tableLayout="auto"
+              css={{ overflowX: 'auto', paddingBottom: euiTheme.size.l }}
+            />
+          </RulesTableFiltersLayout>
         </>
       )}
     </>

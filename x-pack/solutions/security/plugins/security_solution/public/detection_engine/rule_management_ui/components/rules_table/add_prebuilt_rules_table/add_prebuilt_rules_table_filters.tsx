@@ -8,27 +8,19 @@
 import { EuiFilterGroup, EuiFlexGroup, EuiFlexItem } from '@elastic/eui';
 import { isEqual } from 'lodash/fp';
 import React, { useCallback } from 'react';
-import styled from 'styled-components';
 import * as i18n from './translations';
 import { TagsFilterPopover } from '../rules_table_filters/tags_filter_popover';
 import { RuleSearchField } from '../rules_table_filters/rule_search_field';
 import { useAddPrebuiltRulesTableContext } from './add_prebuilt_rules_table_context';
 
-const FilterWrapper = styled(EuiFlexGroup)`
-  margin-bottom: ${({ theme }) => theme.eui.euiSizeM};
-`;
-
 /**
- * Collection of filters for filtering data within the Add Prebuilt Rules table.
- * Contains search bar and tag selection
+ * Search bar for the Add Prebuilt Rules table. Renders at the top of the layout.
  */
-const AddPrebuiltRulesTableFiltersComponent = () => {
+export const AddPrebuiltRulesTableSearchBar = React.memo(function AddPrebuiltRulesTableSearchBar() {
   const {
-    state: { filterOptions, tags },
+    state: { filterOptions },
     actions: { setFilterOptions },
   } = useAddPrebuiltRulesTableContext();
-
-  const { tags: selectedTags } = filterOptions;
 
   const handleOnSearch = useCallback(
     (nameFilter: string) => {
@@ -40,41 +32,57 @@ const AddPrebuiltRulesTableFiltersComponent = () => {
     [setFilterOptions]
   );
 
-  const handleSelectedTags = useCallback(
-    (newTags: string[]) => {
-      if (!isEqual(newTags, selectedTags)) {
-        setFilterOptions((filters) => ({
-          ...filters,
-          tags: newTags,
-        }));
-      }
-    },
-    [selectedTags, setFilterOptions]
-  );
-
   return (
-    <FilterWrapper gutterSize="m" justifyContent="flexEnd" wrap>
-      <RuleSearchField
-        initialValue={filterOptions.name}
-        onSearch={handleOnSearch}
-        placeholder={i18n.SEARCH_PLACEHOLDER}
-      />
-      <EuiFlexItem grow={false}>
-        <EuiFilterGroup>
-          <TagsFilterPopover
-            onSelectedTagsChanged={handleSelectedTags}
-            selectedTags={selectedTags}
-            tags={tags}
-            data-test-subj="allRulesTagPopover"
-          />
-        </EuiFilterGroup>
-      </EuiFlexItem>
-    </FilterWrapper>
+    <RuleSearchField
+      initialValue={filterOptions.name}
+      onSearch={handleOnSearch}
+      placeholder={i18n.SEARCH_PLACEHOLDER}
+    />
   );
-};
+});
 
-AddPrebuiltRulesTableFiltersComponent.displayName = 'AddPrebuiltRulesTableFiltersComponent';
+AddPrebuiltRulesTableSearchBar.displayName = 'AddPrebuiltRulesTableSearchBar';
 
-export const AddPrebuiltRulesTableFilters = React.memo(AddPrebuiltRulesTableFiltersComponent);
+/**
+ * Sidebar filter for the Add Prebuilt Rules table.
+ */
+export const AddPrebuiltRulesTableFiltersSidebarContent = React.memo(
+  function AddPrebuiltRulesTableFiltersSidebarContent() {
+    const {
+      state: { filterOptions, tags },
+      actions: { setFilterOptions },
+    } = useAddPrebuiltRulesTableContext();
 
-AddPrebuiltRulesTableFilters.displayName = 'AddPrebuiltRulesTableFilters';
+    const { tags: selectedTags } = filterOptions;
+
+    const handleSelectedTags = useCallback(
+      (newTags: string[]) => {
+        if (!isEqual(newTags, selectedTags)) {
+          setFilterOptions((filters) => ({
+            ...filters,
+            tags: newTags,
+          }));
+        }
+      },
+      [selectedTags, setFilterOptions]
+    );
+
+    return (
+      <EuiFlexGroup direction="column" gutterSize="m">
+        <EuiFlexItem grow={false}>
+          <EuiFilterGroup>
+            <TagsFilterPopover
+              onSelectedTagsChanged={handleSelectedTags}
+              selectedTags={selectedTags}
+              tags={tags}
+              data-test-subj="addPrebuiltRulesTagPopover"
+            />
+          </EuiFilterGroup>
+        </EuiFlexItem>
+      </EuiFlexGroup>
+    );
+  }
+);
+
+AddPrebuiltRulesTableFiltersSidebarContent.displayName =
+  'AddPrebuiltRulesTableFiltersSidebarContent';

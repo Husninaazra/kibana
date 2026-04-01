@@ -5,7 +5,6 @@
  * 2.0.
  */
 
-import { EuiSpacer } from '@elastic/eui';
 import React from 'react';
 import { ProjectRoutingAccess, useRouteBasedCpsPickerAccess } from '@kbn/cps-utils';
 import { useKibana } from '../../../../common/lib/kibana';
@@ -38,7 +37,6 @@ export const AllRules = React.memo(() => {
         {tabName !== AllRulesTabs.monitoring && <RuleGapsCallout />}
         <GapSchedulerErrorsCallout />
         <RulesTableToolbar />
-        <EuiSpacer />
         <RulesTables selectedTab={tabName as AllRulesTabs} />
       </>
     );
@@ -46,7 +44,6 @@ export const AllRules = React.memo(() => {
     return (
       <UpgradePrebuiltRulesTableContextProvider>
         <RulesTableToolbar />
-        <EuiSpacer />
         <UpgradePrebuiltRulesTable />
       </UpgradePrebuiltRulesTableContextProvider>
     );
