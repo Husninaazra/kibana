@@ -7,7 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-export { Context, useContainer, useService } from './src/react';
+export { Context, useContainer, useExtensions, useService } from './src/react';
 export {
   Application,
   type ApplicationDefinition,

@@ -151,6 +151,8 @@
     "@kbn/kql",
     "@kbn/slo-plugin",
     "@kbn/slo-schema",
+    "@kbn/slo-flyout-types",
+    "@kbn/core-di",
     "@kbn/shared-ux-column-presets",
   ],
   "exclude": ["target/**/*"]
