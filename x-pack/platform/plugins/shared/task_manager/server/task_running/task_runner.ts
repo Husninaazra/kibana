@@ -138,6 +138,7 @@ type Opts = {
   strategy: string;
   getPollInterval: () => number;
   eventLogger: TaskEventLogger;
+  enrichFakeRequest?: (request: KibanaRequest, userProfileId: string) => Promise<void>;
 } & Pick<Middleware, 'beforeRun' | 'beforeMarkRunning'>;
 
 export enum TaskRunResult {
@@ -194,6 +195,10 @@ export class TaskManagerRunner implements TaskRunner {
   private getPollInterval: () => number;
   private eventLogger: TaskEventLogger;
   private isCancelled = false;
+  private readonly enrichFakeRequest?: (
+    request: KibanaRequest,
+    userProfileId: string
+  ) => Promise<void>;
 
   /**
    * Creates an instance of TaskManagerRunner.
@@ -222,6 +227,7 @@ export class TaskManagerRunner implements TaskRunner {
     strategy,
     getPollInterval,
     eventLogger,
+    enrichFakeRequest,
   }: Opts) {
     this.basePathService = basePathService;
     this.instance = asPending(sanitizeInstance(instance));
@@ -244,6 +250,7 @@ export class TaskManagerRunner implements TaskRunner {
     this.claimStrategy = strategy;
     this.getPollInterval = getPollInterval;
     this.eventLogger = eventLogger;
+    this.enrichFakeRequest = enrichFakeRequest;
   }
 
   /**
@@ -428,10 +435,29 @@ export class TaskManagerRunner implements TaskRunner {
 
         try {
           const sanitizedTaskInstance = omit(modifiedContext.taskInstance, ['apiKey', 'userScope']);
+          const userProfileId = modifiedContext.taskInstance.userScope?.userProfileId;
           const fakeRequest = this.getFakeKibanaRequest(
             modifiedContext.taskInstance.apiKey,
-            modifiedContext.taskInstance.userScope?.spaceId
+            modifiedContext.taskInstance.userScope?.spaceId,
+            userProfileId
           );
+
+          if (fakeRequest && userProfileId && this.enrichFakeRequest) {
+            try {
+              await this.enrichFakeRequest(fakeRequest, userProfileId);
+            } catch (err) {
+              this.logger.warn(
+                `Failed to enrich fake request with user profile for task ${this.taskType} ${this.instance.task.id}: ${err.message}`
+              );
+            }
+          }
+
+          const enrichRequest =
+            fakeRequest && userProfileId && this.enrichFakeRequest
+              ? async (request: KibanaRequest) => {
+                  await this.enrichFakeRequest!(request, userProfileId);
+                }
+              : undefined;
 
           const abortController = new AbortController();
 
@@ -439,6 +465,7 @@ export class TaskManagerRunner implements TaskRunner {
             taskInstance: sanitizedTaskInstance,
             fakeRequest,
             abortController,
+            enrichRequest,
           });
 
           const originalTaskCancel = this.task.cancel;
@@ -1017,7 +1044,11 @@ export class TaskManagerRunner implements TaskRunner {
     return this.definition?.maxAttempts ?? this.defaultMaxAttempts;
   }
 
-  private getFakeKibanaRequest(apiKey?: string, spaceId?: string): KibanaRequest | undefined {
+  private getFakeKibanaRequest(
+    apiKey?: string,
+    spaceId?: string,
+    userProfileId?: string
+  ): KibanaRequest | undefined {
     if (apiKey) {
       const requestHeaders: Headers = {};
 
@@ -1027,6 +1058,7 @@ export class TaskManagerRunner implements TaskRunner {
       const fakeRawRequest: FakeRawRequest = {
         headers: requestHeaders,
         path: '/',
+        ...(userProfileId ? { auth: { isAuthenticated: true } } : {}),
       };
 
       const fakeRequest = kibanaRequestFactory(fakeRawRequest);
