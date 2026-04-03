@@ -8,14 +8,14 @@
  */
 
 import * as React from 'react';
-import * as ReactDOM from 'react-dom';
+import { render as mount, unmountComponentAtNode } from '@kbn/core-mount-utils-browser';
 import type { PageProps } from './components/page';
 import { Page } from './components/page';
 
 export const render = (container: HTMLElement, props: PageProps) => {
-  ReactDOM.render(React.createElement(Page, props), container);
+  mount(React.createElement(Page, props), container);
 
   return () => {
-    ReactDOM.unmountComponentAtNode(container);
+    unmountComponentAtNode(container);
   };
 };

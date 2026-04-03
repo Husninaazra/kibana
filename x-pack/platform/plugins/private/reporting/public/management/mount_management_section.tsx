@@ -6,9 +6,8 @@
  */
 
 import React, { Suspense, lazy } from 'react';
-import ReactDOM from 'react-dom';
-
 import type { CoreStart, NotificationsStart } from '@kbn/core/public';
+import { render, unmountComponentAtNode } from '@kbn/core-mount-utils-browser';
 import type { DataPublicPluginStart } from '@kbn/data-plugin/public';
 import { KibanaContextProvider } from '@kbn/kibana-react-plugin/public';
 import type { LicensingPluginStart } from '@kbn/licensing-plugin/public';
@@ -66,7 +65,7 @@ export async function mountManagementSection({
 
   const sectionsRegex = sections.join('|');
 
-  ReactDOM.render(
+  render(
     coreStart.rendering.addContext(
       <KibanaContextProvider services={services}>
         <InternalApiClientProvider apiClient={apiClient} http={coreStart.http}>
@@ -96,6 +95,6 @@ export async function mountManagementSection({
   );
 
   return () => {
-    ReactDOM.unmountComponentAtNode(element);
+    unmountComponentAtNode(element);
   };
 }

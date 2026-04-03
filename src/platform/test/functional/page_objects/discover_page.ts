@@ -204,6 +204,39 @@ export class DiscoverPageObject extends FtrService {
     await this.testSubjects.missingOrFail('discoverDataGridUpdating', {
       timeout: this.defaultFindTimeout * 10,
     });
+    await this.retry.waitFor('discover content to render', async () => {
+      const hasDocTable = await this.testSubjects.exists('discoverDocTable', { timeout: 1000 });
+
+      if (hasDocTable) {
+        const isRenderComplete = await this.testSubjects.getAttribute(
+          'discoverDocTable',
+          'data-render-complete',
+          {
+            findTimeout: this.defaultFindTimeout,
+            tryTimeout: this.defaultFindTimeout * 10,
+          }
+        );
+
+        if (isRenderComplete !== 'true') {
+          return false;
+        }
+
+        await this.common.sleep(100);
+
+        return (
+          (await this.testSubjects.getAttribute('discoverDocTable', 'data-render-complete', {
+            findTimeout: this.defaultFindTimeout,
+            tryTimeout: this.defaultFindTimeout * 10,
+          })) === 'true'
+        );
+      }
+
+      return (
+        (await this.testSubjects.exists('discoverNoResults', { timeout: 1000 })) ||
+        (await this.testSubjects.exists('discoverQueryHits', { timeout: 1000 })) ||
+        (await this.testSubjects.exists('discoverQueryHitsPartial', { timeout: 1000 }))
+      );
+    });
   }
 
   public async getColumnHeaders() {
@@ -251,8 +284,14 @@ export class DiscoverPageObject extends FtrService {
 
   public async clickNewSearchButton() {
     await this.testSubjects.click('discoverNewButton');
-    await this.testSubjects.moveMouseTo('dscHideSidebarButton'); // cancel tooltips
-    await this.header.waitUntilLoadingHasFinished();
+    await this.waitUntilTabIsLoaded();
+
+    // Cancel any lingering tooltips once the new search view is stable.
+    if (await this.testSubjects.exists('dscHideSidebarButton', { timeout: 1000 })) {
+      await this.testSubjects.moveMouseTo('dscHideSidebarButton');
+    } else if (await this.testSubjects.exists('dscShowSidebarButton', { timeout: 1000 })) {
+      await this.testSubjects.moveMouseTo('dscShowSidebarButton');
+    }
   }
 
   public async clickSaveSearchButton() {
@@ -318,8 +357,17 @@ export class DiscoverPageObject extends FtrService {
   public async clickHistogramBar() {
     await this.elasticChart.waitForRenderComplete(undefined, 5000);
     const el = await this.elasticChart.getCanvas();
+    const size = await el.getSize();
 
-    await this.browser.getActions().move({ x: 0, y: 0, origin: el._webElement }).click().perform();
+    await this.browser
+      .getActions()
+      .move({
+        origin: el._webElement,
+        x: Math.round(size.width / 2),
+        y: Math.round(size.height / 2),
+      })
+      .click()
+      .perform();
   }
 
   public async brushHistogram() {
@@ -333,12 +381,25 @@ export class DiscoverPageObject extends FtrService {
   }
 
   public async getBreakdownFieldValue() {
-    const breakdownButton = await this.testSubjects.find('unifiedHistogramBreakdownSelectorButton');
+    await this.waitForBreakdownSelectorButton();
 
-    return breakdownButton.getVisibleText();
+    return await this.retry.try(async () => {
+      const breakdownButton = await this.testSubjects.find(
+        'unifiedHistogramBreakdownSelectorButton'
+      );
+      const text = await breakdownButton.getVisibleText();
+
+      if (!text) {
+        throw new Error('Breakdown selector button is rendered without text');
+      }
+
+      return text;
+    });
   }
 
   public async chooseBreakdownField(field: string, value?: string) {
+    await this.waitForBreakdownSelectorButton();
+
     await this.retry.try(async () => {
       await this.testSubjects.click('unifiedHistogramBreakdownSelectorButton');
       await this.testSubjects.existOrFail('unifiedHistogramBreakdownSelectorSelectable');
@@ -379,6 +440,17 @@ export class DiscoverPageObject extends FtrService {
 
   public async clearBreakdownField() {
     await this.chooseBreakdownField('No breakdown', '__EMPTY_SELECTOR_OPTION__');
+  }
+
+  private async waitForBreakdownSelectorButton() {
+    await this.header.waitUntilLoadingHasFinished();
+    await this.waitUntilSearchingHasFinished();
+
+    await this.retry.waitFor('breakdown selector button to render', async () => {
+      return await this.testSubjects.exists('unifiedHistogramBreakdownSelectorButton', {
+        timeout: 1000,
+      });
+    });
   }
 
   public async isLensEditFlyoutOpen() {
@@ -466,6 +538,16 @@ export class DiscoverPageObject extends FtrService {
     return await this.testSubjects.exists('unifiedHistogramChart');
   }
 
+  public async waitUntilChartIsVisible() {
+    await this.waitUntilTabIsLoaded();
+
+    await this.retry.waitFor('discover histogram to render', async () => {
+      return await this.testSubjects.exists('unifiedHistogramChart', {
+        timeout: this.defaultFindTimeout,
+      });
+    });
+  }
+
   public async isTableVisible() {
     return await this.testSubjects.exists('discoverDocTable');
   }
@@ -535,10 +617,35 @@ export class DiscoverPageObject extends FtrService {
   }
 
   public async getHitCount({ isPartial }: { isPartial?: boolean } = {}) {
-    await this.header.waitUntilLoadingHasFinished();
-    return await this.testSubjects.getVisibleText(
-      isPartial ? 'discoverQueryHitsPartial' : 'discoverQueryHits'
-    );
+    await this.waitUntilTabIsLoaded();
+
+    const queryHitsTestSubj = await this.retry.try(async () => {
+      if (isPartial === true) {
+        await this.testSubjects.existOrFail('discoverQueryHitsPartial');
+        return 'discoverQueryHitsPartial';
+      }
+
+      if (isPartial === false) {
+        await this.testSubjects.existOrFail('discoverQueryHits');
+        return 'discoverQueryHits';
+      }
+
+      const hasQueryHits = await this.testSubjects.exists('discoverQueryHits', { timeout: 1000 });
+      if (hasQueryHits) {
+        return 'discoverQueryHits';
+      }
+
+      const hasPartialQueryHits = await this.testSubjects.exists('discoverQueryHitsPartial', {
+        timeout: 1000,
+      });
+      if (hasPartialQueryHits) {
+        return 'discoverQueryHitsPartial';
+      }
+
+      throw new Error('Discover query hits are not available yet');
+    });
+
+    return await this.testSubjects.getVisibleText(queryHitsTestSubj);
   }
 
   public async getHitCountInt() {
@@ -559,11 +666,12 @@ export class DiscoverPageObject extends FtrService {
   }
 
   public async getDocTableRows() {
-    await this.header.waitUntilLoadingHasFinished();
+    await this.waitForDocTableLoadingComplete();
     return await this.dataGrid.getBodyRows();
   }
 
   public async getDocTableIndex(index: number, visibleText = false) {
+    await this.waitForDocTableLoadingComplete();
     const row = await this.dataGrid.getRow({ rowIndex: index - 1 });
     const result = await Promise.all(
       row.map(async (cell) => {
@@ -583,6 +691,7 @@ export class DiscoverPageObject extends FtrService {
     const usedDefaultCellIdx = await this.dataGrid.getControlColumnsCount();
     const usedCellIdx = cellIdx === -1 ? usedDefaultCellIdx : cellIdx;
 
+    await this.waitForDocTableLoadingComplete();
     await this.testSubjects.click('dataGridFullScreenButton');
     const row = await this.dataGrid.getRow({ rowIndex: index - 1 });
     const result = await Promise.all(row.map(async (cell) => (await cell.getVisibleText()).trim()));
@@ -844,11 +953,31 @@ export class DiscoverPageObject extends FtrService {
   }
 
   public async waitForDocTableLoadingComplete() {
-    await this.testSubjects.waitForAttributeToChange(
-      'discoverDocTable',
-      'data-render-complete',
-      'true'
-    );
+    await this.waitUntilTabIsLoaded();
+
+    if (await this.testSubjects.exists('discoverNoResultsViewAllMatches', { timeout: 1000 })) {
+      await this.expandTimeRangeAsSuggestedInNoResultsMessage();
+      await this.waitUntilTabIsLoaded();
+    }
+
+    await this.retry.waitFor('discover doc table to appear', async () => {
+      return await this.testSubjects.exists('discoverDocTable', {
+        timeout: this.defaultFindTimeout,
+      });
+    });
+
+    await this.retry.waitFor('discover doc table to finish rendering', async () => {
+      const isRenderComplete = await this.testSubjects.getAttribute(
+        'discoverDocTable',
+        'data-render-complete',
+        {
+          findTimeout: this.defaultFindTimeout,
+          tryTimeout: this.defaultFindTimeout * 10,
+        }
+      );
+
+      return isRenderComplete === 'true';
+    });
   }
   public async getNrOfFetches() {
     const el = await this.find.byCssSelector('[data-fetch-counter]');
@@ -871,6 +1000,7 @@ export class DiscoverPageObject extends FtrService {
     await this.retry.waitFor('Discover app on screen', async () => {
       return await this.isDiscoverAppOnScreen();
     });
+    await this.waitUntilTabIsLoaded();
   }
 
   public async showAllFilterActions() {

@@ -6,14 +6,13 @@
  */
 
 import React, { type FC } from 'react';
-import { render, unmountComponentAtNode } from 'react-dom';
+import { render, unmountComponentAtNode } from '@kbn/core-mount-utils-browser';
 import { QueryClient, QueryClientProvider } from '@kbn/react-query';
 
 import { Router, Routes, Route } from '@kbn/shared-ux-router';
 import type { ScopedHistory } from '@kbn/core/public';
 import { KibanaContextProvider } from '@kbn/kibana-react-plugin/public';
 import { KibanaRenderContextProvider } from '@kbn/react-kibana-context-render';
-
 import type { ExperimentalFeatures } from '../../server/config';
 import { SECTION_SLUG } from './common/constants';
 import type { AppDependencies } from './app_dependencies';

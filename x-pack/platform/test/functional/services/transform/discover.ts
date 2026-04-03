@@ -9,15 +9,19 @@ import expect from '@kbn/expect';
 
 import type { FtrProviderContext } from '../../ftr_provider_context';
 
-export function TransformDiscoverProvider({ getService }: FtrProviderContext) {
+export function TransformDiscoverProvider({ getService, getPageObjects }: FtrProviderContext) {
   const testSubjects = getService('testSubjects');
   const dataViews = getService('dataViews');
+  const { discover } = getPageObjects(['discover']);
+
+  const waitForDiscoverQueryHits = async () => {
+    await discover.waitUntilTabIsLoaded();
+    return await discover.getHitCount();
+  };
 
   return {
     async assertDiscoverQueryHits(expectedDiscoverQueryHits: string) {
-      await testSubjects.existOrFail('discoverQueryHits');
-
-      const actualDiscoverQueryHits = await testSubjects.getVisibleText('discoverQueryHits');
+      const actualDiscoverQueryHits = await waitForDiscoverQueryHits();
 
       expect(actualDiscoverQueryHits).to.eql(
         expectedDiscoverQueryHits,
@@ -26,9 +30,7 @@ export function TransformDiscoverProvider({ getService }: FtrProviderContext) {
     },
 
     async assertDiscoverQueryHitsMoreThanZero() {
-      await testSubjects.existOrFail('discoverQueryHits');
-
-      const actualDiscoverQueryHits = await testSubjects.getVisibleText('discoverQueryHits');
+      const actualDiscoverQueryHits = await waitForDiscoverQueryHits();
 
       const hits = parseInt(actualDiscoverQueryHits, 10);
       expect(hits).to.greaterThan(0, `Discover query hits should be more than 0, got ${hits}`);

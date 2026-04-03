@@ -8,11 +8,11 @@
  */
 
 import React from 'react';
+import { render, unmountComponentAtNode } from '@kbn/core-mount-utils-browser';
 
 import type { EuiContextMenuPanelDescriptor } from '@elastic/eui';
 import { EuiContextMenu, EuiPopover } from '@elastic/eui';
 import { EventEmitter } from 'events';
-import ReactDOM from 'react-dom';
 import { KibanaRenderContextProvider } from '@kbn/react-kibana-context-render';
 import { getAnalytics, getI18n, getTheme, getUserProfile } from '../services';
 
@@ -136,7 +136,7 @@ class ContextMenuSession extends EventEmitter {
     if (activeSession === this) {
       const container = document.getElementById(CONTAINER_ID);
       if (container) {
-        ReactDOM.unmountComponentAtNode(container);
+        unmountComponentAtNode(container);
         this.emit('closed');
       }
     }
@@ -171,7 +171,7 @@ export function openContextMenu(
     session.close();
   };
 
-  ReactDOM.render(
+  render(
     <KibanaRenderContextProvider
       analytics={getAnalytics()}
       i18n={getI18n()}
@@ -180,6 +180,7 @@ export function openContextMenu(
     >
       <EuiPopover
         className="embPanel__optionsMenuPopover"
+        aria-label="Context menu"
         // @ts-expect-error @types/react@18 upgrade - Type 'HTMLElement' is not assignable to type 'NonNullable<ReactNode> | undefined'
         button={container}
         isOpen={true}

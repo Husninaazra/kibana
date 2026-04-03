@@ -6,13 +6,13 @@
  */
 
 import React from 'react';
-import ReactDOM from 'react-dom';
 import { Router } from '@kbn/shared-ux-router';
 import { QueryClientProvider } from '@kbn/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 
 import type { Storage } from '@kbn/kibana-utils-plugin/public';
 import type { AppMountParameters, CoreStart } from '@kbn/core/public';
+import { render, unmountComponentAtNode } from '@kbn/core-mount-utils-browser';
 import type { AppPluginStartDependencies } from './types';
 import { OsqueryApp } from './components/app';
 import { PLUGIN_NAME } from '../common';
@@ -29,7 +29,7 @@ export const renderApp = (
   storage: Storage,
   kibanaVersion: string
 ) => {
-  ReactDOM.render(
+  render(
     <KibanaRenderContextProvider {...core}>
       <KibanaContextProvider
         // eslint-disable-next-line react-perf/jsx-no-new-object-as-prop
@@ -54,5 +54,5 @@ export const renderApp = (
     element
   );
 
-  return () => ReactDOM.unmountComponentAtNode(element);
+  return () => unmountComponentAtNode(element);
 };

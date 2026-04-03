@@ -50,8 +50,38 @@ export class UnifiedFieldListPageObject extends FtrService {
   }
 
   public async waitUntilSidebarHasLoaded() {
+    await this.header.waitUntilLoadingHasFinished();
+
     await this.retry.waitFor('sidebar is loaded', async () => {
-      return (await this.getSidebarAriaDescription()).length > 0;
+      const hasFieldSearch = await this.testSubjects.exists('fieldListFiltersFieldSearch', {
+        timeout: 1000,
+      });
+
+      if (!hasFieldSearch) {
+        return false;
+      }
+
+      const hasAriaDescriptionElement = await this.testSubjects.exists(
+        'fieldListGrouped__ariaDescription',
+        {
+          timeout: 1000,
+        }
+      );
+      const hasAriaDescription =
+        hasAriaDescriptionElement && (await this.getSidebarAriaDescription()).length > 0;
+
+      if (hasAriaDescription) {
+        return true;
+      }
+
+      return (
+        (await this.testSubjects.exists('fieldListGroupedFieldGroups', {
+          timeout: 1000,
+        })) ||
+        (await this.testSubjects.exists('fieldListGroupedEmptyFields', {
+          timeout: 1000,
+        }))
+      );
     });
   }
 
@@ -145,6 +175,7 @@ export class UnifiedFieldListPageObject extends FtrService {
   }
 
   public async clickFieldListItem(field: string) {
+    await this.waitUntilSidebarHasLoaded();
     await this.testSubjects.moveMouseTo(`field-${field}`);
     await this.testSubjects.click(`field-${field}`);
 
@@ -155,6 +186,7 @@ export class UnifiedFieldListPageObject extends FtrService {
     // will result in the "filter for" button being clicked instead of
     // the edit button, causing test flakiness
     await this.waitUntilFieldPopoverIsLoaded();
+    await this.header.waitUntilLoadingHasFinished();
   }
 
   public async clickFieldListItemToggle(field: string) {
@@ -223,6 +255,13 @@ export class UnifiedFieldListPageObject extends FtrService {
       await this.testSubjects.missingOrFail(visualizeButtonTestSubject);
     });
     await this.header.waitUntilLoadingHasFinished();
+    await this.retry.waitFor('lens workspace to open', async () => {
+      return (
+        (await this.testSubjects.exists('lnsWorkspace', { timeout: 1000 })) ||
+        (await this.testSubjects.exists('lns-dimensionTrigger', { timeout: 1000 })) ||
+        (await this.testSubjects.exists('lns-dimensionTrigger-textBased', { timeout: 1000 }))
+      );
+    });
   }
 
   public async expectFieldListItemVisualize(field: string) {
@@ -299,27 +338,29 @@ export class UnifiedFieldListPageObject extends FtrService {
     | 'exampleValues'
     | 'unknown'
   > {
-    if (await this.testSubjects.exists('unifiedFieldStats-buttonGroup')) {
-      return 'topValuesAndDistribution';
-    }
+    return await this.retry.try(async () => {
+      if (await this.testSubjects.exists('unifiedFieldStats-buttonGroup')) {
+        return 'topValuesAndDistribution';
+      }
 
-    if (await this.testSubjects.exists('unifiedFieldStats-timeDistribution')) {
-      return 'timeDistribution';
-    }
+      if (await this.testSubjects.exists('unifiedFieldStats-timeDistribution')) {
+        return 'timeDistribution';
+      }
 
-    if (await this.testSubjects.exists('unifiedFieldStats-histogram')) {
-      return 'histogram';
-    }
+      if (await this.testSubjects.exists('unifiedFieldStats-histogram')) {
+        return 'histogram';
+      }
 
-    if (await this.testSubjects.exists('unifiedFieldStats-topValueBuckets')) {
-      return 'topValues';
-    }
+      if (await this.testSubjects.exists('unifiedFieldStats-topValueBuckets')) {
+        return 'topValues';
+      }
 
-    if (await this.testSubjects.exists('unifiedFieldStats-exampleValueBuckets')) {
-      return 'exampleValues';
-    }
+      if (await this.testSubjects.exists('unifiedFieldStats-exampleValueBuckets')) {
+        return 'exampleValues';
+      }
 
-    return 'unknown';
+      throw new Error('Field stats view type is not available yet');
+    });
   }
 
   public async getFieldStatsDocsCount() {

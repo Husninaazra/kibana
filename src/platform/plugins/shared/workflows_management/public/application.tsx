@@ -8,8 +8,8 @@
  */
 
 import React from 'react';
-import ReactDOM from 'react-dom';
 import type { AppMountParameters } from '@kbn/core/public';
+import { render, unmountComponentAtNode } from '@kbn/core-mount-utils-browser';
 import { KibanaContextProvider } from '@kbn/kibana-react-plugin/public';
 import { KibanaThemeProvider } from '@kbn/react-kibana-context-theme';
 import { QueryClientProvider } from '@kbn/react-query';
@@ -23,7 +23,7 @@ export const renderApp = (
 ) => {
   const { theme } = services;
 
-  ReactDOM.render(
+  render(
     <KibanaThemeProvider theme={theme}>
       <KibanaContextProvider services={services}>
         <QueryClientProvider client={queryClient}>
@@ -34,5 +34,5 @@ export const renderApp = (
     element
   );
 
-  return () => ReactDOM.unmountComponentAtNode(element);
+  return () => unmountComponentAtNode(element);
 };

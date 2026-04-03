@@ -260,6 +260,81 @@ export class CommonPageObject extends FtrService {
     this.log.debug(`... sleep(${sleepMilliseconds}) end`);
   }
 
+  public async waitUntilDomIsStable({
+    idleMs = 75,
+    timeoutMs = 2000,
+  }: {
+    idleMs?: number;
+    timeoutMs?: number;
+  } = {}) {
+    await this.browser.executeAsync<void, number, number>(
+      (idleDuration, maxDuration, cb) => {
+        const root = document.body ?? document.documentElement;
+
+        if (!root || typeof MutationObserver === 'undefined') {
+          cb();
+          return;
+        }
+
+        const start = Date.now();
+        let lastMutationAt = Date.now();
+        let settled = false;
+
+        const finish = () => {
+          if (!settled) {
+            settled = true;
+            observer.disconnect();
+            cb();
+          }
+        };
+
+        const waitForPaint = () => {
+          if (typeof requestAnimationFrame !== 'function') {
+            finish();
+            return;
+          }
+
+          const timeoutId = window.setTimeout(finish, 50);
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              window.clearTimeout(timeoutId);
+              finish();
+            })
+          );
+        };
+
+        const pollForIdle = () => {
+          if (Date.now() - start >= maxDuration) {
+            finish();
+            return;
+          }
+
+          if (Date.now() - lastMutationAt >= idleDuration) {
+            waitForPaint();
+            return;
+          }
+
+          window.setTimeout(pollForIdle, idleDuration);
+        };
+
+        const observer = new MutationObserver(() => {
+          lastMutationAt = Date.now();
+        });
+
+        observer.observe(root, {
+          subtree: true,
+          childList: true,
+          attributes: true,
+          characterData: true,
+        });
+
+        pollForIdle();
+      },
+      idleMs,
+      timeoutMs
+    );
+  }
+
   async navigateToApp(
     appName: string,
     {
@@ -375,6 +450,8 @@ export class CommonPageObject extends FtrService {
           }
         });
       }
+
+      await this.waitUntilDomIsStable();
     });
   }
 
@@ -388,13 +465,20 @@ export class CommonPageObject extends FtrService {
   }
 
   async getSharedItemTitleAndDescription() {
-    const cssSelector = '[data-shared-item][data-title][data-description]';
-    const element = await this.find.byCssSelector(cssSelector);
+    return await this.retry.try(async () => {
+      const element = await this.find.byCssSelector('[data-shared-item][data-title]');
+      const title = await element.getAttribute('data-title');
+      const description = await element.getAttribute('data-description');
 
-    return {
-      title: await element.getAttribute('data-title'),
-      description: await element.getAttribute('data-description'),
-    };
+      if (!title) {
+        throw new Error('Shared item title is not available yet');
+      }
+
+      return {
+        title,
+        description,
+      };
+    });
   }
 
   async getSharedItemContainers() {

@@ -8,10 +8,10 @@
  */
 
 import React from 'react';
-import ReactDOM from 'react-dom';
 import { Router } from '@kbn/shared-ux-router';
 
 import type { AppMountParameters } from '@kbn/core/public';
+import { render, unmountComponentAtNode } from '@kbn/core-mount-utils-browser';
 import { KibanaContextProvider } from '@kbn/kibana-react-plugin/public';
 import { KibanaRenderContextProvider } from '@kbn/react-kibana-context-render';
 import { FormattedRelative } from '@kbn/i18n-react';
@@ -49,7 +49,7 @@ export const renderApp = (
     </KibanaRenderContextProvider>
   );
 
-  ReactDOM.render(app, element);
+  render(app, element);
 
-  return () => ReactDOM.unmountComponentAtNode(element);
+  return () => unmountComponentAtNode(element);
 };

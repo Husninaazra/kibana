@@ -8,9 +8,8 @@
  */
 
 import React from 'react';
-import ReactDOM from 'react-dom';
-
 import type { AppMountParameters } from '@kbn/core/public';
+import { render, unmountComponentAtNode } from '@kbn/core-mount-utils-browser';
 import type { ManagementAppDependencies } from './components/management_app';
 import { ManagementApp } from './components/management_app';
 
@@ -18,6 +17,6 @@ export const renderApp = async (
   { history, appBasePath, element, theme$ }: AppMountParameters,
   dependencies: ManagementAppDependencies
 ) => {
-  ReactDOM.render(<ManagementApp {...{ history, appBasePath, theme$, dependencies }} />, element);
-  return () => ReactDOM.unmountComponentAtNode(element);
+  render(<ManagementApp {...{ history, appBasePath, theme$, dependencies }} />, element);
+  return () => unmountComponentAtNode(element);
 };

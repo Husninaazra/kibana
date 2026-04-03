@@ -7,10 +7,10 @@
 
 import React from 'react';
 import { Provider } from 'react-redux';
-import { render, unmountComponentAtNode } from 'react-dom';
 import type SemVer from 'semver/classes/semver';
 
 import type { CoreStart, CoreSetup, ApplicationStart } from '@kbn/core/public';
+import { render, unmountComponentAtNode } from '@kbn/core-mount-utils-browser';
 
 import { RedirectAppLinks } from '@kbn/shared-ux-link-redirect-app';
 import { API_BASE_PATH } from '../../common';

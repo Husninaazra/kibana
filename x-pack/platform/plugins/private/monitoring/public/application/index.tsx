@@ -6,10 +6,10 @@
  */
 
 import type { AppMountParameters, CoreStart, CoreTheme, MountPoint } from '@kbn/core/public';
+import { render, unmountComponentAtNode } from '@kbn/core-mount-utils-browser';
 import { KibanaContextProvider } from '@kbn/kibana-react-plugin/public';
 import { KibanaRenderContextProvider } from '@kbn/react-kibana-context-render';
 import React from 'react';
-import ReactDOM from 'react-dom';
 import { Redirect } from 'react-router-dom';
 import { Router, Routes, Route } from '@kbn/shared-ux-router';
 import type { Observable } from 'rxjs';
@@ -75,7 +75,7 @@ export const renderApp = (
     window.dispatchEvent(new HashChangeEvent('hashchange'));
   });
 
-  ReactDOM.render(
+  render(
     <MonitoringApp
       core={core}
       plugins={plugins}
@@ -87,7 +87,7 @@ export const renderApp = (
   );
 
   return () => {
-    ReactDOM.unmountComponentAtNode(element);
+    unmountComponentAtNode(element);
     unlistenParentHistory();
   };
 };

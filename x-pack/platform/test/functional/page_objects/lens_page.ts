@@ -1472,6 +1472,13 @@ export function LensPageProvider({ getService, getPageObjects }: FtrProviderCont
      * @param count - expected count of metric
      */
     async assertLegacyMetric(title: string, count: string) {
+      await header.waitUntilLoadingHasFinished();
+      await retry.waitFor('legacy metric to render', async () => {
+        return (
+          (await testSubjects.exists('metric_label', { timeout: 1000 })) &&
+          (await testSubjects.exists('metric_value', { timeout: 1000 }))
+        );
+      });
       await this.assertExactText('[data-test-subj="metric_label"]', title);
       await this.assertExactText('[data-test-subj="metric_value"]', count);
     },
@@ -1644,22 +1651,57 @@ export function LensPageProvider({ getService, getPageObjects }: FtrProviderCont
     },
 
     async waitForVisualization(visDataTestSubj?: string) {
-      async function getRenderingCount() {
-        const visualizationContainer = await testSubjects.find(
-          visDataTestSubj || 'lnsVisualizationContainer'
+      const hasExpectedVisualization = async () => {
+        if (visDataTestSubj) {
+          return await testSubjects.exists(visDataTestSubj, { timeout: 1000 });
+        }
+
+        return (
+          (await testSubjects.exists('legacyMtrVis', { timeout: 1000 })) ||
+          (await testSubjects.exists('mtrVis', { timeout: 1000 })) ||
+          (await testSubjects.exists('xyVisChart', { timeout: 1000 })) ||
+          (await testSubjects.exists('partitionVisChart', { timeout: 1000 })) ||
+          (await testSubjects.exists('heatmapChart', { timeout: 1000 })) ||
+          (await testSubjects.exists('gaugeChart', { timeout: 1000 })) ||
+          (await testSubjects.exists('lnsDataTable', { timeout: 1000 }))
         );
-        const renderingCount = await visualizationContainer.getAttribute('data-rendering-count');
-        return Number(renderingCount);
+      };
+
+      const hasWorkspaceContainer = async () => {
+        return await find.existsByCssSelector(
+          `${testSubjects.getCssSelector('lnsWorkspace')} [data-shared-items-container]`,
+          1000
+        );
+      };
+
+      async function isWorkspaceRenderComplete() {
+        const workspaceContainer = await find.byCssSelector(
+          `${testSubjects.getCssSelector('lnsWorkspace')} [data-shared-items-container]`
+        );
+        return (await workspaceContainer.getAttribute('data-render-complete')) === 'true';
       }
+
       await header.waitUntilLoadingHasFinished();
-      await retry.waitFor('rendering count to stabilize', async () => {
-        const firstCount = await getRenderingCount();
+      await retry.waitFor('visualization render to stabilize', async () => {
+        const hasVisualization = await hasExpectedVisualization();
 
-        await common.sleep(1000);
+        if (!hasVisualization) {
+          return false;
+        }
 
-        const secondCount = await getRenderingCount();
+        if (!(await hasWorkspaceContainer())) {
+          return true;
+        }
 
-        return firstCount === secondCount;
+        if (await isWorkspaceRenderComplete()) {
+          await common.sleep(250);
+
+          return await isWorkspaceRenderComplete();
+        }
+
+        await common.sleep(250);
+
+        return await hasExpectedVisualization();
       });
     },
 

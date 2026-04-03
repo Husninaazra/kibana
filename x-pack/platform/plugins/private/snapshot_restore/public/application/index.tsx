@@ -6,11 +6,10 @@
  */
 
 import React from 'react';
-import { render, unmountComponentAtNode } from 'react-dom';
 import { Router } from '@kbn/shared-ux-router';
 import type { ScopedHistory } from '@kbn/core/public';
+import { render, unmountComponentAtNode } from '@kbn/core-mount-utils-browser';
 import { KibanaContextProvider } from '@kbn/kibana-react-plugin/public';
-
 import { App } from './app';
 import { AppProviders } from './app_providers';
 import type { AppDependencies } from './app_context';

@@ -6,12 +6,12 @@
  */
 
 import React from 'react';
-import ReactDOM from 'react-dom';
 import type { RouteProps } from 'react-router-dom';
 import { Redirect } from 'react-router-dom';
 import { Route } from '@kbn/shared-ux-router';
 
 import type { CoreStart, AppMountParameters } from '@kbn/core/public';
+import { render, unmountComponentAtNode } from '@kbn/core-mount-utils-browser';
 
 import type { FleetConfigType, FleetStartServices } from '../../plugin';
 
@@ -70,7 +70,7 @@ export function renderApp(
   kibanaVersion: string,
   extensions: UIExtensionsStorage
 ) {
-  ReactDOM.render(
+  render(
     <FleetApp
       startServices={startServices}
       config={config}
@@ -83,7 +83,7 @@ export function renderApp(
   );
 
   return () => {
-    ReactDOM.unmountComponentAtNode(element);
+    unmountComponentAtNode(element);
   };
 }
 

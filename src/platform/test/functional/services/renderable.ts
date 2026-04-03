@@ -11,7 +11,7 @@ import { FtrService } from '../ftr_provider_context';
 
 const RENDER_COMPLETE_SELECTOR = '[data-render-complete="true"]';
 const RENDER_COMPLETE_PENDING_SELECTOR = '[data-render-complete="false"]';
-const DATA_LOADING_SELECTOR = '[data-loading]';
+const DATA_LOADING_SELECTOR = '[data-loading="true"]';
 
 export class RenderableService extends FtrService {
   private readonly log = this.ctx.getService('log');
@@ -50,8 +50,16 @@ export class RenderableService extends FtrService {
       }
 
       const stillLoadingElements = await this.find.allByCssSelector(DATA_LOADING_SELECTOR, 1000);
-      if (stillLoadingElements.length > 0) {
-        throw new Error(`${stillLoadingElements.length} elements still loading contents`);
+      const visibleLoadingElements = [];
+
+      for (const loadingElement of stillLoadingElements) {
+        if (await loadingElement.isDisplayed()) {
+          visibleLoadingElements.push(loadingElement);
+        }
+      }
+
+      if (visibleLoadingElements.length > 0) {
+        throw new Error(`${visibleLoadingElements.length} elements still loading contents`);
       }
     });
   }

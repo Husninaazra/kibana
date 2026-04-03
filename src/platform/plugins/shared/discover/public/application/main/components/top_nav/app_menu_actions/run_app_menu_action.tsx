@@ -17,7 +17,7 @@
  */
 
 import React from 'react';
-import ReactDOM from 'react-dom';
+import { render, unmountComponentAtNode } from '@kbn/core-mount-utils-browser';
 import { KibanaRenderContextProvider } from '@kbn/react-kibana-context-render';
 import { KibanaContextProvider } from '@kbn/kibana-react-plugin/public';
 import type {
@@ -61,7 +61,7 @@ function cleanup(anchorElement?: HTMLElement, parentTestId?: string) {
     return;
   }
 
-  ReactDOM.unmountComponentAtNode(container);
+  unmountComponentAtNode(container);
   document.body.removeChild(container);
   isOpen = false;
 
@@ -115,7 +115,7 @@ export async function runAppMenuAction({
       <KibanaContextProvider services={services}>{result}</KibanaContextProvider>
     </KibanaRenderContextProvider>
   );
-  ReactDOM.render(element, container);
+  render(element, container);
 }
 
 /**
