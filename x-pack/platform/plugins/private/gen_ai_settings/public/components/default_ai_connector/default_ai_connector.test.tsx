@@ -109,7 +109,7 @@ function setupTest(canSaveAdvancedSettings = true) {
 describe('DefaultAIConnector', () => {
   describe('rendering', () => {
     it('renders all component elements correctly', () => {
-      const { container } = setupTest();
+      setupTest();
 
       expect(screen.getByText('genAiSettings:defaultAIConnector')).toBeInTheDocument();
       expect(screen.getByText('Disallow all other connectors')).toBeInTheDocument();
@@ -120,7 +120,7 @@ describe('DefaultAIConnector', () => {
         'value',
         'No default connector'
       );
-      expect(container.querySelector('[class$="square-unselected"]')).not.toBeNull();
+      expect(screen.getByTestId('defaultAiConnectorCheckbox')).not.toBeChecked();
     });
   });
 
@@ -180,13 +180,13 @@ describe('DefaultAIConnector', () => {
 
   describe('checkbox interaction', () => {
     it('updates checkbox state when clicked', async () => {
-      const { container } = setupTest();
+      setupTest();
 
-      expect(container.querySelector('[class$="square-unselected"]')).not.toBeNull();
+      expect(screen.getByTestId('defaultAiConnectorCheckbox')).not.toBeChecked();
 
       await userEvent.click(screen.getByTestId('defaultAiConnectorCheckbox'));
 
-      expect(container.querySelector('[class$="square-selected"]')).not.toBeNull();
+      expect(screen.getByTestId('defaultAiConnectorCheckbox')).toBeChecked();
     });
   });
 
@@ -215,7 +215,7 @@ describe('DefaultAIConnector', () => {
     });
 
     it('reverts UI state when changes are discarded', async () => {
-      const { container, settingsValue } = setupTest();
+      const { settingsValue } = setupTest();
 
       act(() => {
         screen.getByTestId('comboBoxSearchInput').click();
@@ -232,7 +232,7 @@ describe('DefaultAIConnector', () => {
         'value',
         'No default connector'
       );
-      expect(container.querySelector('[class$="square-unselected"]')).not.toBeNull();
+      expect(screen.getByTestId('defaultAiConnectorCheckbox')).not.toBeChecked();
     });
   });
 
