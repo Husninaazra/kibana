@@ -2408,11 +2408,10 @@
     chroma-js "^2.4.2"
     lodash "^4.17.21"
 
-"@elastic/eui@file:./eui_114.0.0_selectable_ui_updates_05.tgz":
+"@elastic/eui@file:./eui_114.0.0_combobox_ui_updates_05.tgz":
   version "114.0.0"
-  resolved "file:./eui_114.0.0_selectable_ui_updates_05.tgz#db94c3950d299e49917724ba851b18e25f711ed0"
+  resolved "file:./eui_114.0.0_combobox_ui_updates_05.tgz#d324a0da821f7043e4888445d86af85d00603337"
   dependencies:
-    "@elastic/eui-theme-common" "9.0.0"
     "@elastic/prismjs-esql" "^1.1.2"
     "@hello-pangea/dnd" "^16.6.0"
     "@types/lodash" "^4.14.202"
