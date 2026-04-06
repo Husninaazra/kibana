@@ -10,17 +10,17 @@ import type { QueryDslQueryContainer } from '@elastic/elasticsearch/lib/api/type
 import { ALERTING_CASES_SAVED_OBJECT_INDEX } from '@kbn/core-saved-objects-server';
 import type { Owner } from '../../../common/constants/types';
 
-const CAI_ACTIVITY_INDEX_NAME_BASE = '.internal.cases-activity';
+const CAI_ACTIVITY_INDEX_NAME_BASE = '.internal.cases-analytics-activity';
 export function getActivityDestinationIndexName(spaceId: string, owner: Owner) {
   return `${CAI_ACTIVITY_INDEX_NAME_BASE}.${owner}-${spaceId}`.toLowerCase();
 }
 
-const CAI_ACTIVITY_INDEX_ALIAS_BASE = '.cases-activity';
+const CAI_ACTIVITY_INDEX_ALIAS_BASE = '.cases-analytics-activity';
 export function getActivityDestinationIndexAlias(spaceId: string, owner: Owner) {
   return `${CAI_ACTIVITY_INDEX_ALIAS_BASE}.${owner}-${spaceId}`.toLowerCase();
 }
 
-export const CAI_ACTIVITY_INDEX_VERSION = 1;
+export const CAI_ACTIVITY_INDEX_VERSION = 2;
 
 export const CAI_ACTIVITY_SYNC_TYPE = 'cai_activity_sync';
 
@@ -70,6 +70,36 @@ export const getActivitySourceQuery = (spaceId: string, owner: Owner) => ({
             {
               term: {
                 'cases-user-actions.type': 'tags',
+              },
+            },
+            {
+              term: {
+                'cases-user-actions.type': 'assignees',
+              },
+            },
+            {
+              term: {
+                'cases-user-actions.type': 'pushed',
+              },
+            },
+            {
+              term: {
+                'cases-user-actions.type': 'create_case',
+              },
+            },
+            {
+              term: {
+                'cases-user-actions.type': 'comment',
+              },
+            },
+            {
+              term: {
+                'cases-user-actions.type': 'customFields',
+              },
+            },
+            {
+              term: {
+                'cases-user-actions.type': 'observables',
               },
             },
           ],
