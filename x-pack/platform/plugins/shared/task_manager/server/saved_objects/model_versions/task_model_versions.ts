@@ -117,7 +117,18 @@ export const taskModelVersions: SavedObjectsModelVersionMap = {
     },
   },
   '9': {
-    changes: [],
+    changes: [
+      {
+        type: 'mappings_addition',
+        addedMappings: {
+          userScope: {
+            properties: {
+              userProfileId: { type: 'keyword' },
+            },
+          },
+        },
+      },
+    ],
     schemas: {
       forwardCompatibility: taskSchemaV9.extends({}, { unknowns: 'ignore' }),
       create: taskSchemaV9,

@@ -13,7 +13,6 @@ import { map as mapOptional, none } from 'fp-ts/Option';
 import { tap } from 'rxjs';
 import type { UsageCounter } from '@kbn/usage-collection-plugin/server';
 import type { Logger, ExecutionContextStart, IBasePath, KibanaRequest } from '@kbn/core/server';
-import type { AuthenticatedUser } from '@kbn/core-security-common';
 
 import type { Result } from './lib/result_type';
 import { asErr, mapErr, asOk, map, mapOk, isOk } from './lib/result_type';
@@ -69,12 +68,7 @@ export interface ITaskEventEmitter<T> {
   get events(): Observable<T>;
 }
 
-export type EnrichFakeRequest = (
-  request: KibanaRequest,
-  userProfileId: string
-) => Promise<AuthenticatedUser>;
-
-export type SetUserOnRequest = (request: KibanaRequest, user: AuthenticatedUser) => void;
+export type EnrichFakeRequest = (request: KibanaRequest, userProfileId: string) => void;
 
 export interface TaskPollingLifecycleOpts {
   basePathService: IBasePath;
@@ -90,7 +84,6 @@ export interface TaskPollingLifecycleOpts {
   startingCapacity: number;
   eventLogger: TaskEventLogger;
   enrichFakeRequest?: EnrichFakeRequest;
-  setUserOnRequest?: SetUserOnRequest;
 }
 
 export type TaskLifecycleEvent =
@@ -133,7 +126,6 @@ export class TaskPollingLifecycle implements ITaskEventEmitter<TaskLifecycleEven
   private currentPollInterval: number;
   private currentTmUtilization$ = new BehaviorSubject<number>(0);
   private enrichFakeRequest?: EnrichFakeRequest;
-  private setUserOnRequest?: SetUserOnRequest;
 
   private eventLogger: TaskEventLogger;
 
@@ -157,7 +149,6 @@ export class TaskPollingLifecycle implements ITaskEventEmitter<TaskLifecycleEven
     startingCapacity,
     eventLogger,
     enrichFakeRequest,
-    setUserOnRequest,
   }: TaskPollingLifecycleOpts) {
     this.basePathService = basePathService;
     this.logger = logger;
@@ -168,7 +159,6 @@ export class TaskPollingLifecycle implements ITaskEventEmitter<TaskLifecycleEven
     this.usageCounter = usageCounter;
     this.config = config;
     this.enrichFakeRequest = enrichFakeRequest;
-    this.setUserOnRequest = setUserOnRequest;
     const { poll_interval: pollInterval, claim_strategy: claimStrategy } = config;
     this.currentPollInterval = pollInterval;
     this.eventLogger = eventLogger;
@@ -297,7 +287,6 @@ export class TaskPollingLifecycle implements ITaskEventEmitter<TaskLifecycleEven
       getPollInterval: () => this.currentPollInterval,
       eventLogger: this.eventLogger,
       enrichFakeRequest: this.enrichFakeRequest,
-      setUserOnRequest: this.setUserOnRequest,
     });
   };
 
