@@ -39,6 +39,7 @@ export const ConfigSchema = z
 export const SecretsSchema = z
   .object({
     ...SecretConfiguration,
+    secretQueryParams: z.record(z.string(), z.string()).nullable().default(null),
     proxyUsername: z.string().nullable().default(null),
     proxyPassword: z.string().nullable().default(null),
   })

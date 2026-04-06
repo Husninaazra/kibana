@@ -426,6 +426,7 @@ describe('WebhookActionConnectorFields renders', () => {
           secrets: {
             user: 'user',
             password: 'pass',
+            secretHeaders: undefined,
           },
           __internal__: {
             hasHeaders: true,
@@ -550,6 +551,7 @@ describe('WebhookActionConnectorFields renders', () => {
           },
           secrets: {
             pfx: Buffer.from('some binary string').toString('base64'),
+            secretHeaders: undefined,
           },
           isDeprecated: false,
           __internal__: {
