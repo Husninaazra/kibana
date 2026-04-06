@@ -10,7 +10,8 @@
     "browser": true,
     "configPath": ["xpack", "evals"],
     "requiredPlugins": ["features"],
-    "optionalPlugins": ["management"],
+    "optionalPlugins": ["management", "workflows", "actions"],
+    "runtimePluginDependencies": ["agentBuilder"],
     "requiredBundles": ["kibanaReact"]
   }
 }
