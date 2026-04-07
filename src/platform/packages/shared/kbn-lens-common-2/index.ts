@@ -49,11 +49,11 @@ type LensPersistableState = SerializedTitles & // title, description, hide_title
   SerializedDrilldowns &
   SerializedTimeRange;
 
-export type LensByValueSerializedAPIConfig = LensPersistableState & {
+export type LensByValueSerializedAPIConfig = LensPersistableState &
   // Temporarily allow both old and new attributes until all chart types are supported and feature flag removed
-  attributes: LensApiSchemaType | LensByValueBase['attributes'];
-  ref_id?: string; // really should be never but creates type issues
-};
+  (LensApiSchemaType | LensByValueBase['attributes']) & {
+    ref_id?: string; // really should be never but creates type issues
+  };
 
 export type LensByRefSerializedAPIConfig = LensByRefSerializedState;
 
@@ -120,3 +120,42 @@ export type LensApi = Simplify<
  * Backward compatibility types
  */
 export type LensEmbeddableOutput = LensApi;
+
+/**
+ * Panel-level state extracted from a flat Lens API config
+ */
+export type LensPanelState = LensPersistableState & { ref_id?: string };
+
+/**
+ * Splits a flat API config into panel-level state and chart config.
+ * Panel-level keys (title, description, etc.) go into `panelState`,
+ * everything else goes into `chartConfig`.
+ */
+export function splitFlattenedApiConfig(config: LensSerializedAPIConfig): {
+  panelState: LensPanelState;
+  chartConfig: Record<string, unknown>;
+} {
+  const {
+    title,
+    description,
+    hide_title,
+    hide_border,
+    time_range,
+    drilldowns,
+    ref_id,
+    ...chartConfig
+  } = config;
+
+  return {
+    panelState: {
+      title,
+      description,
+      hide_title,
+      hide_border,
+      time_range,
+      drilldowns,
+      ref_id,
+    } satisfies Record<keyof LensPanelState, unknown>,
+    chartConfig,
+  };
+}

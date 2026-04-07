@@ -7,7 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import type { Type } from '@kbn/config-schema';
+import type { NullableProps, Type } from '@kbn/config-schema';
 import { schema } from '@kbn/config-schema';
 import type { MetricState } from './charts/metric';
 import { metricStateSchema } from './charts/metric';
@@ -80,6 +80,16 @@ export type LensApiState =
   | WaffleState;
 
 export const lensApiStateSchema: Type<LensApiState> = _lensApiStateSchema;
+
+/**
+ * Extends each chart-type schema with the given panel-level properties
+ * (titles, time range, drilldowns, etc.) by delegating to `UnionType.extends`,
+ * which recursively extends every `ObjectType` leaf in the schema tree.
+ */
+export const extendLensApiStateSchemas = (
+  extraProps: NullableProps,
+  options?: { meta?: Record<string, unknown> }
+): Type<LensApiState> => _lensApiStateSchema.extends(extraProps, options);
 
 export type { MetricState, metricStateSchemaNoESQL } from './charts/metric';
 export type { LegacyMetricState, legacyMetricStateSchemaNoESQL } from './charts/legacy_metric';

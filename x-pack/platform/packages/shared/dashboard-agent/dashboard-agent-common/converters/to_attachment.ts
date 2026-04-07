@@ -42,16 +42,19 @@ export const toAttachmentPanel = (panel: DashboardPanel): AttachmentPanel | unde
 
     if (isLensAttributes(attributes)) {
       try {
-        const apiFormatAttributes = new LensConfigBuilder().toAPIFormat(
-          attributes
-        ) as unknown as Record<string, unknown>;
+        const apiConfig = new LensConfigBuilder().toAPIFormat(attributes) as unknown as Record<
+          string,
+          unknown
+        >;
+
+        const { attributes: _, ...panelState } = panelConfig ?? {};
 
         return {
           type: 'lens',
           uid: panel.uid ?? '',
           config: {
-            ...panelConfig,
-            attributes: apiFormatAttributes,
+            ...panelState,
+            ...apiConfig,
           },
           grid: panel.grid,
         };

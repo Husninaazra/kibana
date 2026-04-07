@@ -75,9 +75,10 @@ export const getTransformOut = (
       visualizationType: migratedAttributes.visualizationType ?? LENS_UNKNOWN_VIS,
     });
 
+    const { attributes: _, ...panelState } = state;
     return {
-      ...state,
-      attributes: apiConfig,
+      ...apiConfig,
+      ...panelState, // let the panel state (title, description) override the api config
     } satisfies LensByValueTransformOutResult;
   };
 };
