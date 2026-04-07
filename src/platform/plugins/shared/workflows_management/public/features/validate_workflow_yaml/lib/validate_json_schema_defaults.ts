@@ -14,6 +14,8 @@ import type { monaco } from '@kbn/monaco';
 import type { WorkflowYaml } from '@kbn/workflows';
 import { convertJsonSchemaToZod } from '@kbn/workflows/spec/lib/build_fields_zod_validator';
 import { normalizeFieldsToJsonSchema, resolveRef } from '@kbn/workflows/spec/lib/field_conversion';
+import type { ManualTrigger } from '@kbn/workflows/spec/schema/triggers/manual_trigger_schema';
+import { isManualTrigger } from '@kbn/workflows/spec/schema/triggers/manual_trigger_schema';
 import { getPathFromAncestors } from '../../../../common/lib/yaml';
 import type { YamlValidationResult } from '../model/types';
 
@@ -31,21 +33,19 @@ export function validateJsonSchemaDefaults(
     return errors;
   }
 
+  const manualTriggerIndex = workflowDefinition.triggers?.findIndex((trigger) =>
+    isManualTrigger(trigger)
+  );
+  const manualTrigger = workflowDefinition.triggers?.[manualTriggerIndex] as
+    | ManualTrigger
+    | undefined;
+
+  if (!manualTrigger?.inputs) {
+    return [];
+  }
+
   // Get inputs from workflowDefinition or extract from YAML as fallback
-  const inputs =
-    workflowDefinition?.inputs ??
-    (() => {
-      try {
-        const yamlJson = yamlDocument.toJSON();
-        return (
-          yamlJson && typeof yamlJson === 'object' && 'inputs' in yamlJson
-            ? (yamlJson as Record<string, unknown>).inputs
-            : undefined
-        ) as WorkflowYaml['inputs'] | undefined;
-      } catch {
-        return undefined;
-      }
-    })();
+  const inputs = manualTrigger.inputs;
 
   if (!inputs) {
     return errors;
@@ -305,7 +305,8 @@ export function validateJsonSchemaDefaults(
       }
 
       // Get the path to this default value
-      const path = getPathFromAncestors(ancestors, node);
+      // slice [triggers, <index>] so the path starts from inputs
+      const path = getPathFromAncestors(ancestors, node).slice(2);
 
       // Check if this is within inputs (either properties/definitions format or legacy array format)
       // New format: ['inputs', 'properties', 'greeting', 'default'] - length 4

@@ -11,6 +11,8 @@ import { useCallback } from 'react';
 import { useSelector } from 'react-redux';
 import { v4 as generateUuid } from 'uuid';
 import YAML from 'yaml';
+import type { WorkflowYaml } from '@kbn/workflows';
+import { isManualTrigger } from '@kbn/workflows/spec/schema/triggers/manual_trigger_schema';
 import {
   selectWorkflowDefinition,
   selectWorkflowGraph,
@@ -37,19 +39,21 @@ export function useContextOverrideData() {
         return null;
       }
 
-      // Try to get inputs from workflowDefinition first, fallback to parsing YAML directly
-      let inputsDefinition = workflowDefinition.inputs;
-      if (!inputsDefinition && yamlString) {
+      let manualTrigger = workflowDefinition.triggers?.find((trigger) => isManualTrigger(trigger));
+
+      if (!manualTrigger && yamlString) {
         try {
           const yamlDoc = YAML.parseDocument(yamlString);
           const parsed = yamlDoc.toJSON() as Record<string, unknown>;
-          inputsDefinition = parsed.inputs as typeof inputsDefinition;
+          const triggers = parsed.triggers as WorkflowYaml['triggers'] | undefined;
+          manualTrigger = triggers?.find((trigger) => isManualTrigger(trigger));
         } catch (error) {
           // Ignore YAML parsing errors
         }
       }
 
       const stepSubGraph = workflowGraph.getStepGraph(stepId);
+
       return buildContextOverride(stepSubGraph, {
         consts: workflowDefinition.consts,
         workflow: {
@@ -58,7 +62,7 @@ export function useContextOverrideData() {
           enabled: workflowDefinition.enabled || true,
           spaceId,
         },
-        inputsDefinition,
+        inputsDefinition: manualTrigger?.inputs,
       });
     },
     [workflowGraph, workflowDefinition, spaceId, yamlString]

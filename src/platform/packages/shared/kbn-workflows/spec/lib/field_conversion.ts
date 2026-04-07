@@ -9,9 +9,13 @@
 
 import type { JSONSchema7 } from 'json-schema';
 import type { z } from '@kbn/zod/v4';
-import type { LegacyWorkflowInput, WorkflowInputSchema, WorkflowOutput } from '../schema';
+import type { WorkflowOutput } from '../schema';
 import type { JsonModelSchemaType } from '../schema/common/json_model_schema';
 import type { JsonSchema } from '../schema/common/json_model_shape_schema';
+import type {
+  LegacyWorkflowInput,
+  LegacyWorkflowInputSchema,
+} from '../schema/triggers/manual_trigger_schema';
 
 export type NormalizableFieldSchema =
   | JsonModelSchemaType
@@ -64,7 +68,7 @@ function convertLegacyFieldToJsonSchemaProperty(field: LegacyWorkflowInput): JSO
  * @returns The fields in the new JSON Schema object format
  */
 export function convertLegacyFieldsToJsonSchema(
-  legacyFields: Array<z.infer<typeof WorkflowInputSchema>>
+  legacyFields: Array<z.infer<typeof LegacyWorkflowInputSchema>>
 ): JsonModelSchemaType {
   const properties: Record<string, JsonSchema> = {};
   const required: string[] = [];

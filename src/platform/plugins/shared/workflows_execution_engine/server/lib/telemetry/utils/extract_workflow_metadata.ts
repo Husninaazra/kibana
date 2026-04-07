@@ -8,6 +8,10 @@
  */
 
 import type { WorkflowYaml } from '@kbn/workflows/spec/schema';
+import {
+  isManualTrigger,
+  type ManualTrigger,
+} from '@kbn/workflows/spec/schema/triggers/manual_trigger_schema';
 
 /**
  * Determines if a step is a connector step by checking if it has a 'connector-id' field.
@@ -184,8 +188,17 @@ export function extractWorkflowMetadata(
   const hasScheduledTriggersValue = triggers.some((trigger) => trigger?.type === 'scheduled');
   const hasAlertTriggers = triggers.some((trigger) => trigger?.type === 'alert');
 
-  // Workflow definitions from management are normalized to JSON Schema (`properties`).
-  const inputCount = Object.keys(workflow.inputs?.properties ?? {}).length;
+  // Count inputs
+  const manualTrigger = workflow.triggers?.find((trigger) => isManualTrigger(trigger)) as
+    | ManualTrigger
+    | undefined;
+  const inputs = manualTrigger?.inputs;
+  const inputCount =
+    inputs == null
+      ? 0
+      : Array.isArray(inputs)
+      ? inputs.length
+      : Object.keys(inputs.properties ?? {}).length;
 
   // Extract settings
   const enabled = Boolean(workflow.enabled);
