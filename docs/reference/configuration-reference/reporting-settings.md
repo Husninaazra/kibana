@@ -89,6 +89,16 @@ $$$xpack-reporting-q-timeout$$$ `xpack.reporting.queue.timeout` ![logo cloud](ht
 :   [How long](elasticsearch://reference/elasticsearch/rest-apis/api-conventions.md#time-units) each worker has to produce a report. If your machine is slow or under heavy load, you might need to increase this timeout. If a Reporting job execution goes over this time limit, the job is marked as a failure and no download will be available. Can be specified as a number of milliseconds. Defaults to `4m`.
 
 
+## Email notification settings [reporting-email-settings]
+
+`xpack.reporting.email.maxAttachmentSize`
+:   The maximum [byte size](elasticsearch://reference/elasticsearch/rest-apis/api-conventions.md#byte-units) of a report that can be sent as an email attachment for scheduled reports. Reports exceeding this size will not be attached, and a warning will be logged. Defaults to `10mb`.
+
+```yaml
+xpack.reporting.email.maxAttachmentSize: 10mb
+```
+
+
 ## PNG/PDF settings [reporting-capture-settings]
 
 ::::{note}

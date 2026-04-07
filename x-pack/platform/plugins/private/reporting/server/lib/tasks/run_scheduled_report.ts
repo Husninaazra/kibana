@@ -27,8 +27,6 @@ import { RunReportTask } from './run_report';
 import { ScheduledReport } from '../store/scheduled_report';
 import type { ScheduledReportTemplateVariables, ScheduledReportType } from '../../types';
 
-const MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024; // 10mb
-
 type ScheduledReportTaskInstance = Omit<TaskInstance, 'params'> & {
   params: Omit<ScheduledReportTaskParams, 'schedule'>;
 };
@@ -137,8 +135,11 @@ export class RunScheduledReportTask extends RunReportTask<ScheduledReportTaskPar
 
       const { notification } = scheduledReport.attributes;
       if (notification && notification.email) {
-        if (byteSize > MAX_ATTACHMENT_SIZE) {
-          throw new Error('The report is larger than the 10MB limit.');
+        const maxAttachmentSize = this.opts.config.email.maxAttachmentSize;
+        if (byteSize > maxAttachmentSize.getValueInBytes()) {
+          throw new Error(
+            `The report is larger than the ${maxAttachmentSize.toString()} limit.`
+          );
         }
         if (!this.emailNotificationService) {
           throw new Error('Reporting notification service has not been initialized.');

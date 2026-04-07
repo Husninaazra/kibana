@@ -136,6 +136,10 @@ const ExportTypeSchema = schema.object({
   }),
 });
 
+const EmailSchema = schema.object({
+  maxAttachmentSize: schema.byteSize({ defaultValue: ByteSizeValue.parse('10mb') }),
+});
+
 const SettingsSchema = schema.object({
   enabled: offeringBasedSchema({
     serverless: schema.boolean({ defaultValue: false }),
@@ -153,5 +157,6 @@ export const ConfigSchema = schema.object({
   roles: RolesSchema,
   poll: PollSchema,
   export_types: ExportTypeSchema,
+  email: EmailSchema,
   statefulSettings: SettingsSchema,
 });

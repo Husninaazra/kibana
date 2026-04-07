@@ -34,6 +34,7 @@ export const config: PluginConfigDescriptor<ReportingConfigType> = {
       maxSizeBytes: true,
       scroll: { size: true, duration: true },
     },
+    email: { maxAttachmentSize: true },
     kibanaServer: false, // show as [redacted]
     queue: { indexInterval: true, pollEnabled: true, timeout: true },
   },

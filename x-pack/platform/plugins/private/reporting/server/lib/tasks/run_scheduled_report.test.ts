@@ -7,6 +7,7 @@
 
 import { Transform } from 'stream';
 import type { estypes } from '@elastic/elasticsearch';
+import { ByteSizeValue } from '@kbn/config-schema';
 import { coreMock, loggingSystemMock } from '@kbn/core/server/mocks';
 import type { MockedLogger } from '@kbn/logging-mocks';
 import { JOB_STATUS, KibanaShuttingDownError } from '@kbn/reporting-common';
@@ -1138,7 +1139,7 @@ describe('Run Scheduled Report Task', () => {
       expect(emailNotificationService.notify).not.toHaveBeenCalledWith();
     });
 
-    it('logs a warning and sets the execution to warning when the report is larger than 10MB', async () => {
+    it('logs a warning and sets the execution to warning when the report is larger than the default 10MB limit', async () => {
       mockReporting.getEventTracker = jest.fn().mockReturnValue(mockEventTracker);
       const task = new RunScheduledReportTask({
         reporting: mockReporting,
@@ -1161,13 +1162,13 @@ describe('Run Scheduled Report Task', () => {
 
       expect(emailNotificationService.notify).not.toHaveBeenCalled();
       expect(logger.warn).toHaveBeenCalledWith(
-        'Error sending notification for scheduled report: The report is larger than the 10MB limit.',
+        'Error sending notification for scheduled report: The report is larger than the 10mb limit.',
         { tags: [savedReport._id] }
       );
       expect(reportStore.setReportWarning).toHaveBeenCalledWith(savedReport, {
         output: { content_type: 'application/pdf', size: 11534336 },
         warning:
-          'Error sending notification for scheduled report: The report is larger than the 10MB limit.',
+          'Error sending notification for scheduled report: The report is larger than the 10mb limit.',
       });
       expect(mockReporting.getEventTracker).toHaveBeenCalledWith(
         '290357209345723095',
@@ -1179,7 +1180,128 @@ describe('Run Scheduled Report Task', () => {
         scheduleType: 'scheduled',
         scheduledTaskId: 'report-so-id',
         errorMessage:
-          'Error sending notification for scheduled report: The report is larger than the 10MB limit.',
+          'Error sending notification for scheduled report: The report is larger than the 10mb limit.',
+      });
+    });
+
+    it.each([
+      {
+        label: 'a human-readable byte size (5mb)',
+        maxAttachmentSize: ByteSizeValue.parse('5mb'),
+        byteSize: 6 * 1024 * 1024,
+        expectedLimit: '5mb',
+      },
+      {
+        label: 'a raw byte count (1148576)',
+        maxAttachmentSize: new ByteSizeValue(1148576),
+        byteSize: 2 * 1024 * 1024,
+        expectedLimit: '1.1mb',
+      },
+    ])(
+      'rejects oversized reports and formats the limit when maxAttachmentSize is $label',
+      async ({ maxAttachmentSize, byteSize, expectedLimit }) => {
+        const customConfig = createMockConfigSchema({
+          email: { maxAttachmentSize },
+        });
+        const customReporting = await createMockReportingCore(customConfig);
+        const soClientCustom = await customReporting.getInternalSoClient();
+        soClientCustom.get = jest.fn().mockResolvedValue(scheduledReport);
+        const customStore = await customReporting.getStore();
+        customStore.addReport = jest.fn().mockResolvedValue(savedReport);
+        customStore.setReportWarning = jest.fn();
+
+        customReporting.getEventTracker = jest.fn().mockReturnValue(mockEventTracker);
+
+        const task = new RunScheduledReportTask({
+          reporting: customReporting,
+          config: customConfig,
+          logger,
+        });
+        const mockTaskManager = taskManagerMock.createStart();
+        await task.init(mockTaskManager, emailNotificationService);
+        const taskInstance = {
+          id: 'task-id',
+          runAt: new Date('2025-06-04T00:00:00Z'),
+          params: { id: 'report-so-id', jobtype: 'test1' },
+        };
+        const output = { content_type: 'application/pdf' };
+        const expectedMessage = `Error sending notification for scheduled report: The report is larger than the ${expectedLimit} limit.`;
+
+        // @ts-expect-error
+        await task.notify(savedReport, taskInstance, output, byteSize, scheduledReport, 'default');
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(emailNotificationService.notify).not.toHaveBeenCalled();
+        expect(logger.warn).toHaveBeenCalledWith(expectedMessage, {
+          tags: [savedReport._id],
+        });
+        expect(customStore.setReportWarning).toHaveBeenCalledWith(savedReport, {
+          output: { content_type: 'application/pdf', size: byteSize },
+          warning: expectedMessage,
+        });
+        expect(mockEventTracker.failedNotification).toHaveBeenCalledWith({
+          byteSize,
+          scheduleType: 'scheduled',
+          scheduledTaskId: 'report-so-id',
+          errorMessage: expectedMessage,
+        });
+      }
+    );
+
+    it('allows reports that exceed the default 10MB when email.maxAttachmentSize is raised', async () => {
+      const customConfig = createMockConfigSchema({
+        email: { maxAttachmentSize: ByteSizeValue.parse('20mb') },
+      });
+      const customReporting = await createMockReportingCore(customConfig);
+      customReporting.getExportTypesRegistry().register({
+        id: 'test1',
+        name: 'Test1',
+        setup: jest.fn(),
+        start: jest.fn(),
+        createJob: () => new Promise(() => {}),
+        shouldNotifyUsage: () => true,
+        getFeatureUsageName: () => 'Reporting: pdf scheduled export',
+        notifyUsage: jest.fn(),
+        runTask: runTaskFn,
+        jobContentEncoding: 'base64',
+        jobContentExtension: 'pdf',
+        jobType: 'test1',
+        validLicenses: [],
+      } as unknown as ExportType);
+      const soClientCustom = await customReporting.getInternalSoClient();
+      soClientCustom.get = jest.fn().mockResolvedValue(scheduledReport);
+      const customStore = await customReporting.getStore();
+      customStore.addReport = jest.fn().mockResolvedValue(savedReport);
+      customStore.setReportWarning = jest.fn();
+
+      customReporting.getEventTracker = jest.fn().mockReturnValue(mockEventTracker);
+
+      const task = new RunScheduledReportTask({
+        reporting: customReporting,
+        config: customConfig,
+        logger,
+      });
+      const mockTaskManager = taskManagerMock.createStart();
+      await task.init(mockTaskManager, emailNotificationService);
+      const taskInstance = {
+        id: 'task-id',
+        runAt: new Date('2025-06-04T00:00:00Z'),
+        params: { id: 'report-so-id', jobtype: 'test1' },
+      };
+      const byteSize = 15 * 1024 * 1024; // 15MB - would fail with default 10MB, but within custom 20MB limit
+      const output = { content_type: 'application/pdf' };
+
+      // @ts-expect-error
+      await task.notify(savedReport, taskInstance, output, byteSize, scheduledReport, 'default');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(emailNotificationService.notify).toHaveBeenCalled();
+      expect(logger.warn).not.toHaveBeenCalled();
+      expect(customStore.setReportWarning).not.toHaveBeenCalled();
+      expect(mockEventTracker.completeNotification).toHaveBeenCalledWith({
+        byteSize,
+        scheduleType: 'scheduled',
+        scheduledTaskId: 'report-so-id',
       });
     });
 

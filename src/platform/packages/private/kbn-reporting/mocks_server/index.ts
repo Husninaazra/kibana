@@ -8,6 +8,7 @@
  */
 
 import type { DeepPartial } from 'utility-types';
+import { ByteSizeValue } from '@kbn/config-schema';
 import type { ReportingConfigType } from '@kbn/reporting-server';
 
 export const createMockConfigSchema = (
@@ -34,6 +35,11 @@ export const createMockConfigSchema = (
       ...overrides.csv,
     },
     capture: { maxAttempts: 1, ...overrides.capture },
+    email: {
+      maxAttachmentSize:
+        (overrides.email?.maxAttachmentSize as ByteSizeValue | undefined) ??
+        ByteSizeValue.parse('10mb'),
+    },
     export_types: {
       pdf: { enabled: true },
       png: { enabled: true },
