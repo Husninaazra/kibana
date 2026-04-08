@@ -10,11 +10,21 @@
 import pLimit from 'p-limit';
 import { v4 as generateUuid } from 'uuid';
 import type { Logger } from '@kbn/core/server';
-import type { WorkflowDetailDto, WorkflowExecutionEngineModel } from '@kbn/workflows';
-import type { WorkflowsExecutionEnginePluginStart } from '@kbn/workflows-execution-engine/server';
 import type {
-  EventChainContext,
-  TriggerEventHandlerParams,
+  EsWorkflowExecution,
+  WorkflowDetailDto,
+  WorkflowExecutionDto,
+  WorkflowExecutionEngineModel,
+} from '@kbn/workflows';
+import type { WorkflowsExecutionEnginePluginStart } from '@kbn/workflows-execution-engine/server';
+import {
+  extractEventChainDepthFromExecution,
+  extractEventChainVisitedWorkflowIdsFromExecution,
+} from '@kbn/workflows-execution-engine/server/lib/telemetry/utils/extract_execution_metadata';
+import {
+  type EventChainContext,
+  getEmitterWorkflowExecutionIdFromRequest,
+  type TriggerEventHandlerParams,
 } from '@kbn/workflows-extensions/server';
 import type {
   ResolveMatchingWorkflowSubscriptionsParams,
@@ -69,21 +79,167 @@ interface ScheduleEventParams {
   triggerId: string;
 }
 
+function eventChainContextFromExecutionDto(
+  doc: WorkflowExecutionDto,
+  maxEventChainDepth: number
+): EventChainContext {
+  const esLike = doc as unknown as EsWorkflowExecution;
+  return {
+    depth: extractEventChainDepthFromExecution(esLike) ?? -1,
+    sourceWorkflowId: doc.workflowId,
+    visitedWorkflowIds: extractEventChainVisitedWorkflowIdsFromExecution(
+      esLike,
+      maxEventChainDepth
+    ),
+  };
+}
+
+async function resolveEventChainContextFromEmitterExecution(
+  api: WorkflowsManagementApi,
+  request: TriggerEventHandlerParams['request'],
+  spaceId: string,
+  logger: Logger,
+  maxEventChainDepth: number
+): Promise<EventChainContext | undefined> {
+  const executionId = getEmitterWorkflowExecutionIdFromRequest(request);
+  if (executionId === undefined) {
+    return undefined;
+  }
+  try {
+    const doc = await api.getWorkflowExecution(executionId, spaceId);
+    if (!doc?.workflowId) {
+      return undefined;
+    }
+    const context = eventChainContextFromExecutionDto(doc, maxEventChainDepth);
+    logger.debug(
+      `[workflows:eventChain] restored chain from emitter execution: executionId=${executionId} context=${JSON.stringify(
+        context
+      )}`
+    );
+    return context;
+  } catch (error) {
+    logger.warn(
+      `Failed to load emitter workflow execution ${executionId} for event-chain context: ${
+        error instanceof Error ? error.message : String(error)
+      }`
+    );
+    return undefined;
+  }
+}
+
+/**
+ * True when the emit carried event-chain context (workflow run or restored from emitter execution).
+ * Undefined context means a non-workflow-attributed emit path.
+ */
+function isWorkflowSourcedChainContext(context: EventChainContext | undefined): boolean {
+  return context !== undefined;
+}
+
+function getMatchingTriggerOn(
+  workflow: WorkflowDetailDto,
+  triggerId: string
+): Record<string, unknown> | null {
+  const matchingTrigger = workflow.definition?.triggers?.find(
+    (t) => t != null && typeof t === 'object' && 'type' in t && t.type === triggerId
+  );
+  if (
+    matchingTrigger == null ||
+    typeof matchingTrigger !== 'object' ||
+    !('on' in matchingTrigger) ||
+    matchingTrigger.on == null ||
+    typeof matchingTrigger.on !== 'object' ||
+    Array.isArray(matchingTrigger.on)
+  ) {
+    return null;
+  }
+  return matchingTrigger.on as Record<string, unknown>;
+}
+
+function buildNextVisitedWorkflowIds(context: EventChainContext | undefined): string[] {
+  const prev =
+    context?.visitedWorkflowIds?.filter(
+      (id): id is string => typeof id === 'string' && id !== ''
+    ) ?? [];
+  const emitter = context?.sourceWorkflowId;
+  if (emitter === undefined || emitter === '') {
+    return prev;
+  }
+  if (prev.length > 0 && prev[prev.length - 1] === emitter) {
+    return prev;
+  }
+  return [...prev, emitter];
+}
+
+function getTriggerAllowsRecursiveTriggers(
+  workflow: WorkflowDetailDto,
+  triggerId: string
+): boolean {
+  const on = getMatchingTriggerOn(workflow, triggerId);
+  return on?.allowRecursiveTriggers === true;
+}
+
+function getTriggerSkipWorkflowEmits(workflow: WorkflowDetailDto, triggerId: string): boolean {
+  const on = getMatchingTriggerOn(workflow, triggerId);
+  return on?.skipWorkflowEmits === true;
+}
+
+type ScheduleContextSkipReason = 'skip_workflow_emit' | 'depth' | 'cycle';
+
 function getEventContextForScheduledWorkflow(
   workflow: WorkflowDetailDto,
   eventParams: ScheduleEventParams,
   maxEventChainDepth: number,
   logger: Logger
-): Record<string, unknown> | null {
+):
+  | { outcome: 'scheduled'; event: Record<string, unknown> }
+  | { outcome: 'skipped'; reason: ScheduleContextSkipReason } {
   const { payload, timestamp, spaceId, eventChainContext, triggerId } = eventParams;
-  const newDepth = (eventChainContext?.depth ?? 0) + 1;
+
+  if (
+    getTriggerSkipWorkflowEmits(workflow, triggerId) &&
+    isWorkflowSourcedChainContext(eventChainContext)
+  ) {
+    logger.warn(
+      `Skip workflow emit guard skipped scheduling workflow ${workflow.id} for trigger ${triggerId} in space ${spaceId}; on.skipWorkflowEmits is true and this event was emitted from a workflow execution.`
+    );
+    return { outcome: 'skipped', reason: 'skip_workflow_emit' };
+  }
+
+  const newDepth = (eventChainContext?.depth ?? -1) + 1;
   if (newDepth > maxEventChainDepth) {
     logger.warn(
       `Event chain depth (${newDepth}) exceeds max (${maxEventChainDepth}); skipping workflow ${workflow.id} (trigger: ${triggerId}, space: ${spaceId}) to prevent unbounded chains.`
     );
-    return null;
+    return { outcome: 'skipped', reason: 'depth' };
   }
-  return { ...payload, timestamp, spaceId, eventChainDepth: newDepth };
+
+  const allowsRecursiveTriggers = getTriggerAllowsRecursiveTriggers(workflow, triggerId);
+  if (!allowsRecursiveTriggers) {
+    const nextVisited = buildNextVisitedWorkflowIds(eventChainContext);
+    if (nextVisited.includes(workflow.id)) {
+      logger.warn(
+        `Event chain cycle guard skipped scheduling workflow ${
+          workflow.id
+        } for trigger ${triggerId} in space ${spaceId}; workflow already in chain [${nextVisited.join(
+          ', '
+        )}]. Set on.allowRecursiveTriggers: true on this trigger to allow repeats.`
+      );
+      return { outcome: 'skipped', reason: 'cycle' };
+    }
+  }
+
+  const nextVisitedForPayload = buildNextVisitedWorkflowIds(eventChainContext);
+
+  return {
+    outcome: 'scheduled',
+    event: {
+      ...payload,
+      timestamp,
+      spaceId,
+      eventChainDepth: newDepth,
+      eventChainVisitedWorkflowIds: nextVisitedForPayload,
+    },
+  };
 }
 
 async function scheduleMatchingWorkflows(
@@ -100,46 +256,51 @@ async function scheduleMatchingWorkflows(
   }
   const scheduleConcurrency = pLimit(SCHEDULE_CONCURRENCY);
   const schedulePromises = workflows.map((workflow) =>
-    scheduleConcurrency(async (): Promise<'depth_skipped' | 'success' | 'failure'> => {
-      const eventContext = getEventContextForScheduledWorkflow(
-        workflow,
-        eventParams,
-        maxEventChainDepth,
-        logger
-      );
-      if (eventContext === null) {
-        return 'depth_skipped';
-      }
-      try {
-        validateWorkflowForExecution(workflow, workflow.id);
-        const workflowToRun: WorkflowExecutionEngineModel = {
-          id: workflow.id,
-          name: workflow.name,
-          enabled: workflow.enabled,
-          definition: workflow.definition,
-          yaml: workflow.yaml,
-        };
-        await api.scheduleWorkflow(
-          workflowToRun,
-          spaceId,
-          { event: eventContext },
-          request,
-          eventParams.triggerId,
-          {
-            eventDispatchTimestamp: eventParams.timestamp,
-            eventTriggerId: eventParams.triggerId,
-            eventId: eventParams.eventId,
+    scheduleConcurrency(
+      async (): Promise<'depth_skipped' | 'skip_workflow_emit_skipped' | 'success' | 'failure'> => {
+        const scheduleResult = getEventContextForScheduledWorkflow(
+          workflow,
+          eventParams,
+          maxEventChainDepth,
+          logger
+        );
+        if (scheduleResult.outcome === 'skipped') {
+          if (scheduleResult.reason === 'skip_workflow_emit') {
+            return 'skip_workflow_emit_skipped';
           }
-        );
-        return 'success';
-      } catch (reason) {
-        const message = reason instanceof Error ? reason.message : String(reason);
-        logger.warn(
-          `Event-driven workflow scheduling failed for workflow ${workflow.id} (trigger: ${eventParams.triggerId}): ${message}`
-        );
-        return 'failure';
+          return 'depth_skipped';
+        }
+        try {
+          validateWorkflowForExecution(workflow, workflow.id);
+          const workflowToRun: WorkflowExecutionEngineModel = {
+            id: workflow.id,
+            name: workflow.name,
+            enabled: workflow.enabled,
+            definition: workflow.definition,
+            yaml: workflow.yaml,
+          };
+          await api.scheduleWorkflow(
+            workflowToRun,
+            spaceId,
+            { event: scheduleResult.event },
+            request,
+            eventParams.triggerId,
+            {
+              eventDispatchTimestamp: eventParams.timestamp,
+              eventTriggerId: eventParams.triggerId,
+              eventId: eventParams.eventId,
+            }
+          );
+          return 'success';
+        } catch (reason) {
+          const message = reason instanceof Error ? reason.message : String(reason);
+          logger.warn(
+            `Event-driven workflow scheduling failed for workflow ${workflow.id} (trigger: ${eventParams.triggerId}): ${message}`
+          );
+          return 'failure';
+        }
       }
-    })
+    )
   );
   const outcomes = await Promise.allSettled(schedulePromises);
   const stats = createEmptyTriggerScheduleStats();
@@ -156,6 +317,8 @@ async function scheduleMatchingWorkflows(
     } else {
       if (outcome.value === 'depth_skipped') {
         stats.depthSkippedCount += 1;
+      } else if (outcome.value === 'skip_workflow_emit_skipped') {
+        stats.skipWorkflowEmitSkippedCount += 1;
       } else {
         stats.scheduledAttemptCount += 1;
         if (outcome.value === 'success') {
@@ -200,6 +363,7 @@ export function createTriggerEventHandler({
 
   return async (params: TriggerEventHandlerParams): Promise<void> => {
     const engine = await getWorkflowExecutionEngine();
+    const maxEventChainDepth = engine.getMaxEventChainDepth();
     const executionEnabled = engine.isEventDrivenExecutionEnabled();
     const logEventsEnabled = engine.isLogTriggerEventsEnabled();
     const baseTelemetry = {
@@ -215,7 +379,17 @@ export function createTriggerEventHandler({
       return;
     }
 
-    const { timestamp, triggerId, payload, request, spaceId, eventChainContext } = params;
+    const { timestamp, triggerId, payload, request, spaceId } = params;
+    let eventChainContext = params.eventChainContext;
+    if (eventChainContext === undefined) {
+      eventChainContext = await resolveEventChainContextFromEmitterExecution(
+        api,
+        request,
+        spaceId,
+        logger,
+        maxEventChainDepth
+      );
+    }
     const eventId = generateUuid();
 
     const eventContextForResolution = {
@@ -258,7 +432,6 @@ export function createTriggerEventHandler({
 
     let scheduleStats = createEmptyTriggerScheduleStats();
     if (executionEnabled && workflows.length > 0) {
-      const maxEventChainDepth = engine.getMaxEventChainDepth();
       scheduleStats = await scheduleMatchingWorkflows(
         api,
         workflows,
@@ -276,7 +449,7 @@ export function createTriggerEventHandler({
     }
     reportDispatchedEvent({
       ...baseTelemetry,
-      eventChainDepth: eventChainContext?.depth ?? 0,
+      eventChainDepth: eventChainContext != null ? Math.max(0, eventChainContext.depth) : 0,
       eventId,
       ...(eventChainContext?.sourceExecutionId !== undefined &&
       eventChainContext.sourceExecutionId !== ''

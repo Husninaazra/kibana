@@ -28,6 +28,11 @@ function mockResolveResult(
   return { workflows, stats };
 }
 
+/** Lets tests use custom trigger ids (e.g. `cases.updated`) not in the static `WorkflowYaml` trigger union. */
+type MockWorkflowDetailOverrides = Partial<Omit<WorkflowDetailDto, 'definition'>> & {
+  definition?: WorkflowDetailDto['definition'] | Record<string, unknown> | null;
+};
+
 function getEngineMock(
   executionEnabled: boolean,
   logEventsEnabled: boolean = true,
@@ -42,7 +47,7 @@ function getEngineMock(
     } as WorkflowsExecutionEnginePluginStart);
 }
 
-const createMockWorkflow = (overrides: Partial<WorkflowDetailDto> = {}): WorkflowDetailDto =>
+const createMockWorkflow = (overrides: MockWorkflowDetailOverrides = {}): WorkflowDetailDto =>
   ({
     id: 'wf-1',
     name: 'Test Workflow',
@@ -129,6 +134,8 @@ describe('createTriggerEventHandler', () => {
     expect(event.spaceId).toBe(spaceId);
     expect(event.caseId).toBe('case-123');
     expect(event.status).toBe('open');
+    expect(event.eventChainDepth).toBe(0);
+    expect(event.eventChainVisitedWorkflowIds).toEqual([]);
     expect(event.eventChainDepth).toBe(1);
     expect(event.eventId).toBeUndefined();
     const scheduleMeta = scheduleWorkflow.mock.calls[0][5] as Record<string, unknown>;
@@ -212,10 +219,11 @@ describe('createTriggerEventHandler', () => {
     expect(scheduleWorkflow).toHaveBeenCalledTimes(1);
     const event = (scheduleWorkflow.mock.calls[0][2] as { event: Record<string, unknown> }).event;
     expect(event.eventChainDepth).toBe(3);
+    expect(event.eventChainVisitedWorkflowIds).toEqual(['wf-other']);
     expect(event.eventId).toBeUndefined();
   });
 
-  it('should pass incremented eventChainDepth when same workflow re-triggers (self-loop)', async () => {
+  it('should skip scheduling when target workflow is already in the event chain (self-loop)', async () => {
     const scheduleWorkflow = jest.fn().mockResolvedValue(undefined);
     const resolveMatchingWorkflowSubscriptions = jest
       .fn()
@@ -245,8 +253,274 @@ describe('createTriggerEventHandler', () => {
         eventContext: expect.objectContaining({ eventChainDepth: 1 }),
       })
     );
+    expect(scheduleWorkflow).not.toHaveBeenCalled();
+    expect(mockLogger.warn).toHaveBeenCalledWith(
+      expect.stringContaining('Event chain cycle guard skipped scheduling workflow wf-1')
+    );
+  });
+
+  it('should skip scheduling when target was already visited (A to B to A cycle)', async () => {
+    const scheduleWorkflow = jest.fn().mockResolvedValue(undefined);
+    const wfA = createMockWorkflow({ id: 'wf-a' });
+    const resolveMatchingWorkflowSubscriptions = jest
+      .fn()
+      .mockResolvedValue(mockResolveResult([wfA]));
+    const telemetryClient = { reportTriggerEventDispatched: jest.fn() };
+
+    const handler = createTriggerEventHandler({
+      api: { scheduleWorkflow } as any,
+      logger: mockLogger,
+      telemetryClient,
+      getTriggerEventsClient: () => null,
+      getWorkflowExecutionEngine: getEngineMock(true),
+      resolveMatchingWorkflowSubscriptions,
+    });
+
+    await handler({
+      timestamp: '2025-01-01T12:00:00.000Z',
+      triggerId: 'cases.updated',
+      spaceId: 'default',
+      payload: {},
+      request: mockRequest,
+      eventChainContext: {
+        depth: 1,
+        sourceWorkflowId: 'wf-b',
+        visitedWorkflowIds: ['wf-a'],
+      },
+    });
+
+    expect(scheduleWorkflow).not.toHaveBeenCalled();
+    expect(mockLogger.warn).toHaveBeenCalledWith(
+      expect.stringContaining('Event chain cycle guard skipped scheduling workflow wf-a')
+    );
+  });
+
+  it('should schedule when on.allowRecursiveTriggers is true even if target is in the chain', async () => {
+    const scheduleWorkflow = jest.fn().mockResolvedValue(undefined);
+    const wfA = createMockWorkflow({
+      id: 'wf-a',
+      definition: {
+        triggers: [{ type: 'cases.updated', on: { allowRecursiveTriggers: true } }],
+        steps: [],
+      },
+    });
+    const resolveMatchingWorkflowSubscriptions = jest
+      .fn()
+      .mockResolvedValue(mockResolveResult([wfA]));
+    const telemetryClient = { reportTriggerEventDispatched: jest.fn() };
+
+    const handler = createTriggerEventHandler({
+      api: { scheduleWorkflow } as any,
+      logger: mockLogger,
+      telemetryClient,
+      getTriggerEventsClient: () => null,
+      getWorkflowExecutionEngine: getEngineMock(true),
+      resolveMatchingWorkflowSubscriptions,
+    });
+
+    await handler({
+      timestamp: '2025-01-01T12:00:00.000Z',
+      triggerId: 'cases.updated',
+      spaceId: 'default',
+      payload: {},
+      request: mockRequest,
+      eventChainContext: {
+        depth: 1,
+        sourceWorkflowId: 'wf-b',
+        visitedWorkflowIds: ['wf-a'],
+      },
+    });
+
     expect(scheduleWorkflow).toHaveBeenCalledTimes(1);
     const event = (scheduleWorkflow.mock.calls[0][2] as { event: Record<string, unknown> }).event;
+    expect(event.eventChainVisitedWorkflowIds).toEqual(['wf-a', 'wf-b']);
+  });
+
+  it('should schedule when on.skipWorkflowEmits is true and there is no workflow chain context', async () => {
+    const scheduleWorkflow = jest.fn().mockResolvedValue(undefined);
+    const wf = createMockWorkflow({
+      id: 'wf-skip-emit',
+      definition: {
+        triggers: [{ type: 'cases.updated', on: { skipWorkflowEmits: true } }],
+        steps: [],
+      },
+    });
+    const resolveMatchingWorkflowSubscriptions = jest
+      .fn()
+      .mockResolvedValue(mockResolveResult([wf]));
+    const telemetryClient = { reportTriggerEventDispatched: jest.fn() };
+
+    const handler = createTriggerEventHandler({
+      api: { scheduleWorkflow } as any,
+      logger: mockLogger,
+      telemetryClient,
+      getTriggerEventsClient: () => null,
+      getWorkflowExecutionEngine: getEngineMock(true),
+      resolveMatchingWorkflowSubscriptions,
+    });
+
+    await handler({
+      timestamp: '2025-01-01T12:00:00.000Z',
+      triggerId: 'cases.updated',
+      spaceId: 'default',
+      payload: {},
+      request: mockRequest,
+    });
+
+    expect(scheduleWorkflow).toHaveBeenCalledTimes(1);
+    expect(telemetryClient.reportTriggerEventDispatched).toHaveBeenCalledWith(
+      expect.objectContaining({
+        skipWorkflowEmitSkippedCount: 0,
+        scheduledAttemptCount: 1,
+      })
+    );
+  });
+
+  it('should not schedule when on.skipWorkflowEmits is true and event has workflow chain context', async () => {
+    const scheduleWorkflow = jest.fn().mockResolvedValue(undefined);
+    const wf = createMockWorkflow({
+      id: 'wf-skip-emit',
+      definition: {
+        triggers: [{ type: 'cases.updated', on: { skipWorkflowEmits: true } }],
+        steps: [],
+      },
+    });
+    const resolveMatchingWorkflowSubscriptions = jest
+      .fn()
+      .mockResolvedValue(mockResolveResult([wf]));
+    const telemetryClient = { reportTriggerEventDispatched: jest.fn() };
+
+    const handler = createTriggerEventHandler({
+      api: { scheduleWorkflow } as any,
+      logger: mockLogger,
+      telemetryClient,
+      getTriggerEventsClient: () => null,
+      getWorkflowExecutionEngine: getEngineMock(true),
+      resolveMatchingWorkflowSubscriptions,
+    });
+
+    await handler({
+      timestamp: '2025-01-01T12:00:00.000Z',
+      triggerId: 'cases.updated',
+      spaceId: 'default',
+      payload: {},
+      request: mockRequest,
+      eventChainContext: {
+        depth: 0,
+        sourceWorkflowId: 'wf-parent',
+        visitedWorkflowIds: [],
+      },
+    });
+
+    expect(scheduleWorkflow).not.toHaveBeenCalled();
+    expect(mockLogger.warn).toHaveBeenCalledWith(
+      expect.stringContaining('Skip workflow emit guard skipped scheduling workflow wf-skip-emit')
+    );
+    expect(telemetryClient.reportTriggerEventDispatched).toHaveBeenCalledWith(
+      expect.objectContaining({
+        skipWorkflowEmitSkippedCount: 1,
+        depthSkippedCount: 0,
+        scheduledAttemptCount: 0,
+      })
+    );
+  });
+
+  it('should schedule under workflow chain context when skipWorkflowEmits is not set', async () => {
+    const scheduleWorkflow = jest.fn().mockResolvedValue(undefined);
+    const wf = createMockWorkflow({
+      id: 'wf-normal',
+      definition: {
+        triggers: [{ type: 'cases.updated', on: {} }],
+        steps: [],
+      },
+    });
+    const resolveMatchingWorkflowSubscriptions = jest
+      .fn()
+      .mockResolvedValue(mockResolveResult([wf]));
+    const telemetryClient = { reportTriggerEventDispatched: jest.fn() };
+
+    const handler = createTriggerEventHandler({
+      api: { scheduleWorkflow } as any,
+      logger: mockLogger,
+      telemetryClient,
+      getTriggerEventsClient: () => null,
+      getWorkflowExecutionEngine: getEngineMock(true),
+      resolveMatchingWorkflowSubscriptions,
+    });
+
+    await handler({
+      timestamp: '2025-01-01T12:00:00.000Z',
+      triggerId: 'cases.updated',
+      spaceId: 'default',
+      payload: {},
+      request: mockRequest,
+      eventChainContext: {
+        depth: 0,
+        sourceWorkflowId: 'wf-parent',
+        visitedWorkflowIds: [],
+      },
+    });
+
+    expect(scheduleWorkflow).toHaveBeenCalledTimes(1);
+    expect(telemetryClient.reportTriggerEventDispatched).toHaveBeenCalledWith(
+      expect.objectContaining({
+        skipWorkflowEmitSkippedCount: 0,
+        scheduledAttemptCount: 1,
+      })
+    );
+  });
+
+  it('should apply skipWorkflowEmits before cycle guard (skip wins when both would apply)', async () => {
+    const scheduleWorkflow = jest.fn().mockResolvedValue(undefined);
+    const wf = createMockWorkflow({
+      id: 'wf-a',
+      definition: {
+        triggers: [
+          {
+            type: 'cases.updated',
+            on: { skipWorkflowEmits: true, allowRecursiveTriggers: true },
+          },
+        ],
+        steps: [],
+      },
+    });
+    const resolveMatchingWorkflowSubscriptions = jest
+      .fn()
+      .mockResolvedValue(mockResolveResult([wf]));
+    const telemetryClient = { reportTriggerEventDispatched: jest.fn() };
+
+    const handler = createTriggerEventHandler({
+      api: { scheduleWorkflow } as any,
+      logger: mockLogger,
+      telemetryClient,
+      getTriggerEventsClient: () => null,
+      getWorkflowExecutionEngine: getEngineMock(true),
+      resolveMatchingWorkflowSubscriptions,
+    });
+
+    await handler({
+      timestamp: '2025-01-01T12:00:00.000Z',
+      triggerId: 'cases.updated',
+      spaceId: 'default',
+      payload: {},
+      request: mockRequest,
+      eventChainContext: {
+        depth: 1,
+        sourceWorkflowId: 'wf-b',
+        visitedWorkflowIds: ['wf-a'],
+      },
+    });
+
+    expect(scheduleWorkflow).not.toHaveBeenCalled();
+    expect(mockLogger.warn).toHaveBeenCalledWith(
+      expect.stringContaining('Skip workflow emit guard skipped scheduling workflow wf-a')
+    );
+    expect(telemetryClient.reportTriggerEventDispatched).toHaveBeenCalledWith(
+      expect.objectContaining({
+        skipWorkflowEmitSkippedCount: 1,
+        depthSkippedCount: 0,
+      })
+    );
     expect(event.eventChainDepth).toBe(3);
     expect(event.eventId).toBeUndefined();
   });
@@ -774,7 +1048,7 @@ describe('createTriggerEventHandler', () => {
       id: 'wf-invalid',
       definition: null,
       valid: false,
-    } as Partial<WorkflowDetailDto>);
+    });
     const validWf2 = createMockWorkflow({ id: 'wf-valid-2' });
 
     const scheduleWorkflow = jest.fn().mockResolvedValue(undefined);
