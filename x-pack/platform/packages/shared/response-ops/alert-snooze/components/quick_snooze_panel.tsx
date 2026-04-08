@@ -13,12 +13,7 @@ import { SNOOZE_DATE_DISPLAY_FORMAT, SNOOZE_UNIT_OPTIONS } from './constants';
 import * as i18n from './translations';
 import { SnoozeDurationPicker } from './snooze_duration_picker';
 
-export type {
-  SnoozeUnit,
-  QuickDurationId,
-  CustomSnoozeMode,
-  CustomDurationState,
-} from './types';
+export type { SnoozeUnit, QuickDurationId, CustomSnoozeMode, CustomDurationState } from './types';
 
 export interface QuickSnoozePanelProps {
   /**
