@@ -5,15 +5,11 @@
  * 2.0.
  */
 
-export { AlertSnoozePanel } from './components/alert_snooze_panel';
-export type { AlertSnoozePanelProps } from './components/alert_snooze_panel';
-
 export { QuickSnoozePanel } from './components/quick_snooze_panel';
 export type {
   QuickSnoozePanelProps,
   SnoozeUnit,
   QuickDurationId,
-  SnoozePanelTab,
   CustomSnoozeMode,
   CustomDurationState,
 } from './components/quick_snooze_panel';

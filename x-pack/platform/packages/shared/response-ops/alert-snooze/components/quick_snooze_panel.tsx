@@ -17,7 +17,6 @@ export type {
   SnoozeUnit,
   QuickDurationId,
   CustomSnoozeMode,
-  SnoozePanelTab,
   CustomDurationState,
 } from './types';
 
