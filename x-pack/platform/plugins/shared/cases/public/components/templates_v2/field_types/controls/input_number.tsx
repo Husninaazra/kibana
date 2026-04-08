@@ -7,9 +7,8 @@
 
 import type { z } from '@kbn/zod/v4';
 import React from 'react';
-import { UseField } from '@kbn/es-ui-shared-plugin/static/forms/hook_form_lib';
-import { NumericField } from '@kbn/es-ui-shared-plugin/static/forms/components';
-import { fieldValidators } from '@kbn/es-ui-shared-plugin/static/forms/helpers';
+import { Controller, useFormContext } from 'react-hook-form';
+import { EuiFieldNumber, EuiFormRow } from '@elastic/eui';
 import { CASE_EXTENDED_FIELDS } from '../../../../../common/constants';
 import type {
   InputNumberFieldSchema,
@@ -17,48 +16,54 @@ import type {
 } from '../../../../../common/types/domain/template/fields';
 import { FIELD_REQUIRED, FIELD_MIN_VALUE, FIELD_MAX_VALUE } from '../../translations';
 
-const { emptyField } = fieldValidators;
-
 type InputNumberProps = z.infer<typeof InputNumberFieldSchema> & ConditionRenderProps;
 
-export const InputNumber = ({ label, name, type, isRequired, min, max }: InputNumberProps) => {
-  const validations = [];
-
-  if (isRequired) {
-    validations.push({ validator: emptyField(FIELD_REQUIRED) });
-  }
-
-  if (min !== undefined) {
-    validations.push({
-      validator: ({ value }: { value: unknown }) => {
-        const num = Number(value);
-        if (!Number.isNaN(num) && num < min) {
-          return { message: FIELD_MIN_VALUE(min) };
-        }
-      },
-    });
-  }
-
-  if (max !== undefined) {
-    validations.push({
-      validator: ({ value }: { value: unknown }) => {
-        const num = Number(value);
-        if (!Number.isNaN(num) && num > max) {
-          return { message: FIELD_MAX_VALUE(max) };
-        }
-      },
-    });
-  }
+export const InputNumber: React.FC<InputNumberProps> = ({
+  label,
+  name,
+  type,
+  isRequired,
+  min,
+  max,
+}) => {
+  const { control } = useFormContext();
+  const fieldPath = `${CASE_EXTENDED_FIELDS}.${name}_as_${type}`;
 
   return (
-    <UseField
-      key={name}
-      path={`${CASE_EXTENDED_FIELDS}.${name}_as_${type}`}
-      component={NumericField}
-      config={{ validations }}
-      componentProps={{
-        label,
+    <Controller
+      name={fieldPath}
+      control={control}
+      defaultValue=""
+      rules={{
+        required: isRequired ? FIELD_REQUIRED : false,
+        validate: {
+          min: (v) =>
+            min === undefined ||
+            Number.isNaN(Number(v)) ||
+            Number(v) >= min ||
+            FIELD_MIN_VALUE(min),
+          max: (v) =>
+            max === undefined ||
+            Number.isNaN(Number(v)) ||
+            Number(v) <= max ||
+            FIELD_MAX_VALUE(max),
+        },
       }}
+      render={({ field, fieldState }) => (
+        <EuiFormRow
+          fullWidth
+          label={label}
+          error={fieldState.error?.message}
+          isInvalid={Boolean(fieldState.error)}
+        >
+          <EuiFieldNumber
+            fullWidth
+            value={field.value ?? ''}
+            onChange={(e) => field.onChange(e.target.value)}
+            isInvalid={Boolean(fieldState.error)}
+          />
+        </EuiFormRow>
+      )}
     />
   );
 };

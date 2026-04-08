@@ -7,14 +7,13 @@
 
 import React, { useMemo } from 'react';
 import { EuiCallOut, EuiSpacer, EuiTitle } from '@elastic/eui';
-import { useFormContext, useFormData } from '@kbn/es-ui-shared-plugin/static/forms/hook_form_lib';
+import { useWatch } from 'react-hook-form';
 import { useTemplateFormSync } from './use_template_form_sync';
 import * as i18n from './translations';
 import { FieldsRenderer } from '../templates_v2/field_types/field_renderer';
 
 export const CreateCaseTemplateFields: React.FC = () => {
-  const form = useFormContext();
-  const [{ templateId }] = useFormData<{ templateId?: string }>({ watch: ['templateId'] });
+  const templateId = useWatch<{ templateId?: string }, 'templateId'>({ name: 'templateId' });
   const { template, isLoading } = useTemplateFormSync();
 
   const fieldsFragment = useMemo(() => {
@@ -22,8 +21,8 @@ export const CreateCaseTemplateFields: React.FC = () => {
       return null;
     }
 
-    return <FieldsRenderer form={form} parsedTemplate={template.definition} />;
-  }, [template, form]);
+    return <FieldsRenderer parsedTemplate={template.definition} />;
+  }, [template]);
 
   if (isLoading) {
     return null;

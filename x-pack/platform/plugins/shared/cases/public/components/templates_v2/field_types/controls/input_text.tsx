@@ -6,10 +6,9 @@
  */
 
 import type { z } from '@kbn/zod/v4';
-import { UseField } from '@kbn/es-ui-shared-plugin/static/forms/hook_form_lib';
+import { Controller, useFormContext } from 'react-hook-form';
 import React from 'react';
-import { TextField } from '@kbn/es-ui-shared-plugin/static/forms/components';
-import { fieldValidators } from '@kbn/es-ui-shared-plugin/static/forms/helpers';
+import { EuiFieldText, EuiFormRow } from '@elastic/eui';
 import { CASE_EXTENDED_FIELDS } from '../../../../../common/constants';
 import type {
   InputTextFieldSchema,
@@ -23,11 +22,9 @@ import {
   FIELD_PATTERN_INVALID,
 } from '../../translations';
 
-const { emptyField } = fieldValidators;
-
 type InputTextProps = z.infer<typeof InputTextFieldSchema> & ConditionRenderProps;
 
-export const InputText = ({
+export const InputText: React.FC<InputTextProps> = ({
   label,
   name,
   type,
@@ -35,58 +32,53 @@ export const InputText = ({
   patternValidation,
   minLength,
   maxLength,
-}: InputTextProps) => {
-  const validations = [];
-
-  if (isRequired) {
-    validations.push({ validator: emptyField(FIELD_REQUIRED) });
-  }
-
-  if (patternValidation) {
-    const { regex, message } = patternValidation;
-    validations.push({
-      validator: ({ value }: { value: unknown }) => {
-        if (typeof value !== 'string' || value === '') return;
-        try {
-          if (!new RegExp(regex).test(value)) {
-            return { message: message ?? FIELD_PATTERN_MISMATCH(regex) };
-          }
-        } catch {
-          return { message: FIELD_PATTERN_INVALID };
-        }
-      },
-    });
-  }
-
-  if (minLength !== undefined) {
-    validations.push({
-      validator: ({ value }: { value: unknown }) => {
-        if (typeof value === 'string' && value.length < minLength) {
-          return { message: FIELD_MIN_LENGTH(minLength) };
-        }
-      },
-    });
-  }
-
-  if (maxLength !== undefined) {
-    validations.push({
-      validator: ({ value }: { value: unknown }) => {
-        if (typeof value === 'string' && value.length > maxLength) {
-          return { message: FIELD_MAX_LENGTH(maxLength) };
-        }
-      },
-    });
-  }
+}) => {
+  const { control } = useFormContext();
+  const fieldPath = `${CASE_EXTENDED_FIELDS}.${name}_as_${type}`;
 
   return (
-    <UseField
-      key={name}
-      path={`${CASE_EXTENDED_FIELDS}.${name}_as_${type}`}
-      component={TextField}
-      config={{ validations }}
-      componentProps={{
-        label,
+    <Controller
+      name={fieldPath}
+      control={control}
+      defaultValue=""
+      rules={{
+        required: isRequired ? FIELD_REQUIRED : false,
+        minLength:
+          minLength !== undefined
+            ? { value: minLength, message: FIELD_MIN_LENGTH(minLength) }
+            : undefined,
+        maxLength:
+          maxLength !== undefined
+            ? { value: maxLength, message: FIELD_MAX_LENGTH(maxLength) }
+            : undefined,
+        validate: {
+          pattern: (value) => {
+            if (!patternValidation || typeof value !== 'string' || value === '') return true;
+            try {
+              return new RegExp(patternValidation.regex).test(value)
+                ? true
+                : patternValidation.message ?? FIELD_PATTERN_MISMATCH(patternValidation.regex);
+            } catch {
+              return FIELD_PATTERN_INVALID;
+            }
+          },
+        },
       }}
+      render={({ field, fieldState }) => (
+        <EuiFormRow
+          fullWidth
+          label={label}
+          error={fieldState.error?.message}
+          isInvalid={Boolean(fieldState.error)}
+        >
+          <EuiFieldText
+            fullWidth
+            value={field.value ?? ''}
+            onChange={(e) => field.onChange(e.target.value)}
+            isInvalid={Boolean(fieldState.error)}
+          />
+        </EuiFormRow>
+      )}
     />
   );
 };

@@ -8,12 +8,7 @@
 import type { FC } from 'react';
 import type { z } from '@kbn/zod/v4';
 import React, { useMemo } from 'react';
-import type { FormHook } from '@kbn/es-ui-shared-plugin/static/forms/hook_form_lib';
-import {
-  FormProvider,
-  useForm,
-  useFormData,
-} from '@kbn/es-ui-shared-plugin/static/forms/hook_form_lib';
+import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import type { ParsedTemplateDefinitionSchema } from '../../../../common/types/domain/template/latest';
 import { CASE_EXTENDED_FIELDS } from '../../../../common/constants';
 import { controlRegistry } from './field_types_registry';
@@ -28,10 +23,9 @@ export interface TemplateFieldRendererProps {
   onFieldDefaultChange?: (fieldName: string, value: string, control: string) => void;
 }
 
-export const FieldsRenderer: FC<{
-  parsedTemplate: ParsedTemplateDefinition;
-  form: FormHook<{}>;
-}> = ({ parsedTemplate, form }) => {
+export const FieldsRenderer: FC<{ parsedTemplate: ParsedTemplateDefinition }> = ({
+  parsedTemplate,
+}) => {
   const fieldTypeMap = useMemo(
     () => Object.fromEntries(parsedTemplate.fields.map((f) => [f.name, f.type])),
     [parsedTemplate.fields]
@@ -42,15 +36,12 @@ export const FieldsRenderer: FC<{
     [parsedTemplate.fields]
   );
 
-  const [formData] = useFormData({ form, watch: allFieldPaths });
+  const watchedValues = useWatch({ name: allFieldPaths }) as unknown[];
 
-  const fieldValues = useMemo(() => {
-    const extendedFields =
-      (formData as Record<string, Record<string, unknown>>)?.[CASE_EXTENDED_FIELDS] ?? {};
-    return Object.fromEntries(
-      parsedTemplate.fields.map((f) => [f.name, extendedFields[`${f.name}_as_${f.type}`]])
-    );
-  }, [formData, parsedTemplate.fields]);
+  const fieldValues = useMemo(
+    () => Object.fromEntries(parsedTemplate.fields.map((f, i) => [f.name, watchedValues[i]])),
+    [watchedValues, parsedTemplate.fields]
+  );
 
   return (
     <>
@@ -95,10 +86,6 @@ export const FieldsRenderer: FC<{
 
 FieldsRenderer.displayName = 'FieldsRenderer';
 
-/**
- * WARN: this component uses shared-form renderer for Case form compatiblity.
- * Dont change this until we migrate everything to react hook form.
- */
 export const TemplateFieldRenderer: FC<TemplateFieldRendererProps> = ({
   parsedTemplate,
   onFieldDefaultChange,
@@ -120,16 +107,15 @@ export const TemplateFieldRenderer: FC<TemplateFieldRendererProps> = ({
     return defaults;
   }, [parsedTemplate.fields]);
 
-  const { form } = useForm<{}>({
-    defaultValue: initialDefaultValues,
-    options: { stripEmptyFields: false },
+  const methods = useForm({
+    defaultValues: initialDefaultValues,
   });
 
-  useYamlFormSync(form, parsedTemplate.fields, onFieldDefaultChange);
+  useYamlFormSync(methods, parsedTemplate.fields, onFieldDefaultChange);
 
   return (
-    <FormProvider key={templateKey} form={form}>
-      <FieldsRenderer parsedTemplate={parsedTemplate} form={form} />
+    <FormProvider key={templateKey} {...methods}>
+      <FieldsRenderer parsedTemplate={parsedTemplate} />
     </FormProvider>
   );
 };
