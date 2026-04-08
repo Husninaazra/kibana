@@ -39,6 +39,7 @@ import type {
   GetAllAlertsAttachToCaseArgs as GetAllDocumentsAttachedToCaseArgs,
   GetAttachmentArgs,
   MixSavedObjectResponse,
+  OptionalAttributes,
   ServiceContext,
 } from '../types';
 import type {
@@ -140,7 +141,8 @@ export class AttachmentGetter {
 
         const transformedAttachment = injectAttachmentAttributesAndHandleErrors(
           legacySo,
-          this.context.persistableStateAttachmentTypeRegistry
+          this.context.persistableStateAttachmentTypeRegistry,
+          this.context.unifiedAttachmentTypeRegistry
         );
         const validatedAttributes = decodeOrThrow(AttachmentTransformedAttributesRt)(
           transformedAttachment.attributes
@@ -160,21 +162,28 @@ export class AttachmentGetter {
   private transformAndDecodeBulkGetResponseUnified(
     merged: Array<MixSavedObjectResponse>
   ): BulkOptionalAttributes<AttachmentAttributesV2> {
-    const validatedAttachments: Array<AttachmentSavedObjectTransformedV2> = [];
+    const validatedAttachments: Array<OptionalAttributes<AttachmentAttributesV2>> = [];
 
     for (const so of merged) {
       if (isSOError(so)) {
-        validatedAttachments.push(so as AttachmentSavedObjectTransformedV2);
+        validatedAttachments.push(so as OptionalAttributes<AttachmentAttributesV2>);
       } else {
         const transformed = transformAttributesForMode({
           attributes: (so as SavedObject<AttachmentAttributesV2>).attributes,
           mode: 'unified',
         });
         if (transformed.isUnified) {
-          validatedAttachments.push(
+          const transformedAttachment = injectAttachmentAttributesAndHandleErrors(
             Object.assign(so, {
               attributes: transformed.attributes,
-            }) as AttachmentSavedObjectTransformedV2
+            }) as OptionalAttributes<AttachmentAttributesV2>,
+            this.context.persistableStateAttachmentTypeRegistry,
+            this.context.unifiedAttachmentTypeRegistry
+          );
+          validatedAttachments.push(
+            Object.assign(transformedAttachment, {
+              attributes: transformedAttachment.attributes,
+            }) as OptionalAttributes<AttachmentAttributesV2>
           );
         } else {
           const legacySo = {
@@ -183,7 +192,8 @@ export class AttachmentGetter {
           } as SavedObject<AttachmentPersistedAttributes>;
           const transformedAttachment = injectAttachmentAttributesAndHandleErrors(
             legacySo,
-            this.context.persistableStateAttachmentTypeRegistry
+            this.context.persistableStateAttachmentTypeRegistry,
+            this.context.unifiedAttachmentTypeRegistry
           );
           const validatedAttributes = decodeOrThrow(AttachmentTransformedAttributesRt)(
             transformedAttachment.attributes
@@ -414,12 +424,20 @@ export class AttachmentGetter {
         mode,
       });
       if (transformed.isUnified) {
-        return Object.assign(res, { attributes: transformed.attributes });
+        const transformedAttachment = injectAttachmentSOAttributesFromRefs(
+          { ...res, attributes: transformed.attributes },
+          this.context.persistableStateAttachmentTypeRegistry,
+          this.context.unifiedAttachmentTypeRegistry
+        );
+        return Object.assign(res, {
+          attributes: transformedAttachment.attributes,
+        }) as AttachmentSavedObjectTransformedV2;
       }
 
       const transformedAttachment = injectAttachmentSOAttributesFromRefs(
         { ...res, attributes: transformed.attributes },
-        this.context.persistableStateAttachmentTypeRegistry
+        this.context.persistableStateAttachmentTypeRegistry,
+        this.context.unifiedAttachmentTypeRegistry
       );
 
       const validatedAttributes = decodeOrThrow(AttachmentTransformedAttributesRt)(
@@ -653,7 +671,8 @@ export class AttachmentGetter {
     return response.saved_objects.map((so) => {
       const transformedFileAttachment = injectAttachmentSOAttributesFromRefs(
         so,
-        this.context.persistableStateAttachmentTypeRegistry
+        this.context.persistableStateAttachmentTypeRegistry,
+        this.context.unifiedAttachmentTypeRegistry
       );
 
       const validatedAttributes = decodeOrThrow(AttachmentTransformedAttributesRt)(

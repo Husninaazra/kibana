@@ -11,7 +11,10 @@ import { savedObjectsClientMock } from '@kbn/core/server/mocks';
 import { SavedObjectsErrorHelpers } from '@kbn/core/server';
 import type { SavedObjectsFindResponse } from '@kbn/core/server';
 import { loggerMock } from '@kbn/logging-mocks';
-import { createPersistableStateAttachmentTypeRegistryMock } from '../../../attachment_framework/mocks';
+import {
+  createPersistableStateAttachmentTypeRegistryMock,
+  createUnifiedAttachmentTypeRegistryMock,
+} from '../../../attachment_framework/mocks';
 import { AttachmentGetter } from './get';
 import { createAlertAttachment, createFileAttachment, createUserAttachment } from '../test_utils';
 import { mockPointInTimeFinder, createSOFindResponse, createErrorSO } from '../../test_utils';
@@ -27,6 +30,7 @@ describe('AttachmentService getter', () => {
   const unsecuredSavedObjectsClient = savedObjectsClientMock.create();
   const mockLogger = loggerMock.create();
   const persistableStateAttachmentTypeRegistry = createPersistableStateAttachmentTypeRegistryMock();
+  const unifiedAttachmentTypeRegistry = createUnifiedAttachmentTypeRegistryMock();
 
   const mockFinder = (soFindRes: SavedObjectsFindResponse) =>
     mockPointInTimeFinder(unsecuredSavedObjectsClient)(soFindRes);
@@ -34,6 +38,7 @@ describe('AttachmentService getter', () => {
     new AttachmentGetter({
       log: mockLogger,
       persistableStateAttachmentTypeRegistry,
+      unifiedAttachmentTypeRegistry,
       unsecuredSavedObjectsClient,
       config: { attachments: { enabled: attachmentsEnabled } } as unknown as ConfigType,
     });

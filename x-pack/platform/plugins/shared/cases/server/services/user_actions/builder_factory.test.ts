@@ -19,12 +19,14 @@ import {
   externalReferenceAttachmentSO,
   createPersistableStateAttachmentTypeRegistryMock,
   persistableStateAttachment,
+  createUnifiedAttachmentTypeRegistryMock,
 } from '../../attachment_framework/mocks';
 import { BuilderFactory } from './builder_factory';
 import { casePayload, externalService } from './mocks';
 
 describe('UserActionBuilder', () => {
   const persistableStateAttachmentTypeRegistry = createPersistableStateAttachmentTypeRegistryMock();
+  const unifiedAttachmentTypeRegistry = createUnifiedAttachmentTypeRegistryMock();
   const commonArgs = {
     caseId: '123',
     user: { full_name: 'Elastic User', username: 'elastic', email: 'elastic@elastic.co' },
@@ -36,6 +38,7 @@ describe('UserActionBuilder', () => {
     jest.clearAllMocks();
     builderFactory = new BuilderFactory({
       persistableStateAttachmentTypeRegistry,
+      unifiedAttachmentTypeRegistry,
     });
   });
 

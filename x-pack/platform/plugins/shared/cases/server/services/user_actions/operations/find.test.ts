@@ -19,12 +19,14 @@ import {
 import { createSOFindResponse, mockPointInTimeFinder } from '../../test_utils';
 import { omit } from 'lodash';
 import type { SavedObjectsFindResponse } from '@kbn/core/server';
+import { UnifiedAttachmentTypeRegistry } from '../../../attachment_framework/unified_attachment_registry';
 
 describe('UserActionsService: Finder', () => {
   const unsecuredSavedObjectsClient = savedObjectsClientMock.create();
   const mockLogger = loggerMock.create();
   const auditMockLocker = auditLoggerMock.create();
   const persistableStateAttachmentTypeRegistry = new PersistableStateAttachmentTypeRegistry();
+  const unifiedAttachmentTypeRegistry = new UnifiedAttachmentTypeRegistry();
   const savedObjectsSerializer = createSavedObjectsSerializerMock();
 
   const attributesToValidateIfMissing = ['created_at', 'created_by', 'owner', 'action', 'payload'];
@@ -37,6 +39,7 @@ describe('UserActionsService: Finder', () => {
       log: mockLogger,
       unsecuredSavedObjectsClient,
       persistableStateAttachmentTypeRegistry,
+      unifiedAttachmentTypeRegistry,
       savedObjectsSerializer,
       auditLogger: auditMockLocker,
     });

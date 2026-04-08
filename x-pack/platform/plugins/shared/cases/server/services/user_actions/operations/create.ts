@@ -65,6 +65,7 @@ export class UserActionPersister {
   constructor(private readonly context: ServiceContext) {
     this.builderFactory = new BuilderFactory({
       persistableStateAttachmentTypeRegistry: this.context.persistableStateAttachmentTypeRegistry,
+      unifiedAttachmentTypeRegistry: this.context.unifiedAttachmentTypeRegistry,
     });
 
     this.auditLogger = new UserActionAuditLogger(this.context.auditLogger);

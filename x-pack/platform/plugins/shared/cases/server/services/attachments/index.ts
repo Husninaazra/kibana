@@ -62,7 +62,6 @@ import type {
 import { AttachmentGetter } from './operations/get';
 import type {
   AttachmentPersistedAttributes,
-  AttachmentTransformedAttributes,
   AttachmentSavedObjectTransformed,
 } from '../../common/types/attachments_v1';
 import {
@@ -280,12 +279,19 @@ export class AttachmentService {
       );
       if (savedObjectType === CASE_ATTACHMENT_SAVED_OBJECT) {
         const unifiedAttributes = transformer.toUnifiedSchema(decodedAttributes);
+        const { attributes: extractedAttributes, references: extractedReferences } =
+          extractAttachmentSORefsFromAttributes(
+            unifiedAttributes,
+            references,
+            this.context.persistableStateAttachmentTypeRegistry,
+            this.context.unifiedAttachmentTypeRegistry
+          );
         const unifiedAttachment =
           await this.context.unsecuredSavedObjectsClient.create<UnifiedAttachmentAttributes>(
             CASE_ATTACHMENT_SAVED_OBJECT,
-            unifiedAttributes,
+            extractedAttributes as UnifiedAttachmentAttributes,
             {
-              references,
+              references: extractedReferences,
               id,
               refresh,
             }
@@ -301,7 +307,8 @@ export class AttachmentService {
         extractAttachmentSORefsFromAttributes(
           legacyAttributes,
           references,
-          this.context.persistableStateAttachmentTypeRegistry
+          this.context.persistableStateAttachmentTypeRegistry,
+          this.context.unifiedAttachmentTypeRegistry
         );
 
       const attachment =
@@ -317,7 +324,8 @@ export class AttachmentService {
 
       const transformedAttachment = injectAttachmentSOAttributesFromRefs(
         attachment,
-        this.context.persistableStateAttachmentTypeRegistry
+        this.context.persistableStateAttachmentTypeRegistry,
+        this.context.unifiedAttachmentTypeRegistry
       );
 
       const validatedAttributes = decodeOrThrow(AttachmentTransformedAttributesRt)(
@@ -351,11 +359,19 @@ export class AttachmentService {
                 getAttachmentTypeFromAttributes(decodedAttributes)
               );
               const attributesToWrite = transformer.toUnifiedSchema(decodedAttributes);
+              const { attributes: extractedAttributes, references: extractedReferences } =
+                extractAttachmentSORefsFromAttributes(
+                  attributesToWrite,
+                  attachment.references,
+                  this.context.persistableStateAttachmentTypeRegistry,
+                  this.context.unifiedAttachmentTypeRegistry
+                );
 
               return {
                 type: CASE_ATTACHMENT_SAVED_OBJECT,
                 ...attachment,
-                attributes: attributesToWrite,
+                attributes: extractedAttributes as UnifiedAttachmentAttributes,
+                references: extractedReferences,
               };
             }),
             { refresh }
@@ -378,7 +394,8 @@ export class AttachmentService {
               extractAttachmentSORefsFromAttributes(
                 attributesToWrite,
                 attachment.references,
-                this.context.persistableStateAttachmentTypeRegistry
+                this.context.persistableStateAttachmentTypeRegistry,
+                this.context.unifiedAttachmentTypeRegistry
               );
 
             return {
@@ -408,13 +425,21 @@ export class AttachmentService {
       if (isSOError(so)) {
         validatedAttachments.push(so as AttachmentSavedObjectTransformed);
       } else if (so.type === CASE_ATTACHMENT_SAVED_OBJECT) {
-        const validatedAttributes = decodeOrThrow(UnifiedAttachmentAttributesRt)(so.attributes);
+        const transformedAttachment = injectAttachmentSOAttributesFromRefs(
+          so,
+          this.context.persistableStateAttachmentTypeRegistry,
+          this.context.unifiedAttachmentTypeRegistry
+        );
+        const validatedAttributes = decodeOrThrow(UnifiedAttachmentAttributesRt)(
+          transformedAttachment.attributes
+        );
         validatedAttachments.push(Object.assign(so, { attributes: validatedAttributes }));
       } else if (so.type === CASE_COMMENT_SAVED_OBJECT) {
         const legacySo = so as SavedObject<AttachmentPersistedAttributes>;
         const transformedAttachment = injectAttachmentSOAttributesFromRefs(
           legacySo,
-          this.context.persistableStateAttachmentTypeRegistry
+          this.context.persistableStateAttachmentTypeRegistry,
+          this.context.unifiedAttachmentTypeRegistry
         );
 
         const validatedAttributes = decodeOrThrow(AttachmentTransformedAttributesRt)(
@@ -451,15 +476,39 @@ export class AttachmentService {
 
       if (soType === CASE_ATTACHMENT_SAVED_OBJECT) {
         const unifiedAttributes = transformer.toUnifiedSchema(decodedAttributes);
+        const {
+          attributes: extractedAttributes,
+          references: extractedReferences,
+          didDeleteOperation,
+        } = extractAttachmentSORefsFromAttributes(
+          unifiedAttributes,
+          options?.references ?? [],
+          this.context.persistableStateAttachmentTypeRegistry,
+          this.context.unifiedAttachmentTypeRegistry
+        );
+        const shouldUpdateRefs = extractedReferences.length > 0 || didDeleteOperation;
 
         const res =
           await this.context.unsecuredSavedObjectsClient.update<UnifiedAttachmentAttributes>(
             CASE_ATTACHMENT_SAVED_OBJECT,
             savedObjectId,
-            unifiedAttributes,
-            { ...options }
+            extractedAttributes as UnifiedAttachmentAttributes,
+            {
+              ...options,
+              /**
+               * Omitting `references` when nothing changed avoids passing an empty array, which would
+               * clear existing saved object references (same as legacy CASE_COMMENT update below).
+               */
+              references: shouldUpdateRefs ? extractedReferences : undefined,
+            }
           );
-        return Object.assign(res, { attributes: decodedAttributes });
+        const transformedAttachment = injectAttachmentSOAttributesFromRefsForPatch(
+          extractedAttributes,
+          res,
+          this.context.persistableStateAttachmentTypeRegistry,
+          this.context.unifiedAttachmentTypeRegistry
+        );
+        return Object.assign(res, { attributes: transformedAttachment.attributes });
       }
 
       const legacyAttributes = transformer.toLegacySchema(decodedAttributes);
@@ -470,7 +519,8 @@ export class AttachmentService {
       } = extractAttachmentSORefsFromAttributes(
         legacyAttributes,
         options?.references ?? [],
-        this.context.persistableStateAttachmentTypeRegistry
+        this.context.persistableStateAttachmentTypeRegistry,
+        this.context.unifiedAttachmentTypeRegistry
       );
 
       const shouldUpdateRefs = extractedReferences.length > 0 || didDeleteOperation;
@@ -495,7 +545,8 @@ export class AttachmentService {
       const transformedAttachment = injectAttachmentSOAttributesFromRefsForPatch(
         legacyAttributes,
         res,
-        this.context.persistableStateAttachmentTypeRegistry
+        this.context.persistableStateAttachmentTypeRegistry,
+        this.context.unifiedAttachmentTypeRegistry
       );
 
       assertAlertAttachmentHasRuleName(transformedAttachment.attributes as Record<string, unknown>);
@@ -533,12 +584,28 @@ export class AttachmentService {
                 ? passThroughTransformer
                 : getAttachmentTypeTransformers(getAttachmentTypeFromAttributes(decodedAttributes));
               const unifiedAttributes = transformer.toUnifiedSchema(decodedAttributes);
+              const {
+                attributes: extractedAttributes,
+                references: extractedReferences,
+                didDeleteOperation,
+              } = extractAttachmentSORefsFromAttributes(
+                unifiedAttributes,
+                c.options?.references ?? [],
+                this.context.persistableStateAttachmentTypeRegistry,
+                this.context.unifiedAttachmentTypeRegistry
+              );
+              const shouldUpdateRefs = extractedReferences.length > 0 || didDeleteOperation;
 
               return {
                 ...c.options,
                 type: CASE_ATTACHMENT_SAVED_OBJECT,
                 id: c.savedObjectId,
-                attributes: unifiedAttributes,
+                attributes: extractedAttributes as UnifiedAttachmentAttributes,
+                /**
+                 * See single-doc unified update: omit `references` unless we extracted refs or
+                 * deleted a referenced field so we do not wipe refs with an empty array.
+                 */
+                references: shouldUpdateRefs ? extractedReferences : undefined,
               };
             }),
             { refresh }
@@ -564,7 +631,8 @@ export class AttachmentService {
             } = extractAttachmentSORefsFromAttributes(
               legacyAttributes,
               c.options?.references ?? [],
-              this.context.persistableStateAttachmentTypeRegistry
+              this.context.persistableStateAttachmentTypeRegistry,
+              this.context.unifiedAttachmentTypeRegistry
             );
 
             const shouldUpdateRefs = extractedReferences.length > 0 || didDeleteOperation;
@@ -614,10 +682,25 @@ export class AttachmentService {
         // TODO: we should fix the return type of this function so that it can return errors
         validatedAttachments.push(attachment as SavedObjectsUpdateResponse<AttachmentAttributesV2>);
       } else if (attachment.type === CASE_ATTACHMENT_SAVED_OBJECT) {
-        const validatedAttributes = decodeOrThrow(UnifiedAttachmentAttributesRt)(
-          attachment.attributes
+        const decodedAttributes = decodeOrThrow(AttachmentPatchAttributesRtV2)(
+          comments[i].updatedAttributes
         );
-        validatedAttachments.push(Object.assign(attachment, { attributes: validatedAttributes }));
+        const transformer = requestWithoutType
+          ? passThroughTransformer
+          : getAttachmentTypeTransformers(getAttachmentTypeFromAttributes(decodedAttributes));
+        const unifiedAttributes = transformer.toUnifiedSchema(decodedAttributes);
+        const transformedAttachment = injectAttachmentSOAttributesFromRefsForPatch(
+          unifiedAttributes,
+          attachment,
+          this.context.persistableStateAttachmentTypeRegistry,
+          this.context.unifiedAttachmentTypeRegistry
+        );
+        const validatedAttributes = decodeOrThrow(UnifiedAttachmentAttributesRt)(
+          transformedAttachment.attributes
+        );
+        validatedAttachments.push(
+          Object.assign(transformedAttachment, { attributes: validatedAttributes })
+        );
       } else {
         const decodedAttributes = decodeOrThrow(AttachmentPatchAttributesRtV2)(
           comments[i].updatedAttributes
@@ -629,7 +712,8 @@ export class AttachmentService {
         const transformedAttachment = injectAttachmentSOAttributesFromRefsForPatch(
           legacyAttributes,
           attachment,
-          this.context.persistableStateAttachmentTypeRegistry
+          this.context.persistableStateAttachmentTypeRegistry,
+          this.context.unifiedAttachmentTypeRegistry
         );
 
         assertAlertAttachmentHasRuleName(
@@ -675,14 +759,22 @@ export class AttachmentService {
           mode,
         });
         if (transformed.isUnified) {
-          validatedAttachments.push(Object.assign(so, { attributes: transformed.attributes }));
+          const transformedAttachment = injectAttachmentSOAttributesFromRefs(
+            { ...so, attributes: transformed.attributes },
+            this.context.persistableStateAttachmentTypeRegistry,
+            this.context.unifiedAttachmentTypeRegistry
+          ) as SavedObjectsFindResult<AttachmentAttributesV2>;
+          validatedAttachments.push(
+            Object.assign(transformedAttachment, { attributes: transformedAttachment.attributes })
+          );
         } else {
           const transformedAttachment = injectAttachmentSOAttributesFromRefs(
             { ...so, attributes: transformed.attributes },
-            this.context.persistableStateAttachmentTypeRegistry
+            this.context.persistableStateAttachmentTypeRegistry,
+            this.context.unifiedAttachmentTypeRegistry
             // casting here because injectAttachmentSOAttributesFromRefs returns a SavedObject but we need a SavedObjectsFindResult
             // which has the score in it. The score is returned but the type is not correct
-          ) as SavedObjectsFindResult<AttachmentTransformedAttributes>;
+          ) as SavedObjectsFindResult<AttachmentAttributesV2>;
 
           const validatedAttributes = decodeOrThrow(AttachmentTransformedAttributesRt)(
             transformedAttachment.attributes

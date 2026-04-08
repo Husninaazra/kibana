@@ -38,10 +38,12 @@ import {
   createSOFindResponse,
 } from '../test_utils';
 import {
+  createUnifiedAttachmentTypeRegistryMock,
   externalReferenceAttachmentSO,
   persistableStateAttachment,
 } from '../../attachment_framework/mocks';
 import type { PersistableStateAttachmentTypeRegistry } from '../../attachment_framework/persistable_state_registry';
+import type { UnifiedAttachmentTypeRegistry } from '../../attachment_framework/unified_attachment_registry';
 import { transformFindResponseToExternalModel } from './transform';
 
 export const createUserActionFindSO = (
@@ -229,17 +231,25 @@ export const createExternalReferenceUserAction = () => {
   };
 };
 
-export const testConnectorId = (
-  persistableStateAttachmentTypeRegistry: PersistableStateAttachmentTypeRegistry,
-  userAction: SavedObject<CaseUserActionWithoutReferenceIds>,
-  path: string,
-  expectedConnectorId = '1'
-) => {
+export const testConnectorId = ({
+  persistableStateAttachmentTypeRegistry,
+  unifiedAttachmentTypeRegistry = createUnifiedAttachmentTypeRegistryMock(),
+  userAction,
+  path,
+  expectedConnectorId = '1',
+}: {
+  persistableStateAttachmentTypeRegistry: PersistableStateAttachmentTypeRegistry;
+  unifiedAttachmentTypeRegistry?: UnifiedAttachmentTypeRegistry;
+  userAction: SavedObject<CaseUserActionWithoutReferenceIds>;
+  path: string;
+  expectedConnectorId?: string;
+}) => {
   it('does set payload.connector.id to none when it cannot find the reference', () => {
     const userActionWithEmptyRef = { ...userAction, references: [] };
     const transformed = transformFindResponseToExternalModel(
       createSOFindResponse([createUserActionFindSO(userActionWithEmptyRef)]),
-      persistableStateAttachmentTypeRegistry
+      persistableStateAttachmentTypeRegistry,
+      unifiedAttachmentTypeRegistry
     );
 
     expect(get(transformed.saved_objects[0].attributes.payload, path)).toBe('none');
@@ -254,7 +264,8 @@ export const testConnectorId = (
       createSOFindResponse([
         createUserActionFindSO(invalidUserAction as SavedObject<CaseUserActionWithoutReferenceIds>),
       ]),
-      persistableStateAttachmentTypeRegistry
+      persistableStateAttachmentTypeRegistry,
+      unifiedAttachmentTypeRegistry
     );
 
     expect(get(transformed.saved_objects[0].attributes.payload, path)).toBeUndefined();
@@ -269,7 +280,8 @@ export const testConnectorId = (
       createSOFindResponse([
         createUserActionFindSO(invalidUserAction as SavedObject<CaseUserActionWithoutReferenceIds>),
       ]),
-      persistableStateAttachmentTypeRegistry
+      persistableStateAttachmentTypeRegistry,
+      unifiedAttachmentTypeRegistry
     ) as SavedObjectsFindResponse<ConnectorUserAction>;
 
     expect(get(transformed.saved_objects[0].attributes.payload, path)).toBeUndefined();
@@ -278,7 +290,8 @@ export const testConnectorId = (
   it('populates the payload.connector.id', () => {
     const transformed = transformFindResponseToExternalModel(
       createSOFindResponse([createUserActionFindSO(userAction)]),
-      persistableStateAttachmentTypeRegistry
+      persistableStateAttachmentTypeRegistry,
+      unifiedAttachmentTypeRegistry
     ) as SavedObjectsFindResponse<ConnectorUserAction>;
 
     expect(get(transformed.saved_objects[0].attributes.payload, path)).toEqual(expectedConnectorId);

@@ -8,10 +8,12 @@
 import { CustomFieldTypes, UserActionActions } from '../../../../common/types/domain';
 import { PersistableStateAttachmentTypeRegistry } from '../../../attachment_framework/persistable_state_registry';
 import type { UserActionParameters } from '../types';
+import { UnifiedAttachmentTypeRegistry } from '../../../attachment_framework/unified_attachment_registry';
 import { CustomFieldsUserActionBuilder } from './custom_fields';
 
 describe('CustomFieldsUserActionBuilder', () => {
   const persistableStateAttachmentTypeRegistry = new PersistableStateAttachmentTypeRegistry();
+  const unifiedAttachmentTypeRegistry = new UnifiedAttachmentTypeRegistry();
 
   const builderArgs: UserActionParameters<'customFields'> = {
     action: 'update' as const,
@@ -43,7 +45,10 @@ describe('CustomFieldsUserActionBuilder', () => {
   beforeEach(() => {
     jest.resetAllMocks();
 
-    builder = new CustomFieldsUserActionBuilder({ persistableStateAttachmentTypeRegistry });
+    builder = new CustomFieldsUserActionBuilder({
+      persistableStateAttachmentTypeRegistry,
+      unifiedAttachmentTypeRegistry,
+    });
   });
 
   afterAll(() => {
