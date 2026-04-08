@@ -206,8 +206,6 @@ export function CollapsibleNav({
                     }),
                   ]}
                   maxWidth="none"
-                  gutterSize="none"
-                  size="s"
                 />
               </EuiThemeProvider>
             </EuiCollapsibleNavGroup>
@@ -248,8 +246,6 @@ export function CollapsibleNav({
             ]}
             maxWidth="none"
             color="text"
-            gutterSize="none"
-            size="s"
           />
         </EuiCollapsibleNavGroup>
       </EuiFlexItem>
@@ -294,8 +290,6 @@ export function CollapsibleNav({
             })}
             maxWidth="none"
             color="subdued"
-            gutterSize="none"
-            size="s"
             css={styles.navRecentsListGroupCss}
           />
         </EuiCollapsibleNavGroup>
@@ -346,8 +340,6 @@ export function CollapsibleNav({
                 listItems={allCategorizedLinks[categoryName].map((link) => readyForEUI(link))}
                 maxWidth="none"
                 color="subdued"
-                gutterSize="none"
-                size="s"
               />
             </EuiCollapsibleNavGroup>
           );
@@ -357,7 +349,7 @@ export function CollapsibleNav({
         {unknowns.map((link, i) => (
           <EuiCollapsibleNavGroup data-test-subj={`collapsibleNavGroup-noCategory`} key={i}>
             <EuiListGroup flush>
-              <EuiListGroupItem color="text" size="s" {...readyForEUI(link, true)} />
+              <EuiListGroupItem color="text" {...readyForEUI(link, true)} />
             </EuiListGroup>
           </EuiCollapsibleNavGroup>
         ))}

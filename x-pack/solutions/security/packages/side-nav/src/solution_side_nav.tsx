@@ -288,7 +288,7 @@ const SolutionSideNavItem: React.FC<SolutionSideNavItemProps> = React.memo(
       <>
         <EuiFlexGroup alignItems="center" gutterSize="xs">
           <EuiFlexItem>
-            <EuiListGroup gutterSize="none">
+            <EuiListGroup>
               <EuiListGroupItem
                 label={itemLabel}
                 href={href}
@@ -296,7 +296,6 @@ const SolutionSideNavItem: React.FC<SolutionSideNavItemProps> = React.memo(
                 onClick={onLinkClicked}
                 className={itemClassNames}
                 color="text"
-                size="s"
                 id={`solutionSideNavItemLink-${id}`}
                 data-test-subj={`solutionSideNavItemLink-${id}`}
               />

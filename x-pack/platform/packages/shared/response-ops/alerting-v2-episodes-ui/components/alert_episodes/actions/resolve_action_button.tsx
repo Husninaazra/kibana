@@ -57,7 +57,6 @@ export function ResolveActionButton({
   return (
     <EuiListGroupItem
       label={label}
-      size="s"
       iconType={iconType}
       onClick={handleClick}
       isDisabled={!groupHash}

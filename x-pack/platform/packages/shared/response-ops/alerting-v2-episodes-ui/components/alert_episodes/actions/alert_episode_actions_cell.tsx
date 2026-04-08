@@ -83,7 +83,7 @@ export function AlertEpisodeActionsCell({
           anchorPosition="downLeft"
           panelPaddingSize="s"
         >
-          <EuiListGroup gutterSize="none" bordered={false} flush={true} size="l">
+          <EuiListGroup bordered={false} flush={true}>
             <ResolveActionButton
               lastDeactivateAction={groupAction?.lastDeactivateAction}
               groupHash={groupHash}
