@@ -91,7 +91,7 @@ $$$xpack-reporting-q-timeout$$$ `xpack.reporting.queue.timeout` ![logo cloud](ht
 
 ## Email notification settings [reporting-email-settings]
 
-`xpack.reporting.email.maxAttachmentSize`
+`xpack.reporting.email.maxAttachmentSize` {applies_to}`stack: ga 9.4+`
 :   The maximum [byte size](elasticsearch://reference/elasticsearch/rest-apis/api-conventions.md#byte-units) of a report that can be sent as an email attachment for scheduled reports. Reports exceeding this size will not be attached, and a warning will be logged. Defaults to `10mb`.
 
 ```yaml
