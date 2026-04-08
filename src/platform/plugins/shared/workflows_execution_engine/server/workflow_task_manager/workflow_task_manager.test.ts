@@ -65,6 +65,7 @@ describe('WorkflowTaskManager', () => {
     mockTaskManager = {
       schedule: jest.fn(),
       fetch: jest.fn(),
+      get: jest.fn(),
       runSoon: jest.fn(),
     } as any;
     fakeRequest = jest.mocked({} as KibanaRequest);

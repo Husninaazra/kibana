@@ -16,7 +16,7 @@ import type {
   Plugin,
   PluginInitializerContext,
 } from '@kbn/core/server';
-import { ExecutionStatus, WorkflowRepository } from '@kbn/workflows';
+import { ExecutionStatus, isTerminalStatus, WorkflowRepository } from '@kbn/workflows';
 import type {
   ConcurrencySettings,
   EsWorkflowExecution,
@@ -61,9 +61,12 @@ import type {
   ResumeWorkflowExecutionParams,
   StartWorkflowExecutionParams,
 } from './workflow_task_manager/types';
-import { WORKFLOW_RESUME_TASK_TYPE } from './workflow_task_manager/types';
+import { WORKFLOW_RESUME_TASK_TYPE, WORKFLOW_RUN_TASK_TYPE } from './workflow_task_manager/types';
 import { WorkflowTaskManager } from './workflow_task_manager/workflow_task_manager';
 import { createIndexes } from '../common';
+
+/** Must match `maxAttempts` on the `workflow:run` task definition (Task Manager increments attempts when a run starts). */
+const WORKFLOW_RUN_TASK_MAX_ATTEMPTS = 3;
 
 type SetupDependencies = Pick<ContextDependencies, 'cloudSetup'>;
 
@@ -125,14 +128,15 @@ export class WorkflowsExecutionEnginePlugin
     }
 
     plugins.taskManager.registerTaskDefinitions({
-      'workflow:run': {
+      [WORKFLOW_RUN_TASK_TYPE]: {
         title: 'Run Workflow',
         description: 'Executes a workflow immediately',
         // Set high timeout for long-running workflows.
         // This is high value to allow long-running workflows.
         // The workflow timeout logic defined in workflow execution engine logic is the primary control.
         timeout: '365d',
-        maxAttempts: 1,
+        // Align with `workflow:scheduled`: Task Manager retries after Kibana/interrupt so `runWorkflow` can resume.
+        maxAttempts: WORKFLOW_RUN_TASK_MAX_ATTEMPTS,
         createTaskRunner: ({ taskInstance, fakeRequest }) => {
           if (!fakeRequest) {
             throw new Error('Cannot execute a workflow without Kibana Request');
@@ -178,19 +182,54 @@ export class WorkflowsExecutionEnginePlugin
                 config,
               };
 
-              await runWorkflow({
-                workflowRunId,
-                spaceId,
-                taskAbortController,
-                config,
-                logger,
-                fakeRequest,
-                dependencies,
-                workflowsExecutionEngine,
-                meteringService: this.meteringService,
-                isEventDrivenExecutionEnabled:
-                  workflowsExecutionEngine.isEventDrivenExecutionEnabled,
-              });
+              try {
+                await runWorkflow({
+                  workflowRunId,
+                  spaceId,
+                  taskAbortController,
+                  config,
+                  logger,
+                  fakeRequest,
+                  dependencies,
+                  workflowsExecutionEngine,
+                  meteringService: this.meteringService,
+                  isEventDrivenExecutionEnabled:
+                    workflowsExecutionEngine.isEventDrivenExecutionEnabled,
+                  taskAttempt: taskInstance.attempts,
+                });
+              } catch (error) {
+                if (taskInstance.attempts >= WORKFLOW_RUN_TASK_MAX_ATTEMPTS) {
+                  try {
+                    const workflowExecutionRepository = new WorkflowExecutionRepository(
+                      coreStart.elasticsearch.client.asInternalUser
+                    );
+                    const execution = await workflowExecutionRepository.getWorkflowExecutionById(
+                      workflowRunId,
+                      spaceId
+                    );
+                    if (execution && !isTerminalStatus(execution.status)) {
+                      const message = error instanceof Error ? error.message : String(error);
+                      await workflowExecutionRepository.updateWorkflowExecution({
+                        id: workflowRunId,
+                        status: ExecutionStatus.FAILED,
+                        error: {
+                          type: 'TaskAttemptsExhaustedError',
+                          message: `Task Manager exhausted all attempts (${WORKFLOW_RUN_TASK_MAX_ATTEMPTS}) for this run. Last error: ${message}`,
+                        },
+                      });
+                    }
+                  } catch (markFailedErr) {
+                    logger.error(
+                      `Failed to mark workflow execution ${workflowRunId} as FAILED after task attempts exhausted: ${
+                        markFailedErr instanceof Error
+                          ? markFailedErr.message
+                          : String(markFailedErr)
+                      }`
+                    );
+                  }
+                }
+                throw error;
+              }
             },
             cancel: async () => {
               taskAbortController.abort();
@@ -348,6 +387,7 @@ export class WorkflowsExecutionEnginePlugin
 
               const workflowRepository = new WorkflowRepository({ esClient, logger });
               const workflowExecutionRepository = new WorkflowExecutionRepository(esClient);
+              const workflowTaskManager = new WorkflowTaskManager(pluginsStart.taskManager);
 
               const workflow = await workflowRepository.getWorkflow(workflowId, spaceId);
               if (!workflow) {
@@ -364,7 +404,8 @@ export class WorkflowsExecutionEnginePlugin
                   spaceId,
                   workflowExecutionRepository,
                   taskInstance,
-                  logger
+                  logger,
+                  { workflowTaskManager, fakeRequest }
                 );
                 if (wasSkipped) {
                   return;
@@ -475,6 +516,7 @@ export class WorkflowsExecutionEnginePlugin
                 dependencies,
                 workflowsExecutionEngine,
                 meteringService: this.meteringService,
+                taskAttempt: taskInstance.attempts,
               });
 
               const scheduleType = rruleTriggers.length > 0 ? 'RRule' : 'interval/cron';
@@ -587,7 +629,7 @@ export class WorkflowsExecutionEnginePlugin
     ) => {
       return {
         id: `workflow:${workflowExecution.id}:${workflowExecution.triggeredBy}`,
-        taskType: 'workflow:run',
+        taskType: WORKFLOW_RUN_TASK_TYPE,
         params: {
           workflowRunId: workflowExecution.id,
           spaceId: workflowExecution.spaceId,
@@ -770,7 +812,7 @@ export class WorkflowsExecutionEnginePlugin
 
       const taskInstance = {
         id: `workflow:${workflowExecution.id}:${workflowExecution.triggeredBy}`,
-        taskType: 'workflow:run',
+        taskType: WORKFLOW_RUN_TASK_TYPE,
         params: {
           workflowRunId: workflowExecution.id,
           spaceId: workflowExecution.spaceId,
