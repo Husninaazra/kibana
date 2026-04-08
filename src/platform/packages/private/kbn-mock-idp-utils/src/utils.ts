@@ -300,12 +300,12 @@ export const projectTypeToAlias = new Map<string, string>([
   ['workplaceai', 'workplaceai'],
 ]);
 
-// Normalizes CLI aliases (e.g. 'oblt', 'es') to the canonical project type names
-// used in UIAM tokens and ES serverless configuration.
-// Note: 'es' maps to 'elasticsearch' for UIAM (not 'search' which is the Kibana solution name).
+// Normalizes Kibana project type names to the broad UIAM project type categories.
+// UIAM only understands broad categories: 'elasticsearch', 'observability', 'security'.
 const projectTypeAliases = new Map<string, string>([
   ['oblt', 'observability'],
   ['es', 'elasticsearch'],
+  ['search', 'elasticsearch'],
 ]);
 
 const normalizeProjectType = (projectType: string): string =>

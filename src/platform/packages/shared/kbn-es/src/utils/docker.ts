@@ -126,6 +126,17 @@ export const kbnProjectTypeFromEs = new Map<string, string>([
   ['workplaceai', 'workplaceai'],
 ]);
 
+// When UIAM is enabled, the operator settings project type must use the broad UIAM
+// category (e.g. 'elasticsearch') rather than the specific ES subtype
+// (e.g. 'elasticsearch_general_purpose'). UIAM only understands broad categories,
+// and ES validates the UIAM token's project_type against the operator settings.
+const toOperatorProjectType = (esProjectType: string, uiam?: boolean): string => {
+  if (uiam && esProjectType.startsWith('elasticsearch_')) {
+    return 'elasticsearch';
+  }
+  return esProjectType;
+};
+
 export interface DockerOptions extends EsClusterExecOptions, BaseOptions {
   dockerCmd?: string;
   /** Activate snapshot-docker behavior (security, readiness check, detached mode, etc.) */
@@ -909,7 +920,7 @@ export async function setupServerlessVolumes(
     ...getESp12Volume(),
     ...serverlessResources,
     ...(await getOperatorVolume(
-      esProjectTypeFromKbn.get(projectType)!,
+      toOperatorProjectType(esProjectTypeFromKbn.get(projectType)!, options.uiam),
       ssl,
       overrides?.projectId,
       overrides?.operatorPath
@@ -1240,12 +1251,13 @@ async function registerLinkedProjectInOriginSettings(log: ToolingLog, options: S
   const currentJson = JSON.parse(await Fsp.readFile(settingsPath, 'utf-8'));
 
   const esProjectType = esProjectTypeFromKbn.get(options.projectType) ?? options.projectType;
+  const operatorType = toOperatorProjectType(esProjectType, options.uiam);
   const linkedNodeName = `es01${LINKED_CLUSTER_NAME_SUFFIX}`;
   const linkedEndpoint = `${linkedNodeName}:${REMOTE_CLUSTER_SERVER_PORT}`;
 
   const linkedProjectInfo = {
     alias: 'linked_local_project',
-    type: esProjectType,
+    type: operatorType,
     endpoint: linkedEndpoint,
     server_name: 'linked-local-project',
     tags: {
