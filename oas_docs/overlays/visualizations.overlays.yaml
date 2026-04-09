@@ -1,0 +1,382 @@
+overlay: 1.0.0
+info:
+  title: Overlays for the Visualizations API
+  version: 0.0.1
+actions:
+  # ──────────────────────────────────────────────
+  # Tag description
+  # ──────────────────────────────────────────────
+  - target: '$.tags[?(@.name=="Visualizations")]'
+    description: Add tag description with getting started content, externalDocs, and displayName
+    update:
+      description: |
+        Create, retrieve, update, and delete [Kibana visualizations](https://www.elastic.co/docs/explore-analyze/visualize/lens). Visualizations created through this API are saved to your [visualization library](https://www.elastic.co/docs/explore-analyze/visualize/visualize-library) and can be added to dashboards as linked panels.
+
+        ## Get started
+        > info
+        > - **Authentication:** Refer to the [Kibana API documentation > Authentication](https://www.elastic.co/docs/api/doc/kibana).
+        > - **Write operations** (`POST`, `PUT`, `DELETE`) also require the `kbn-xsrf: true` header.
+        > - **Spaces:** If you use non-default [Kibana spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces), prepend `s/{space_id}/` to the path.
+
+        Every visualization requires a `type` (which chart to render) and a `data_source` (how data is fetched), plus chart-specific fields that vary by type.
+
+        ### Chart types
+
+        The `type` field in the request body determines the chart type:
+
+        | Type | Chart | Documentation | API payload examples |
+        |------|-------|---------------|---------------------|
+        | `xy` | Bar, line, area (and stacked/percentage variants) | [Bar](https://www.elastic.co/docs/explore-analyze/visualize/charts/bar-charts), [Line](https://www.elastic.co/docs/explore-analyze/visualize/charts/line-charts), [Area](https://www.elastic.co/docs/explore-analyze/visualize/charts/area-charts) | [Bar](https://www.elastic.co/docs/explore-analyze/visualize/charts/bar-charts#bar-chart-examples), [Line](https://www.elastic.co/docs/explore-analyze/visualize/charts/line-charts#line-chart-examples), [Area](https://www.elastic.co/docs/explore-analyze/visualize/charts/area-charts#area-chart-examples) |
+        | `metric` | Single value metric | [Metric](https://www.elastic.co/docs/explore-analyze/visualize/charts/metric-charts) | [Examples](https://www.elastic.co/docs/explore-analyze/visualize/charts/metric-charts#metric-chart-examples) |
+        | `gauge` | Gauge (bullet, circular) | [Gauge](https://www.elastic.co/docs/explore-analyze/visualize/charts/gauge-charts) | [Examples](https://www.elastic.co/docs/explore-analyze/visualize/charts/gauge-charts#gauge-chart-examples) |
+        | `pie` / `donut` | Pie or donut | [Pie](https://www.elastic.co/docs/explore-analyze/visualize/charts/pie-charts) | [Examples](https://www.elastic.co/docs/explore-analyze/visualize/charts/pie-charts#pie-chart-examples) |
+        | `data_table` | Data table | [Table](https://www.elastic.co/docs/explore-analyze/visualize/charts/tables) | [Examples](https://www.elastic.co/docs/explore-analyze/visualize/charts/tables#table-examples) |
+        | `heatmap` | Heat map | [Heat map](https://www.elastic.co/docs/explore-analyze/visualize/charts/heat-map-charts) | [Examples](https://www.elastic.co/docs/explore-analyze/visualize/charts/heat-map-charts#heat-map-chart-examples) |
+        | `tag_cloud` | Tag cloud | [Tag cloud](https://www.elastic.co/docs/explore-analyze/visualize/charts/tag-cloud-charts) | [Examples](https://www.elastic.co/docs/explore-analyze/visualize/charts/tag-cloud-charts#tag-cloud-chart-examples) |
+        | `treemap` | Treemap | [Treemap](https://www.elastic.co/docs/explore-analyze/visualize/charts/treemap-charts) | [Examples](https://www.elastic.co/docs/explore-analyze/visualize/charts/treemap-charts#treemap-chart-examples) |
+        | `waffle` | Waffle | [Waffle](https://www.elastic.co/docs/explore-analyze/visualize/charts/waffle-charts) | [Examples](https://www.elastic.co/docs/explore-analyze/visualize/charts/waffle-charts#waffle-chart-examples) |
+        | `mosaic` | Mosaic | [Mosaic](https://www.elastic.co/docs/explore-analyze/visualize/charts/mosaic-charts) | [Examples](https://www.elastic.co/docs/explore-analyze/visualize/charts/mosaic-charts#mosaic-chart-examples) |
+        | `region_map` | Region map (choropleth) | [Region map](https://www.elastic.co/docs/explore-analyze/visualize/charts/region-map-charts) | [Examples](https://www.elastic.co/docs/explore-analyze/visualize/charts/region-map-charts#region-map-chart-examples) |
+
+        All chart types require `type`, `title`, `data_source`, and `query`.
+
+        ### Data source modes
+
+        Set `data_source.type` to control how the visualization fetches data. Use index/data view mode for standard Kibana aggregations (count, average, terms breakdowns). Use ES|QL mode when you need custom query logic or transformations that aggregations don't support.
+
+        #### Index/data view mode
+
+        `data_source.type: "data_view_reference"` or `"data_view_spec"`
+
+        Uses Kibana aggregations: a declarative syntax for metrics (`count`, `average`, `sum`) and breakdowns (`terms`, `date_histogram`, and so on). Requires a `query` field for KQL or Lucene filtering.
+
+        - **`"type": "data_view_spec"`**: use with an index pattern and time field for ad-hoc access:
+
+          ```json
+          {
+            "data_source": { "type": "data_view_spec", "index_pattern": "logs-*", "time_field": "@timestamp" },
+            "query": { "query": "status: 200" }
+          }
+          ```
+
+        - **`"type": "data_view_reference"`**: use with the ID of an existing Kibana data view:
+
+          ```json
+          {
+            "data_source": { "type": "data_view_reference", "ref_id": "90943e30-9a47-11e8-b64d-95841ca0b247" },
+            "query": { "query": "status: 200" }
+          }
+          ```
+
+        #### ES|QL mode
+
+        `data_source.type: "esql"`
+
+        Write an ES|QL query and reference result columns directly in metrics using `operation: "value"` with a `column` name.
+
+        ```json
+        {
+          "data_source": {
+            "type": "esql",
+            "query": "FROM logs-* | STATS avg_bytes = AVG(bytes) BY host.name | SORT avg_bytes DESC"
+          }
+        }
+        ```
+
+        > warn
+        > The Visualizations API supports index/data view mode only. To create ES|QL visualizations programmatically, use the [Dashboards API](https://www.elastic.co/docs/api/doc/kibana/operation/operation-searchdashboards) and embed them inline.
+
+        All examples on this page use [Kibana sample datasets](https://www.elastic.co/docs/explore-analyze/index#add-sample-data) (`kibana_sample_data_logs`, `kibana_sample_data_ecommerce`, `kibana_sample_data_flights`). To use your own data, replace the index pattern and field names.
+
+        ### Error handling
+
+        Common error responses:
+
+        - **`400 Bad Request`**: validation failed. The request body uses a `oneOf` discriminator on the `type` field, so the error may mention multiple chart types. Find the message for your `type` value; it describes the missing or invalid field. Common causes:
+          - Missing required fields for the chart type.
+          - `null` values for optional fields: omit the field instead.
+          - Unrecognized `type` value: check the chart types table above.
+        - **`401 Unauthorized`**: missing or invalid credentials.
+        - **`403 Forbidden`**: your role does not have permission to perform this operation.
+        - **`404 Not Found`**: the visualization ID does not exist (GET, PUT, DELETE).
+
+        ## When to use the Visualizations API vs. the Dashboards API
+
+        - Use the Visualizations API to create reusable charts saved to your library. You can then embed them in dashboards as **linked from library** panels using the visualization ID.
+        - Use the [Dashboards API](https://www.elastic.co/docs/api/doc/kibana/operation/operation-searchdashboards) when you want to define the full dashboard in one request, or when you need ES|QL-based visualizations.
+
+        ## Next steps
+
+        Add your visualization to a dashboard using the [Dashboards API](https://www.elastic.co/docs/api/doc/kibana/operation/operation-searchdashboards).
+      externalDocs:
+        description: Visualizations documentation
+        url: https://www.elastic.co/docs/explore-analyze/visualize/lens
+      x-displayName: Visualizations
+
+  # ──────────────────────────────────────────────
+  # Schema title overrides — human-readable labels for oneOf/anyOf tabs
+  # ──────────────────────────────────────────────
+  - target: "$.components.schemas['Kibana_HTTP_APIs_collapseBy']"
+    update:
+      title: Collapse function
+  - target: "$.components.schemas['Kibana_HTTP_APIs_datatableDensity']"
+    update:
+      title: Table density
+  - target: "$.components.schemas['Kibana_HTTP_APIs_lensPanelFilters']"
+    update:
+      title: Panel filters
+  - target: "$.components.schemas['Kibana_HTTP_APIs_termsRankByAlphabeticalDirection']"
+    update:
+      title: Direction
+  - target: "$.components.schemas['Kibana_HTTP_APIs_termsRankByColumnDirection']"
+    update:
+      title: Direction
+  - target: "$.components.schemas['Kibana_HTTP_APIs_termsRankByCustomDirection']"
+    update:
+      title: Direction
+  - target: "$.components.schemas['Kibana_HTTP_APIs_unassignedColorSchema']"
+    update:
+      title: Unassigned color
+  - target: "$.components.schemas['Kibana_HTTP_APIs_valueDisplay']"
+    update:
+      title: Value display
+  - target: "$.components.schemas['Kibana_HTTP_APIs_vis_api_direction']"
+    update:
+      title: Direction
+  - target: "$.components.schemas['Kibana_HTTP_APIs_vis_api_orientation']"
+    update:
+      title: Orientation
+  - target: "$.components.schemas['Kibana_HTTP_APIs_vis_api_simple_orientation']"
+    update:
+      title: Orientation
+  - target: "$.components.schemas['Kibana_HTTP_APIs_xyAnnotationByRefLayer']"
+    update:
+      title: Annotation layer (linked)
+  - target: "$.components.schemas['Kibana_HTTP_APIs_xyAnnotationLayer']"
+    update:
+      title: Annotation layer
+  - target: "$.components.schemas['Kibana_HTTP_APIs_xyAnnotationManualEvent']"
+    update:
+      title: Manual event annotation
+  - target: "$.components.schemas['Kibana_HTTP_APIs_xyAnnotationManualRange']"
+    update:
+      title: Manual range annotation
+  - target: "$.components.schemas['Kibana_HTTP_APIs_xyAnnotationQuery']"
+    update:
+      title: Query annotation
+  - target: "$.components.schemas['Kibana_HTTP_APIs_xyDecorations']"
+    update:
+      title: Decorations
+  - target: "$.components.schemas['Kibana_HTTP_APIs_xyFitting']"
+    update:
+      title: Line fitting
+
+  # ──────────────────────────────────────────────
+  # POST — examples and code samples
+  # ──────────────────────────────────────────────
+  - target: "$.paths['/api/visualizations']['post']"
+    description: Add examples and code samples to create endpoint
+    update:
+      requestBody:
+        content:
+          application/json:
+            examples:
+              createMetricVisualization:
+                $ref: '../examples/create_metric_visualization_request.yaml'
+              createLineChartVisualization:
+                $ref: '../examples/create_xy_visualization_request.yaml'
+              createDonutVisualization:
+                $ref: '../examples/create_pie_visualization_request.yaml'
+      responses:
+        201:
+          content:
+            application/json:
+              examples:
+                metricVisualizationResponse:
+                  $ref: '../examples/create_metric_visualization_response.yaml'
+                lineChartVisualizationResponse:
+                  $ref: '../examples/create_xy_visualization_response.yaml'
+                donutVisualizationResponse:
+                  $ref: '../examples/create_pie_visualization_response.yaml'
+      x-codeSamples:
+        - lang: cURL
+          label: Create a metric visualization - cURL
+          source: |
+            curl -X POST "${KIBANA_URL}/api/visualizations" \
+              -H "Authorization: ApiKey ${API_KEY}" \
+              -H "kbn-xsrf: true" \
+              -H "Content-Type: application/json" \
+              -d '{
+              "type": "metric",
+              "title": "Average response time",
+              "data_source": {
+                "type": "data_view_spec",
+                "index_pattern": "kibana_sample_data_logs",
+                "time_field": "timestamp"
+              },
+              "filters": [],
+              "query": { "query": "" },
+              "metrics": [{
+                "type": "primary",
+                "operation": "average",
+                "field": "bytes",
+                "format": { "type": "number", "decimals": 0, "compact": true },
+                "filter": { "expression": "" },
+                "labels": { "alignment": "left" },
+                "value": { "alignment": "right" },
+                "icon": { "name": "empty" }
+              }]
+            }'
+        - lang: Console
+          label: Create a metric visualization - Console
+          source: |
+            POST kbn:/api/visualizations
+            {
+              "type": "metric",
+              "title": "Average response time",
+              "data_source": {
+                "type": "data_view_spec",
+                "index_pattern": "kibana_sample_data_logs",
+                "time_field": "timestamp"
+              },
+              "filters": [],
+              "query": { "query": "" },
+              "metrics": [{
+                "type": "primary",
+                "operation": "average",
+                "field": "bytes",
+                "format": { "type": "number", "decimals": 0, "compact": true },
+                "filter": { "expression": "" },
+                "labels": { "alignment": "left" },
+                "value": { "alignment": "right" },
+                "icon": { "name": "empty" }
+              }]
+            }
+
+  # ──────────────────────────────────────────────
+  # GET /api/visualizations — examples and code samples
+  # ──────────────────────────────────────────────
+  - target: "$.paths['/api/visualizations']['get']"
+    description: Add examples and code samples to search endpoint
+    update:
+      responses:
+        200:
+          content:
+            application/json:
+              examples:
+                searchVisualizationsResponse:
+                  $ref: '../examples/search_visualizations_response.yaml'
+      x-codeSamples:
+        - lang: cURL
+          label: Search visualizations - cURL
+          source: |
+            curl -X GET "${KIBANA_URL}/api/visualizations?query=response+time&per_page=10" \
+              -H "Authorization: ApiKey ${API_KEY}"
+        - lang: Console
+          label: Search visualizations - Console
+          source: |
+            GET kbn:/api/visualizations?query=response+time&per_page=10
+
+  # ──────────────────────────────────────────────
+  # GET /api/visualizations/{id} — examples and code samples
+  # ──────────────────────────────────────────────
+  - target: "$.paths['/api/visualizations/{id}']['get']"
+    description: Add examples and code samples to get endpoint
+    update:
+      responses:
+        200:
+          content:
+            application/json:
+              examples:
+                getVisualizationResponse:
+                  $ref: '../examples/get_visualization_response.yaml'
+      x-codeSamples:
+        - lang: cURL
+          label: Get a visualization - cURL
+          source: |
+            curl -X GET "${KIBANA_URL}/api/visualizations/1e4f0a30-b3c5-11ef-bd7a-2b6b1a8c0f3d" \
+              -H "Authorization: ApiKey ${API_KEY}"
+        - lang: Console
+          label: Get a visualization - Console
+          source: |
+            GET kbn:/api/visualizations/1e4f0a30-b3c5-11ef-bd7a-2b6b1a8c0f3d
+
+  # ──────────────────────────────────────────────
+  # PUT — code samples
+  # ──────────────────────────────────────────────
+  - target: "$.paths['/api/visualizations/{id}']['put']"
+    description: Add code samples to update endpoint
+    update:
+      x-codeSamples:
+        - lang: cURL
+          label: Create or update a visualization - cURL
+          source: |
+            curl -X PUT "${KIBANA_URL}/api/visualizations/1e4f0a30-b3c5-11ef-bd7a-2b6b1a8c0f3d" \
+              -H "Authorization: ApiKey ${API_KEY}" \
+              -H "kbn-xsrf: true" \
+              -H "Content-Type: application/json" \
+              -d '{
+              "type": "metric",
+              "title": "Average response time (updated)",
+              "data_source": {
+                "type": "data_view_spec",
+                "index_pattern": "kibana_sample_data_logs",
+                "time_field": "timestamp"
+              },
+              "filters": [],
+              "query": { "query": "" },
+              "metrics": [{
+                "type": "primary",
+                "operation": "average",
+                "field": "bytes",
+                "format": { "type": "number", "decimals": 1 },
+                "filter": { "expression": "" },
+                "labels": { "alignment": "left" },
+                "value": { "alignment": "right" },
+                "icon": { "name": "empty" }
+              }]
+            }'
+        - lang: Console
+          label: Create or update a visualization - Console
+          source: |
+            PUT kbn:/api/visualizations/1e4f0a30-b3c5-11ef-bd7a-2b6b1a8c0f3d
+            {
+              "type": "metric",
+              "title": "Average response time (updated)",
+              "data_source": {
+                "type": "data_view_spec",
+                "index_pattern": "kibana_sample_data_logs",
+                "time_field": "timestamp"
+              },
+              "filters": [],
+              "query": { "query": "" },
+              "metrics": [{
+                "type": "primary",
+                "operation": "average",
+                "field": "bytes",
+                "format": { "type": "number", "decimals": 1 },
+                "filter": { "expression": "" },
+                "labels": { "alignment": "left" },
+                "value": { "alignment": "right" },
+                "icon": { "name": "empty" }
+              }]
+            }
+
+  # ──────────────────────────────────────────────
+  # DELETE — code samples
+  # ──────────────────────────────────────────────
+  - target: "$.paths['/api/visualizations/{id}']['delete']"
+    description: Add code samples to delete endpoint
+    update:
+      x-codeSamples:
+        - lang: cURL
+          label: Delete a visualization - cURL
+          source: |
+            curl -X DELETE "${KIBANA_URL}/api/visualizations/1e4f0a30-b3c5-11ef-bd7a-2b6b1a8c0f3d" \
+              -H "Authorization: ApiKey ${API_KEY}" \
+              -H "kbn-xsrf: true"
+        - lang: Console
+          label: Delete a visualization - Console
+          source: |
+            DELETE kbn:/api/visualizations/1e4f0a30-b3c5-11ef-bd7a-2b6b1a8c0f3d
+

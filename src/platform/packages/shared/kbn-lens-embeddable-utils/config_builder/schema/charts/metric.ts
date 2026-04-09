@@ -48,10 +48,22 @@ import { objectUnion } from './utils/object_union';
 
 const compareToSchemaShared = schema.object(
   {
-    palette: schema.maybe(schema.string({ meta: { description: 'Palette' } })),
-    icon: schema.maybe(schema.boolean({ meta: { description: 'Show icon' }, defaultValue: true })),
+    palette: schema.maybe(
+      schema.string({
+        meta: { description: 'Color palette name for the comparison indicator.' },
+      })
+    ),
+    icon: schema.maybe(
+      schema.boolean({
+        meta: { description: 'Show a trend arrow icon next to the comparison value.' },
+        defaultValue: true,
+      })
+    ),
     value: schema.maybe(
-      schema.boolean({ meta: { description: 'Show value' }, defaultValue: true })
+      schema.boolean({
+        meta: { description: 'Show the numeric comparison value.' },
+        defaultValue: true,
+      })
     ),
   },
   { meta: { id: 'metricChartCompareToShared', title: 'Compare To Shared' } }
@@ -116,7 +128,7 @@ const metricStylingSchema = schema.object(
          */
         position: schema.maybe(
           metricValuePositionSchema({
-            meta: { description: 'Position of the primary metric value (top, middle, or bottom)' },
+            meta: { description: 'Position of the primary metric value (top, middle, or bottom).' },
             defaultValue: DEFAULT_PRIMARY_POSITION,
           })
         ),
@@ -136,14 +148,14 @@ const metricStylingSchema = schema.object(
                 horizontalAlignmentSchema({
                   meta: {
                     description:
-                      'Horizontal alignment for the title and subtitle text (left, center or right)',
+                      'Horizontal alignment for the title and subtitle text (left, center, or right).',
                   },
                   defaultValue: DEFAULT_PRIMARY_LABELS_ALIGNMENT,
                 })
               ),
             },
             {
-              meta: { description: 'Labels (title and subtitle) configuration' },
+              meta: { description: 'Labels (title and subtitle) configuration.' },
             }
           )
         ),
@@ -162,7 +174,7 @@ const metricStylingSchema = schema.object(
               alignment: schema.maybe(
                 horizontalAlignmentSchema({
                   meta: {
-                    description: 'Alignment for the primary metric value (left, center or right)',
+                    description: 'Alignment for the primary metric value (left, center, or right).',
                   },
                   defaultValue: DEFAULT_PRIMARY_VALUE_ALIGNMENT,
                 })
@@ -184,7 +196,7 @@ const metricStylingSchema = schema.object(
               ),
             },
             {
-              meta: { description: 'Primary metric value configuration' },
+              meta: { description: 'Primary metric value configuration.' },
             }
           )
         ),
@@ -217,7 +229,7 @@ const metricStylingSchema = schema.object(
                   schema.literal('tag'),
                   schema.literal('temperature'),
                 ],
-                { meta: { description: 'Icon name' } }
+                { meta: { description: 'Icon name.' } }
               ),
               /**
                * Icon alignment. Possible values:
@@ -226,7 +238,7 @@ const metricStylingSchema = schema.object(
                */
               alignment: schema.maybe(
                 leftRightAlignmentSchema({
-                  meta: { description: 'Icon alignment' },
+                  meta: { description: 'Icon alignment (left or right).' },
                   defaultValue: DEFAULT_PRIMARY_ICON_ALIGNMENT,
                 })
               ),
@@ -235,7 +247,7 @@ const metricStylingSchema = schema.object(
               meta: {
                 id: 'metricIconConfig',
                 title: 'Icon Configuration',
-                description: 'Icon configuration for the primary metric',
+                description: 'Icon configuration for the primary metric.',
               },
             }
           )
@@ -254,7 +266,7 @@ const metricStylingSchema = schema.object(
              */
             visible: schema.maybe(
               schema.boolean({
-                meta: { description: 'Whether to display the label' },
+                meta: { description: 'When `true`, displays the label.' },
                 defaultValue: DEFAULT_SECONDARY_LABEL_VISIBLE,
               })
             ),
@@ -267,7 +279,7 @@ const metricStylingSchema = schema.object(
               placementSchema({
                 meta: {
                   description:
-                    'Label placement relative to the secondary metric value (before or after)',
+                    'Label placement relative to the secondary metric value (before or after).',
                 },
                 defaultValue: DEFAULT_SECONDARY_LABEL_PLACEMENT,
               })
@@ -285,12 +297,12 @@ const metricStylingSchema = schema.object(
                */
               alignment: schema.maybe(
                 horizontalAlignmentSchema({
-                  meta: { description: 'Alignment for secondary values (left, center or right)' },
+                  meta: { description: 'Alignment for secondary values (left, center, or right).' },
                   defaultValue: DEFAULT_SECONDARY_VALUE_ALIGNMENT,
                 })
               ),
             },
-            { meta: { description: 'Secondary metric value configuration' } }
+            { meta: { description: 'Secondary metric value configuration.' } }
           )
         ),
       })
@@ -299,7 +311,7 @@ const metricStylingSchema = schema.object(
   {
     meta: {
       id: 'metricStyling',
-      description: 'Visual styling options for the chart',
+      description: 'Visual styling options for the chart.',
     },
   }
 );
@@ -310,10 +322,12 @@ const metricStatePrimaryMetricOptionsSchema = {
   // to avoid default injection in the wrong type
   type: schema.literal('primary'),
   /**
-   * Subtitle
+   * Secondary text displayed below the primary metric label.
    */
   subtitle: schema.maybe(
-    schema.string({ meta: { description: 'Subtitle below the primary metric value' } })
+    schema.string({
+      meta: { description: 'Secondary text displayed below the primary metric label.' },
+    })
   ),
   /**
    * Color configuration
@@ -338,7 +352,7 @@ const metricStateSecondaryMetricOptionsSchema = {
       compareToSchemaShared.extends(
         {
           to: schema.literal('baseline'),
-          baseline: schema.number({ meta: { description: 'Baseline value' }, defaultValue: 0 }),
+          baseline: schema.number({ meta: { description: 'Baseline value. Defaults to `0`.' }, defaultValue: 0 }),
         },
         { meta: { id: 'metricCompareToBaseline', title: 'Compare To Baseline' } }
       ),
@@ -358,11 +372,11 @@ const metricStateSecondaryMetricOptionsSchema = {
 
 const metricStateBreakdownByOptionsSchema = {
   /**
-   * Number of columns
+   * Maximum number of tile columns when the metric is broken down.
    */
   columns: schema.number({
     defaultValue: LENS_METRIC_BREAKDOWN_DEFAULT_MAX_COLUMNS,
-    meta: { description: 'Number of columns' },
+    meta: { description: 'Maximum number of tile columns when the metric is broken down.' },
   }),
   /**
    * Collapse by function. This parameter is used to collapse the
@@ -425,7 +439,9 @@ export const metricStateSchemaNoESQL = schema.object(
      * Primary value configuration, must define operation.
      */
     metrics: schema.arrayOf(
-      schema.oneOf([primaryMetricSchemaNoESQL, secondaryMetricSchemaNoESQL]),
+      schema.oneOf([primaryMetricSchemaNoESQL, secondaryMetricSchemaNoESQL], {
+        meta: { description: 'Primary or secondary metric configuration.' },
+      }),
       {
         minSize: 1,
         maxSize: 2,
@@ -443,7 +459,7 @@ export const metricStateSchemaNoESQL = schema.object(
     meta: {
       id: 'metricNoESQL',
       title: 'Metric Chart (DSL)',
-      description: 'Metric chart configuration for standard queries',
+      description: 'Metric chart configuration for standard queries.',
     },
     validate: ({ metrics, breakdown_by }) => {
       const primaryMetric = metrics.find((metric) => isPrimaryMetric(metric));
@@ -475,11 +491,16 @@ export const esqlMetricState = schema.object(
     /**
      * Primary value configuration, must define operation.
      */
-    metrics: schema.arrayOf(schema.oneOf([primaryMetricESQL, secondaryMetricESQL]), {
-      minSize: 1,
-      maxSize: 2,
-      validate: validateMetrics,
-    }),
+    metrics: schema.arrayOf(
+      schema.oneOf([primaryMetricESQL, secondaryMetricESQL], {
+        meta: { description: 'Primary or secondary metric configuration.' },
+      }),
+      {
+        minSize: 1,
+        maxSize: 2,
+        validate: validateMetrics,
+      }
+    ),
     /**
      * Configure how to break down the metric (e.g. show one metric per term).
      */
@@ -491,7 +512,7 @@ export const esqlMetricState = schema.object(
     meta: {
       id: 'metricESQL',
       title: 'Metric Chart (ES|QL)',
-      description: 'Metric chart configuration for ES|QL queries',
+      description: 'Metric chart configuration for ES|QL queries.',
     },
     validate: ({ metrics, breakdown_by }) => {
       const primaryMetric = metrics.find((metric) => isPrimaryMetric(metric));

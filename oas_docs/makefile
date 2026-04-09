@@ -18,6 +18,14 @@ api-docs: ## Generate Serverless and ESS Kibana OpenAPI bundles
 	$(MAKE) merge-api-docs
 	$(MAKE) api-docs-overlay
 	$(MAKE) space-aware-api-docs
+	$(MAKE) api-docs-postprocess
+
+.PHONY: api-docs-postprocess
+api-docs-postprocess: ## Post-process OAS bundles for API reference rendering
+	@node scripts/strip_additional_properties.js oas_docs/output/kibana.yaml
+	@node scripts/strip_discriminators.js oas_docs/output/kibana.yaml
+	@node scripts/strip_additional_properties.js oas_docs/output/kibana.serverless.yaml
+	@node scripts/strip_discriminators.js oas_docs/output/kibana.serverless.yaml
 
 .PHONY: space-aware-api-docs
 space-aware-api-docs: ## Add special space aware description entries
@@ -54,15 +62,17 @@ api-docs-overlay: ## Apply all overlays
 	@./node_modules/.bin/bump overlay "output/kibana.serverless.yaml" "overlays/kibana.overlays.serverless.yaml" > "output/kibana.serverless.tmp1.yaml"
 	@./node_modules/.bin/bump overlay "output/kibana.serverless.tmp1.yaml" "overlays/alerting.overlays.yaml" > "output/kibana.serverless.tmp2.yaml"
 	@./node_modules/.bin/bump overlay "output/kibana.serverless.tmp2.yaml" "overlays/connectors.overlays.yaml" > "output/kibana.serverless.tmp3.yaml"
-	@./node_modules/.bin/bump overlay "output/kibana.serverless.tmp3.yaml" "overlays/kibana.overlays.shared.yaml" > "output/kibana.serverless.tmp4.yaml"
-	@./node_modules/.bin/bump overlay "output/kibana.serverless.tmp4.yaml" "overlays/streams.overlays.yaml" > "output/kibana.serverless.tmp5.yaml"
+	@./node_modules/.bin/bump overlay "output/kibana.serverless.tmp3.yaml" "overlays/visualizations.overlays.yaml" > "output/kibana.serverless.tmp4.yaml"
+	@./node_modules/.bin/bump overlay "output/kibana.serverless.tmp4.yaml" "overlays/kibana.overlays.shared.yaml" > "output/kibana.serverless.tmp5.yaml"
+	@./node_modules/.bin/bump overlay "output/kibana.serverless.tmp5.yaml" "overlays/streams.overlays.yaml" > "output/kibana.serverless.tmp6.yaml"
 	@./node_modules/.bin/bump overlay "output/kibana.yaml" "overlays/kibana.overlays.yaml" > "output/kibana.tmp1.yaml"
 	@./node_modules/.bin/bump overlay "output/kibana.tmp1.yaml" "overlays/alerting.overlays.yaml" > "output/kibana.tmp2.yaml"
 	@./node_modules/.bin/bump overlay "output/kibana.tmp2.yaml" "overlays/connectors.overlays.yaml" > "output/kibana.tmp3.yaml"
-	@./node_modules/.bin/bump overlay "output/kibana.tmp3.yaml" "overlays/kibana.overlays.shared.yaml" > "output/kibana.tmp4.yaml"
-	@./node_modules/.bin/bump overlay "output/kibana.tmp4.yaml" "overlays/streams.overlays.yaml" > "output/kibana.tmp5.yaml"
-	@./node_modules/.bin/redocly bundle output/kibana.serverless.tmp5.yaml --ext yaml -o output/kibana.serverless.yaml
-	@./node_modules/.bin/redocly bundle output/kibana.tmp5.yaml --ext yaml -o output/kibana.yaml
+	@./node_modules/.bin/bump overlay "output/kibana.tmp3.yaml" "overlays/visualizations.overlays.yaml" > "output/kibana.tmp4.yaml"
+	@./node_modules/.bin/bump overlay "output/kibana.tmp4.yaml" "overlays/kibana.overlays.shared.yaml" > "output/kibana.tmp5.yaml"
+	@./node_modules/.bin/bump overlay "output/kibana.tmp5.yaml" "overlays/streams.overlays.yaml" > "output/kibana.tmp6.yaml"
+	@./node_modules/.bin/redocly bundle output/kibana.serverless.tmp6.yaml --ext yaml -o output/kibana.serverless.yaml
+	@./node_modules/.bin/redocly bundle output/kibana.tmp6.yaml --ext yaml -o output/kibana.yaml
 	rm output/kibana.tmp*.yaml
 	rm output/kibana.serverless.tmp*.yaml
 

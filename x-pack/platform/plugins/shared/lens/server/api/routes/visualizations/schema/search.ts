@@ -6,31 +6,45 @@
  */
 
 import { schema } from '@kbn/config-schema';
-import { searchOptionsSchemas } from '@kbn/content-management-utils';
 
-import { lensCMSearchOptionsSchema } from '../../../../content_management';
 import { lensResponseItemSchema } from './common';
 
+// Request query and response meta fields are defined inline so that descriptions
+// render in the generated OAS. See common.ts for the full rationale.
 export const lensSearchRequestQuerySchema = schema.object({
-  fields: lensCMSearchOptionsSchema.getPropSchemas().fields,
-  search_fields: lensCMSearchOptionsSchema.getPropSchemas().searchFields,
+  fields: schema.maybe(
+    schema.arrayOf(schema.string(), {
+      meta: {
+        description:
+          'Attributes to include in each result. Defaults to all. Valid values: `title`, `description`, `visualizationType`, `state`, `version`.',
+      },
+    })
+  ),
+  search_fields: schema.maybe(
+    schema.oneOf([schema.string(), schema.arrayOf(schema.string())], {
+      meta: {
+        description:
+          'Attributes to match `query` against. Valid values: `title`, `description`, `visualizationType`. Defaults to `title` and `description`.',
+      },
+    })
+  ),
   query: schema.maybe(
     schema.string({
       meta: {
-        description: 'The text to search for Lens visualizations',
+        description: 'Text to match against `search_fields`.',
       },
     })
   ),
   page: schema.number({
     meta: {
-      description: 'Specifies the current page number of the paginated result.',
+      description: 'Page number.',
     },
     min: 1,
     defaultValue: 1,
   }),
   per_page: schema.number({
     meta: {
-      description: 'Maximum number of Lens visualizations included in a single response',
+      description: 'Results per page.',
     },
     defaultValue: 20,
     min: 1,
@@ -40,9 +54,19 @@ export const lensSearchRequestQuerySchema = schema.object({
 
 const lensSearchResponseMetaSchema = schema.object(
   {
-    page: searchOptionsSchemas.page,
-    per_page: searchOptionsSchemas.perPage,
-    total: schema.number(), // TODO use shared definition
+    page: schema.maybe(
+      schema.number({
+        meta: { description: 'Current page number.' },
+      })
+    ),
+    per_page: schema.maybe(
+      schema.number({
+        meta: { description: 'Number of results per page.' },
+      })
+    ),
+    total: schema.number({
+      meta: { description: 'Total number of matching visualizations.' },
+    }),
   },
   { unknowns: 'forbid' }
 );
