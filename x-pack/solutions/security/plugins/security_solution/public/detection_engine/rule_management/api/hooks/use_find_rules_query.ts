@@ -66,7 +66,10 @@ export const useFindRulesQuery = (
         sort_order: queryArgs.sort_order,
         pagination: queryArgs.pagination,
         search: queryArgs.search,
-        aggregations: queryArgs.aggregations,
+        aggregations: {
+          // queryArgs.aggregations, temporary for testing
+          counts: ['tags', 'enabled'],
+        },
       });
 
       return { rules: response.data, total: response.total, warnings: response.warnings };

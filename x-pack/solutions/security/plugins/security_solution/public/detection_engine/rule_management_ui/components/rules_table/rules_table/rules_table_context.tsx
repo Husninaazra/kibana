@@ -212,7 +212,7 @@ export const RulesTableContextProvider = ({ children }: RulesTableContextProvide
   } = useRulesTableSavedState();
 
   const [filterOptions, setFilterOptions] = useState<FilterOptions>({
-    search: savedFilter?.searchTerm ?? DEFAULT_FILTER_OPTIONS.search,
+    filter: savedFilter?.searchTerm ?? DEFAULT_FILTER_OPTIONS.filter,
     tags: savedFilter?.tags ?? DEFAULT_FILTER_OPTIONS.tags,
     showCustomRules: savedFilter?.source
       ? savedFilter.source === RuleSource.Custom
@@ -273,7 +273,7 @@ export const RulesTableContextProvider = ({ children }: RulesTableContextProvide
   const replaceUrlParams = useReplaceUrlParams();
   const clearFilters = useCallback(() => {
     setFilterOptions({
-      search: DEFAULT_FILTER_OPTIONS.search,
+      filter: DEFAULT_FILTER_OPTIONS.filter,
       showElasticRules: DEFAULT_FILTER_OPTIONS.showElasticRules,
       showCustomRules: DEFAULT_FILTER_OPTIONS.showCustomRules,
       tags: DEFAULT_FILTER_OPTIONS.tags,

@@ -8,7 +8,7 @@
 import {
   decodeFindRulesWithFacetsCursor,
   encodeFindRulesWithFacetsCursor,
-} from './find_rules_with_facets_cursor_codec';
+} from './find_rules_with_facets_cursor';
 
 describe('findRulesWithFacetsCursorCodec', () => {
   it('round-trips searchAfter, sortField, and sortOrder', () => {

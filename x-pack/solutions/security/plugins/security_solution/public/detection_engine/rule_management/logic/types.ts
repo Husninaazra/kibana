@@ -98,7 +98,7 @@ export const SortingOptions = z.object({
 });
 
 export interface FilterOptions {
-  search: string;
+  filter: string;
   showCustomRules: boolean;
   showElasticRules: boolean;
   tags: string[];
@@ -118,13 +118,6 @@ export interface FetchRulesResponse {
   warnings?: WarningSchema[];
 }
 
-/**
- * Props for internal `_find_with_facets`. Intentionally separate from {@link FetchRulesProps} so the
- * facets endpoint is not tied to classic `_find`'s request shape as it evolves.
- *
- * `filter` is structured KQL. `search` is optional `{ term, mode }` in the JSON request body.
- * `sort_field` and `sort_order` match classic `_find` (both optional but must be set together).
- */
 export interface FetchRulesWithFacetsProps {
   pagination?: Pick<PaginationOptions, 'page' | 'perPage'>;
   filter?: string;

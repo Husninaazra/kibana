@@ -163,7 +163,7 @@ describe('Detections Rules API', () => {
     test('check parameter url, query with a filter', async () => {
       await fetchRules({
         filterOptions: {
-          search: 'hello world',
+          filter: 'hello world',
           showCustomRules: false,
           showElasticRules: false,
           tags: [],
@@ -202,7 +202,7 @@ describe('Detections Rules API', () => {
     test('check parameter url, query with a filter get escaped correctly (single term)', async () => {
       await fetchRules({
         filterOptions: {
-          search: '"user\\-agent*with)a<surprise:',
+          filter: '"user\\-agent*with)a<surprise:',
           showCustomRules: false,
           showElasticRules: false,
           tags: [],
@@ -241,7 +241,7 @@ describe('Detections Rules API', () => {
     test('check parameter url, query with a filter get escaped correctly (multiple terms)', async () => {
       await fetchRules({
         filterOptions: {
-          search: '" OR (foo:bar)',
+          filter: '" OR (foo:bar)',
           showCustomRules: false,
           showElasticRules: false,
           tags: [],
@@ -280,7 +280,7 @@ describe('Detections Rules API', () => {
     test('check parameter url, query with showCustomRules', async () => {
       await fetchRules({
         filterOptions: {
-          search: '',
+          filter: '',
           showCustomRules: true,
           showElasticRules: false,
           tags: [],
@@ -309,7 +309,7 @@ describe('Detections Rules API', () => {
     test('check parameter url, query with showElasticRules', async () => {
       await fetchRules({
         filterOptions: {
-          search: '',
+          filter: '',
           showCustomRules: false,
           showElasticRules: true,
           tags: [],
@@ -338,7 +338,7 @@ describe('Detections Rules API', () => {
     test('check parameter url, query with tags', async () => {
       await fetchRules({
         filterOptions: {
-          search: '',
+          filter: '',
           showCustomRules: false,
           showElasticRules: false,
           tags: ['hello', 'world'],
@@ -367,7 +367,7 @@ describe('Detections Rules API', () => {
     test('check parameter url, passed sort field is snake case', async () => {
       await fetchRules({
         filterOptions: {
-          search: '',
+          filter: '',
           showCustomRules: false,
           showElasticRules: false,
           tags: ['hello', 'world'],
@@ -396,7 +396,7 @@ describe('Detections Rules API', () => {
     test('query with tags KQL parses without errors when tags contain characters such as left parenthesis (', async () => {
       await fetchRules({
         filterOptions: {
-          search: 'ruleName',
+          filter: 'ruleName',
           showCustomRules: true,
           showElasticRules: true,
           tags: ['('],
@@ -416,7 +416,7 @@ describe('Detections Rules API', () => {
     test('query KQL parses without errors when filter contains characters such as double quotes', async () => {
       await fetchRules({
         filterOptions: {
-          search: '"test"',
+          filter: '"test"',
           showCustomRules: true,
           showElasticRules: true,
           tags: [],
@@ -440,7 +440,7 @@ describe('Detections Rules API', () => {
     test('query KQL parses without errors when tags contains characters such as double quotes', async () => {
       await fetchRules({
         filterOptions: {
-          search: '"test"',
+          filter: '"test"',
           showCustomRules: true,
           showElasticRules: true,
           tags: ['"test"'],
@@ -464,7 +464,7 @@ describe('Detections Rules API', () => {
     test('check parameter url, query with all options', async () => {
       await fetchRules({
         filterOptions: {
-          search: 'ruleName',
+          filter: 'ruleName',
           showCustomRules: true,
           showElasticRules: true,
           tags: ['hello', 'world'],

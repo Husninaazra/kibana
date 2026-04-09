@@ -26,9 +26,6 @@ export type DecodeFindRulesWithFacetsCursorResult =
     }
   | { readonly ok: false; readonly error: string };
 
-const isPlainObject = (x: unknown): x is Record<string, unknown> =>
-  typeof x === 'object' && x !== null && !Array.isArray(x);
-
 const isSortValue = (item: unknown): item is FindRulesWithFacetsCursorSortValue =>
   item === null ||
   typeof item === 'string' ||
@@ -94,15 +91,11 @@ export const decodeFindRulesWithFacetsCursor = (
     return { ok: false, error: 'cursor is not valid base64' };
   }
 
-  let parsed: unknown;
+  let parsed: { searchAfter: unknown; sortField: unknown; sortOrder: unknown };
   try {
     parsed = JSON.parse(json);
   } catch {
     return { ok: false, error: 'cursor payload is not valid JSON' };
-  }
-
-  if (!isPlainObject(parsed)) {
-    return { ok: false, error: 'cursor payload must be a JSON object' };
   }
 
   const searchAfterResult = decodeSearchAfterField(parsed.searchAfter);

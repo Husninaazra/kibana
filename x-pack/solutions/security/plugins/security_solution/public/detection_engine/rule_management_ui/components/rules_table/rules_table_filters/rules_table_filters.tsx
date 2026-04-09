@@ -57,7 +57,7 @@ const RulesTableFiltersComponent = ({ selectedTab }: RulesTableFiltersProps) => 
   const handleOnSearch = useCallback(
     (filterString: string) => {
       startTransaction({ name: RULES_TABLE_ACTIONS.FILTER });
-      setFilterOptions({ search: filterString.trim() });
+      setFilterOptions({ filter: filterString.trim() });
     },
     [setFilterOptions, startTransaction]
   );
@@ -115,7 +115,7 @@ const RulesTableFiltersComponent = ({ selectedTab }: RulesTableFiltersProps) => 
 
   return (
     <FilterWrapper gutterSize="m" justifyContent="flexEnd" wrap>
-      <RuleSearchField initialValue={filterOptions.search} onSearch={handleOnSearch} />
+      <RuleSearchField initialValue={filterOptions.filter} onSearch={handleOnSearch} />
       <EuiFlexItem grow={false}>
         <EuiFilterGroup>
           <TagsFilterPopover

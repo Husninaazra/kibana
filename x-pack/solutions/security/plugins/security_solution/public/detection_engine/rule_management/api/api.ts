@@ -187,7 +187,7 @@ export const previewRule = async ({
  */
 export const fetchRules = async ({
   filterOptions = {
-    search: '',
+    filter: '',
     showCustomRules: false,
     showElasticRules: false,
     tags: [],
@@ -232,8 +232,19 @@ export const fetchRules = async ({
 };
 
 /**
- * Fetches rules via internal `_find_with_facets` (POST JSON body: KQL `filter`, optional `search`, `sort_field` / `sort_order`, …).
- * Not a public HTTP contract yet. Use {@link fetchRules} for classic `_find`.
+ * Fetches all rules from the Detection Engine API with the option to include aggregations
+ * and deep pagination via cursor.
+ *
+ * @param filter structured KQL filter
+ * @param search free-text search (e.g. `{ term, mode }`)
+ * @param sort_field field to sort by
+ * @param sort_order sort order (e.g. `asc` or `desc`)
+ * @param aggregations aggregations to include (e.g. `{ counts: ['tags', 'enabled'] }`)
+ * @param pagination pagination options (e.g. `{ page, perPage }`)
+ * @param cursor cursor for deep pagination
+ * @param signal to cancel request
+ *
+ * @throws An error if response is not OK
  */
 export const fetchRulesWithFacets = async ({
   filter = '',
