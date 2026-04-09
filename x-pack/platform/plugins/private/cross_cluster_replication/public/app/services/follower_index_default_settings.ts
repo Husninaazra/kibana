@@ -5,9 +5,14 @@
  * 2.0.
  */
 
+import type { FollowerIndexAdvancedSettings } from '../../../common/types';
 import { FOLLOWER_INDEX_ADVANCED_SETTINGS } from '../../../common/constants';
 
-export const getSettingDefault = (name) => {
+type FollowerIndexAdvancedSettingName = keyof typeof FOLLOWER_INDEX_ADVANCED_SETTINGS;
+type SettingDefaultValue =
+  (typeof FOLLOWER_INDEX_ADVANCED_SETTINGS)[FollowerIndexAdvancedSettingName];
+
+export const getSettingDefault = (name: FollowerIndexAdvancedSettingName): SettingDefaultValue => {
   if (!FOLLOWER_INDEX_ADVANCED_SETTINGS[name]) {
     throw new Error(`Unknown setting ${name}`);
   }
@@ -15,12 +20,15 @@ export const getSettingDefault = (name) => {
   return FOLLOWER_INDEX_ADVANCED_SETTINGS[name];
 };
 
-export const isSettingDefault = (name, value) => {
-  return getSettingDefault(name) === value;
+export const isSettingDefault = (
+  name: FollowerIndexAdvancedSettingName,
+  value: SettingDefaultValue | undefined
+): boolean => {
+  return value === undefined || getSettingDefault(name) === value;
 };
 
-export const areAllSettingsDefault = (settings) => {
-  return Object.keys(FOLLOWER_INDEX_ADVANCED_SETTINGS).every((name) =>
-    isSettingDefault(name, settings[name])
-  );
+export const areAllSettingsDefault = (settings: FollowerIndexAdvancedSettings): boolean => {
+  return (
+    Object.keys(FOLLOWER_INDEX_ADVANCED_SETTINGS) as FollowerIndexAdvancedSettingName[]
+  ).every((name) => isSettingDefault(name, settings[name]));
 };
