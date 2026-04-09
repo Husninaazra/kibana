@@ -1291,6 +1291,17 @@ describe('WorkflowContextManager', () => {
       );
     });
 
+    it('should cache predecessors and call getAllPredecessors only once across multiple getContext calls', () => {
+      const spy = jest.spyOn(testContainer.workflowExecutionGraph, 'getAllPredecessors');
+
+      testContainer.underTest.getContext();
+      testContainer.underTest.getContext();
+      testContainer.underTest.getContext();
+
+      // Should be called exactly once (lazy getter caches the result)
+      expect(spy).toHaveBeenCalledTimes(1);
+    });
+
     it('should enrich steps context with mocked data', () => {
       testContainer.workflowExecutionState.getWorkflowExecution = jest.fn().mockReturnValue({
         workflowDefinition: workflow,
@@ -1777,6 +1788,204 @@ describe('WorkflowContextManager', () => {
         contextVar1: 'value1',
         contextVar2: 'value2',
       });
+    });
+  });
+
+  describe('ensureContextReady', () => {
+    const workflow: WorkflowYaml = {
+      name: 'Test Workflow',
+      version: '1',
+      description: 'Eviction test workflow',
+      enabled: true,
+      triggers: [],
+      steps: [
+        {
+          name: 'step_a',
+          type: 'console',
+          with: { message: 'hello' },
+        } as ConnectorStep,
+        {
+          name: 'step_b',
+          type: 'console',
+          with: { message: '{{steps.step_a.output}}' },
+        } as ConnectorStep,
+      ],
+    };
+    let testContainer: ReturnType<typeof createTestContainer>;
+
+    beforeEach(() => {
+      testContainer = createTestContainer(workflow);
+    });
+
+    it('should be a no-op when hasEvictedOutputs returns false', async () => {
+      testContainer.workflowExecutionState.hasEvictedOutputs = jest.fn().mockReturnValue(false);
+      testContainer.workflowExecutionState.rehydrateOutputs = jest.fn();
+
+      await testContainer.underTest.ensureContextReady();
+
+      expect(testContainer.workflowExecutionState.rehydrateOutputs).not.toHaveBeenCalled();
+    });
+
+    it('should call rehydrateOutputs when outputs are evicted', async () => {
+      testContainer.workflowExecutionState.hasEvictedOutputs = jest.fn().mockReturnValue(true);
+      testContainer.workflowExecutionState.rehydrateOutputs = jest
+        .fn()
+        .mockResolvedValue(undefined);
+      testContainer.workflowExecutionState.getLatestStepExecution = jest
+        .fn()
+        .mockReturnValue({ id: 'step-exec-a' } as EsWorkflowStepExecution);
+      testContainer.workflowExecutionState.getWorkflowExecution = jest.fn().mockReturnValue({
+        id: 'exec-1',
+        scopeStack: [] as StackFrame[],
+        workflowDefinition: workflow,
+      } as EsWorkflowExecution);
+
+      await testContainer.underTest.ensureContextReady();
+
+      expect(testContainer.workflowExecutionState.rehydrateOutputs).toHaveBeenCalled();
+    });
+
+    it('should include scope stack entries in rehydration IDs', async () => {
+      testContainer.workflowExecutionState.hasEvictedOutputs = jest.fn().mockReturnValue(true);
+      testContainer.workflowExecutionState.rehydrateOutputs = jest
+        .fn()
+        .mockResolvedValue(undefined);
+      testContainer.workflowExecutionState.getLatestStepExecution = jest
+        .fn()
+        .mockReturnValue(undefined);
+      testContainer.workflowExecutionState.getWorkflowExecution = jest.fn().mockReturnValue({
+        id: 'exec-1',
+        scopeStack: [
+          {
+            stepId: 'foreach_step',
+            nestedScopes: [{ nodeId: 'enter-foreach', nodeType: 'foreach' }],
+          },
+        ],
+        workflowDefinition: workflow,
+      } as EsWorkflowExecution);
+
+      await testContainer.underTest.ensureContextReady();
+
+      expect(testContainer.workflowExecutionState.rehydrateOutputs).toHaveBeenCalled();
+    });
+
+    it('should only rehydrate step IDs referenced in template expressions', async () => {
+      // Create a 3-step workflow: step_a → step_b → step_c
+      // step_c only references step_b — step_a should NOT be rehydrated
+      const threeStepWorkflow: WorkflowYaml = {
+        name: 'Targeted Rehydration',
+        version: '1',
+        description: 'test',
+        enabled: true,
+        triggers: [],
+        steps: [
+          { name: 'step_a', type: 'console', with: { message: 'A' } } as ConnectorStep,
+          {
+            name: 'step_b',
+            type: 'console',
+            with: { message: '{{steps.step_a.output}}' },
+          } as ConnectorStep,
+          {
+            name: 'step_c',
+            type: 'console',
+            with: { message: '{{steps.step_b.output}}' },
+          } as ConnectorStep,
+        ],
+      };
+
+      const graph = WorkflowGraph.fromWorkflowDefinition(threeStepWorkflow);
+      // Get the actual step_c node from the graph
+      const stepCNode = graph.topologicalOrder
+        .map((nodeId) => graph.getNode(nodeId))
+        .find((n) => n.stepId === 'step_c');
+
+      const state: WorkflowExecutionState = {} as WorkflowExecutionState;
+      state.hasEvictedOutputs = jest.fn().mockReturnValue(true);
+      state.rehydrateOutputs = jest.fn().mockResolvedValue(undefined);
+      state.getLatestStepExecution = jest.fn().mockImplementation((stepId: string) => {
+        const map: Record<string, { id: string }> = {
+          step_a: { id: 'exec-a' },
+          step_b: { id: 'exec-b' },
+        };
+        return map[stepId];
+      });
+      state.getWorkflowExecution = jest.fn().mockReturnValue({
+        id: 'exec-1',
+        scopeStack: [] as StackFrame[],
+        workflowDefinition: threeStepWorkflow,
+      } as EsWorkflowExecution);
+      state.getAllStepExecutions = jest.fn().mockReturnValue([]);
+      state.getStepExecution = jest.fn().mockReturnValue({} as EsWorkflowStepExecution);
+
+      const contextManager = new WorkflowContextManager({
+        templateEngine: {} as unknown as WorkflowTemplatingEngine,
+        node: stepCNode!,
+        stackFrames: [],
+        workflowExecutionGraph: graph,
+        workflowExecutionState: state,
+        esClient: {} as any,
+        dependencies,
+        fakeRequest: {} as KibanaRequest,
+        coreStart: {} as CoreStart,
+      });
+
+      await contextManager.ensureContextReady();
+
+      // Should only rehydrate step_b (referenced by step_c), NOT step_a
+      expect(state.rehydrateOutputs).toHaveBeenCalledWith(['exec-b']);
+    });
+
+    it('should fall back to all predecessors when dynamic access is detected', async () => {
+      // step_b uses dynamic access: steps[variables.name].output
+      const dynamicWorkflow: WorkflowYaml = {
+        name: 'Dynamic Access',
+        version: '1',
+        description: 'test',
+        enabled: true,
+        triggers: [],
+        steps: [
+          { name: 'step_a', type: 'console', with: { message: 'A' } } as ConnectorStep,
+          {
+            name: 'step_b',
+            type: 'console',
+            with: { message: '{{steps[variables.name].output}}' },
+          } as ConnectorStep,
+        ],
+      };
+
+      const graph = WorkflowGraph.fromWorkflowDefinition(dynamicWorkflow);
+      const stepBNode = graph.topologicalOrder
+        .map((nodeId) => graph.getNode(nodeId))
+        .find((n) => n.stepId === 'step_b');
+
+      const state: WorkflowExecutionState = {} as WorkflowExecutionState;
+      state.hasEvictedOutputs = jest.fn().mockReturnValue(true);
+      state.rehydrateOutputs = jest.fn().mockResolvedValue(undefined);
+      state.getLatestStepExecution = jest.fn().mockReturnValue({ id: 'exec-a' });
+      state.getWorkflowExecution = jest.fn().mockReturnValue({
+        id: 'exec-1',
+        scopeStack: [] as StackFrame[],
+        workflowDefinition: dynamicWorkflow,
+      } as EsWorkflowExecution);
+      state.getAllStepExecutions = jest.fn().mockReturnValue([]);
+      state.getStepExecution = jest.fn().mockReturnValue({} as EsWorkflowStepExecution);
+
+      const contextManager = new WorkflowContextManager({
+        templateEngine: {} as unknown as WorkflowTemplatingEngine,
+        node: stepBNode!,
+        stackFrames: [],
+        workflowExecutionGraph: graph,
+        workflowExecutionState: state,
+        esClient: {} as any,
+        dependencies,
+        fakeRequest: {} as KibanaRequest,
+        coreStart: {} as CoreStart,
+      });
+
+      await contextManager.ensureContextReady();
+
+      // Should fall back to ALL predecessors (step_a)
+      expect(state.rehydrateOutputs).toHaveBeenCalledWith(['exec-a']);
     });
   });
 });
