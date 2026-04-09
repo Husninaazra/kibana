@@ -142,7 +142,7 @@ describe('useSyncRulesTableSavedState', () => {
   describe('with the url', () => {
     it('syncs only the search term', () => {
       expectStateToSyncWithUrl(
-        { ...defaultState, filterOptions: { ...DEFAULT_FILTER_OPTIONS, filter: 'test' } },
+        { ...defaultState, filterOptions: { ...DEFAULT_FILTER_OPTIONS, search: 'test' } },
         { searchTerm: 'test' }
       );
     });
@@ -237,7 +237,7 @@ describe('useSyncRulesTableSavedState', () => {
   describe('with the storage', () => {
     it('syncs only the search term', () => {
       expectStateToSyncWithStorage(
-        { ...defaultState, filterOptions: { ...defaultState.filterOptions, filter: 'test' } },
+        { ...defaultState, filterOptions: { ...defaultState.filterOptions, search: 'test' } },
         { searchTerm: 'test' }
       );
     });

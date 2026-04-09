@@ -12,7 +12,6 @@ import { RuleCustomizationStatus, RuleExecutionStatusEnum } from '../../api/dete
 import { fullyEscapeKQLStringParam, prepareKQLStringParam } from '../../utils/kql';
 import {
   ENABLED_FIELD,
-  HIGHEST_PRIORITY_GAP_FILL_STATUS_FIELD,
   IS_CUSTOMIZED_FIELD,
   LAST_RUN_OUTCOME_FIELD,
   PARAMS_IMMUTABLE_FIELD,
@@ -44,7 +43,8 @@ interface RulesFilterOptions {
 }
 
 /**
- * Splits free-text rules search bar (`filter`) from structured facet filters for `_find_with_facets`.
+ * Separates the free text search from the structured KQL filters. They are currently combined in the filterOptions object,
+ * but we will separate them in a future release.
  */
 export function splitRuleFilterSearchFromStructuredKql(
   filterOptions: Partial<RulesFilterOptions>
@@ -120,13 +120,10 @@ export function convertRulesFilterToKQL({
     kql.push(KQL_FILTER_NOT_CUSTOMIZED_RULES);
   }
 
-  if (gapFillStatuses?.length) {
-    kql.push(
-      `(${gapFillStatuses
-        .map((s) => `${HIGHEST_PRIORITY_GAP_FILL_STATUS_FIELD}: ${prepareKQLStringParam(s)}`)
-        .join(' OR ')})`
-    );
-  }
+  // TODO: Add KQL for gapFillStatuses
+  // if (gapFillStatuses?.length) {
+  //   kql.push();
+  // }
 
   return kql.join(' AND ');
 }

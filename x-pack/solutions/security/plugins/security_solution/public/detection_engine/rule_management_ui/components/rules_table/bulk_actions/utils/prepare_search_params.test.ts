@@ -115,7 +115,7 @@ describe('prepareSearchParams', () => {
     'should call convertRulesFilterToKQL with correct filter if "%s" errorCode present in dryRunResult',
     (errorCode, value) => {
       const filterOptions: FilterOptions = {
-        filter: '',
+        search: '',
         tags: [],
         showCustomRules: false,
         showElasticRules: false,
@@ -156,7 +156,7 @@ describe('prepareSearchParams', () => {
 
   test('should include gapRange in the query when provided with query', () => {
     const filterOptions: FilterOptions = {
-      filter: '',
+      search: '',
       tags: [],
       showCustomRules: false,
       showElasticRules: false,
@@ -176,7 +176,7 @@ describe('prepareSearchParams', () => {
 
   test('should include gapFillStatuses in the query when provided', () => {
     const filterOptions: FilterOptions = {
-      filter: '',
+      search: '',
       tags: [],
       showCustomRules: false,
       showElasticRules: false,
@@ -201,7 +201,7 @@ describe('prepareSearchParams', () => {
     const dryRunResult: DryRunResult = { ruleErrors: [] };
 
     const filterOptions: FilterOptions = {
-      filter: '',
+      search: '',
       tags: [],
       showCustomRules: false,
       showElasticRules: false,

@@ -149,7 +149,7 @@ describe('RulesTableContextProvider', () => {
       const state = renderUseRulesTableContext({});
 
       expect(state.filterOptions).toEqual({
-        filter: DEFAULT_FILTER_OPTIONS.filter,
+        filter: DEFAULT_FILTER_OPTIONS.search,
         tags: DEFAULT_FILTER_OPTIONS.tags,
         showCustomRules: DEFAULT_FILTER_OPTIONS.showCustomRules,
         showElasticRules: DEFAULT_FILTER_OPTIONS.showElasticRules,

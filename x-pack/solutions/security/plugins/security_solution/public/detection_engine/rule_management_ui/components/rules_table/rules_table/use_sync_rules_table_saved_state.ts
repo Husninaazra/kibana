@@ -33,9 +33,9 @@ export function useSyncRulesTableSavedState(): void {
     const urlStateToSave: RulesTableUrlSavedState = {};
     const storageStateToSave: RulesTableStorageSavedState = {};
 
-    if (state.filterOptions.filter.length > 0) {
-      urlStateToSave.searchTerm = state.filterOptions.filter;
-      storageStateToSave.searchTerm = state.filterOptions.filter;
+    if (state.filterOptions.search.length > 0) {
+      urlStateToSave.searchTerm = state.filterOptions.search;
+      storageStateToSave.searchTerm = state.filterOptions.search;
     }
 
     if (state.filterOptions.showElasticRules || state.filterOptions.showCustomRules) {

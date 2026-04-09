@@ -98,7 +98,7 @@ export const SortingOptions = z.object({
 });
 
 export interface FilterOptions {
-  filter: string;
+  search: string;
   showCustomRules: boolean;
   showElasticRules: boolean;
   tags: string[];

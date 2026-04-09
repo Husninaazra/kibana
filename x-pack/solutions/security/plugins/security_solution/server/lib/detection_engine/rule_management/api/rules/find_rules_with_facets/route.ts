@@ -9,6 +9,7 @@ import type { IKibanaResponse, Logger } from '@kbn/core/server';
 import { transformError } from '@kbn/securitysolution-es-utils';
 import { buildRouteValidationWithZod } from '@kbn/zod-helpers/v4';
 import { RULES_API_READ } from '@kbn/security-solution-features/constants';
+import { MAX_RESULTS_WINDOW } from '../../../../../../usage/constants';
 import { DETECTION_ENGINE_RULES_URL_FIND_WITH_FACETS } from '../../../../../../../common/constants';
 import type {
   FacetCounts,
@@ -66,7 +67,7 @@ export const findRulesWithFacetsRoute = (router: SecuritySolutionPluginRouter, l
             sort_field: sortField,
             sort_order: sortOrder,
             cursor,
-            page,
+            page = 1,
             per_page,
             fields,
             aggregations,
@@ -90,20 +91,19 @@ export const findRulesWithFacetsRoute = (router: SecuritySolutionPluginRouter, l
             return siemResponse.error({ statusCode: 400, body: cursorResult.error });
           }
 
-          const { searchAfter } = cursorResult;
-          const hasOpaqueCursor = (cursor?.trim() ?? '').length > 0;
+          const searchAfter = cursorResult.searchAfter;
 
           let ruleIds: string[] | undefined;
           let warnings: WarningSchema[] | undefined;
 
-          const includeCounts = aggregations?.counts ?? [];
+          const categoryCounts = aggregations?.counts ?? [];
 
           let counts: FacetCounts | undefined;
 
           const rules = await findRules({
             rulesClient,
             perPage: per_page,
-            page: hasOpaqueCursor ? undefined : page,
+            page: searchAfter ? undefined : page,
             sortField,
             sortOrder,
             filter: combinedKql,
@@ -112,19 +112,22 @@ export const findRulesWithFacetsRoute = (router: SecuritySolutionPluginRouter, l
             searchAfter,
           });
 
-          if (includeCounts.length > 0) {
+          if (categoryCounts.length > 0) {
             counts = await computeGranularFacetCounts({
               rulesClient,
               filter: combinedKql,
               ruleIds,
-              categories: includeCounts,
+              categories: categoryCounts,
             });
           }
 
           const base = transformFindAlerts(rules, warnings);
 
           const nextCursor =
-            sortField != null && sortOrder != null && rules.searchAfter
+            sortField != null &&
+            sortOrder != null &&
+            rules.searchAfter &&
+            (page * per_page >= MAX_RESULTS_WINDOW || searchAfter)
               ? encodeFindRulesWithFacetsCursor({
                   searchAfter: rules.searchAfter,
                   sortField,

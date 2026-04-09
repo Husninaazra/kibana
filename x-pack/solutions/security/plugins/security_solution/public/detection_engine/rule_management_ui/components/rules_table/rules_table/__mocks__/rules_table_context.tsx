@@ -24,7 +24,7 @@ export const useRulesTableContextMock = {
         total: 0,
       },
       filterOptions: {
-        filter: '',
+        search: '',
         tags: [],
         showCustomRules: false,
         showElasticRules: false,

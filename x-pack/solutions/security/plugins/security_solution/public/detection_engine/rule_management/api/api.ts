@@ -187,7 +187,7 @@ export const previewRule = async ({
  */
 export const fetchRules = async ({
   filterOptions = {
-    filter: '',
+    search: '',
     showCustomRules: false,
     showElasticRules: false,
     tags: [],
