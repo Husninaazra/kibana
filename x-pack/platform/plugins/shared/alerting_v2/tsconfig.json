@@ -92,6 +92,7 @@
     "@kbn/shared-ux-page-kibana-template",
     "@kbn/core-http-browser",
     "@kbn/utility-types",
+    "@kbn/share-plugin",
     "@kbn/usage-collection-plugin"
   ],
   "exclude": ["target/**/*"]

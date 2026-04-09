@@ -19,6 +19,7 @@ export {
   getESQLWithSafeLimit,
   appendToESQLQuery,
   appendWhereClauseToESQLQuery,
+  escapeEsqlStringValue,
   appendStatsByToQuery,
   appendLimitToQuery,
   buildMetricsInfoQuery,

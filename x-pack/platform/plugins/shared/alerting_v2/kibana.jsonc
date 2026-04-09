@@ -21,6 +21,7 @@
       "security",
       "encryptedSavedObjects",
       "workflowsManagement",
+      "share",
       "expressions",
       "uiActions",
       "fieldFormats",
