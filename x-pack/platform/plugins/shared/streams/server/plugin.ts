@@ -247,6 +247,7 @@ export class StreamsPlugin
       logger: this.logger,
       telemetry: telemetryClient,
       server: this.server,
+      patternExtractionService: this.patternExtractionService!,
     });
 
     plugins.features.registerKibanaFeature({

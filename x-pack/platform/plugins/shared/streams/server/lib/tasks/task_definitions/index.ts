@@ -14,13 +14,16 @@ import { createStreamsInsightsDiscoveryTask } from '../../sig_events/tasks/insig
 import { createStreamsSignificantEventsQueriesGenerationTask } from '../../sig_events/tasks/significant_events_queries_generation';
 import type { EbtTelemetryClient } from '../../telemetry';
 import { createStreamsFeaturesIdentificationTask } from './features_identification';
+import { createStreamsPipelineSuggestionTask } from './pipeline_suggestion';
 import { createStreamsOnboardingTask } from './onboarding';
+import type { IPatternExtractionService } from '../../pattern_extraction/pattern_extraction_service';
 
 export interface TaskContext {
   logger: Logger;
   getScopedClients: GetScopedClients;
   telemetry: EbtTelemetryClient;
   server: StreamsServer;
+  patternExtractionService: IPatternExtractionService;
 }
 
 export function createTaskDefinitions(taskContext: TaskContext) {
@@ -29,6 +32,7 @@ export function createTaskDefinitions(taskContext: TaskContext) {
     ...createStreamsSignificantEventsQueriesGenerationTask(taskContext),
     ...createStreamsFeaturesIdentificationTask(taskContext),
     ...createStreamsInsightsDiscoveryTask(taskContext),
+    ...createStreamsPipelineSuggestionTask(taskContext),
     ...createStreamsOnboardingTask(taskContext),
   } satisfies TaskDefinitionRegistry;
 }

@@ -54,6 +54,8 @@ export interface InteractiveModeContext {
   stepRefs: StepActorRef[];
   // Initial step refs from persisted definition (for change detection)
   initialStepRefs: StepActorRef[];
+  /** Processing steps from the last loaded stream definition; used to restore after dismissing a suggestion */
+  persistedProcessingSteps: StreamlangDSL['steps'];
   // Parent machine ref for communication
   parentRef: InteractiveModeParentRef;
   // Privileges for this stream
@@ -64,10 +66,19 @@ export interface InteractiveModeContext {
   streamName: string;
   // AI suggested pipeline suggestion, if any.
   suggestedPipeline?: StreamlangDSL;
+  // Absolute deadline (ms since epoch) after which suggestion polling stops
+  suggestionPollingDeadline?: number;
   // Currently selected condition for filtering steps
   selectedConditionId?: string;
   // Shared grok collection for pattern definitions
   grokCollection: GrokCollection;
+  // Error message from failed pipeline suggestion task
+  suggestionError?: string;
+  /**
+   * True after the user clicks generate/regenerate this session. Used to avoid
+   * surfacing background suggestion tasks on a cold page load.
+   */
+  pipelineSuggestionInitiatedThisSession: boolean;
 }
 
 export interface InteractiveModeInput {

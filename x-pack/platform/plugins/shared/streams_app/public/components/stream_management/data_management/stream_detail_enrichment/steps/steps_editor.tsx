@@ -24,7 +24,7 @@ import { css } from '@emotion/react';
 import { isEmpty } from 'lodash';
 import { FormattedMessage } from '@kbn/i18n-react';
 import { flattenObjectNestedLast } from '@kbn/object-utils';
-import type { FlattenRecord } from '@kbn/streams-schema';
+import { Streams, type FlattenRecord } from '@kbn/streams-schema';
 import { validationErrorTypeLabels } from '@kbn/streamlang';
 import { useAIFeatures } from '../../../../../hooks/use_ai_features';
 import { useStreamDetail } from '../../../../../hooks/use_stream_detail';
@@ -56,7 +56,11 @@ const calloutTitleWeight = css`
   font-weight: 450;
 `;
 
-const ErrorPanel = React.memo(() => {
+interface ErrorPanelProps {
+  showBottomBar: boolean;
+}
+
+const ErrorPanel = React.memo<ErrorPanelProps>(({ showBottomBar }) => {
   const simulation = useSimulatorSelector((snapshot) => snapshot.context.simulation);
 
   const validationErrors = useStreamEnrichmentSelector((state) =>
@@ -112,149 +116,155 @@ const ErrorPanel = React.memo(() => {
     (errors.mappingFailures.length > 0 ? 1 : 0);
 
   return (
-    <EuiPanel paddingSize="m" grow={false} hasBorder={true}>
-      <EuiAccordion
-        id="error-panel-accordion"
-        buttonContent={
-          <EuiFlexGroup gutterSize="xs" alignItems="center">
-            <EuiFlexItem>
-              <EuiIcon type="warningFill" color="danger" aria-hidden={true} />
-            </EuiFlexItem>
-            <EuiTextColor color="danger">
-              <strong>
-                {i18n.translate(
-                  'xpack.streams.streamDetailView.managementTab.enrichment.errorPanel.title',
-                  {
-                    defaultMessage:
-                      '{count, plural, one {# Validation error or issue} other {# Validation errors or issues}}',
-                    values: { count: errorCount },
-                  }
+    <div
+      css={css`
+        ${showBottomBar ? 'margin-bottom: 30px;' : ''}
+      `}
+    >
+      <EuiPanel paddingSize="m" grow={false} hasBorder={true}>
+        <EuiAccordion
+          id="error-panel-accordion"
+          buttonContent={
+            <EuiFlexGroup gutterSize="xs" alignItems="center">
+              <EuiFlexItem>
+                <EuiIcon type="warningFill" color="danger" aria-hidden={true} />
+              </EuiFlexItem>
+              <EuiTextColor color="danger">
+                <strong>
+                  {i18n.translate(
+                    'xpack.streams.streamDetailView.managementTab.enrichment.errorPanel.title',
+                    {
+                      defaultMessage:
+                        '{count, plural, one {# Validation error or issue} other {# Validation errors or issues}}',
+                      values: { count: errorCount },
+                    }
+                  )}
+                </strong>
+              </EuiTextColor>
+            </EuiFlexGroup>
+          }
+        >
+          <EuiFlexGroup gutterSize="s" direction="column">
+            <EuiSpacer size="s" />
+            {allValidationErrors.map((error, idx) => {
+              const errorTypeLabel = validationErrorTypeLabels[error.type];
+              return (
+                <EuiCallOut key={idx} color="danger" size="s" title={errorTypeLabel}>
+                  {error.message}
+                </EuiCallOut>
+              );
+            })}
+            {errors.definition_error && (
+              <EuiCallOut
+                announceOnMount
+                color="danger"
+                size="s"
+                title={i18n.translate(
+                  'xpack.streams.streamDetailView.managementTab.enrichment.definitionError',
+                  { defaultMessage: 'Please fix this error before saving' }
                 )}
-              </strong>
-            </EuiTextColor>
-          </EuiFlexGroup>
-        }
-      >
-        <EuiFlexGroup gutterSize="s" direction="column">
-          <EuiSpacer size="s" />
-          {allValidationErrors.map((error, idx) => {
-            const errorTypeLabel = validationErrorTypeLabels[error.type];
-            return (
-              <EuiCallOut key={idx} color="danger" size="s" title={errorTypeLabel}>
-                {error.message}
+              >
+                {errors.definition_error.message}
               </EuiCallOut>
-            );
-          })}
-          {errors.definition_error && (
-            <EuiCallOut
-              announceOnMount
-              color="danger"
-              size="s"
-              title={i18n.translate(
-                'xpack.streams.streamDetailView.managementTab.enrichment.definitionError',
-                { defaultMessage: 'Please fix this error before saving' }
-              )}
-            >
-              {errors.definition_error.message}
-            </EuiCallOut>
-          )}
-          {!isEmpty(errors.ignoredFields) && (
-            <EuiPanel paddingSize="s" hasShadow={false} grow={false} color="danger">
-              <EuiAccordion
-                id="ignored-fields-failures-accordion"
-                buttonContent={
-                  <EuiTitle size="xxs" css={calloutTitleWeight}>
-                    <h4>
-                      <EuiTextColor color="danger">
-                        {i18n.translate(
-                          'xpack.streams.streamDetailView.managementTab.enrichment.ignoredFieldsFailure.title',
-                          { defaultMessage: 'Malformed fields detected.' }
-                        )}
-                      </EuiTextColor>
-                    </h4>
-                  </EuiTitle>
-                }
-              >
-                <EuiSpacer size="xs" />
-                <EuiText size="xs">
-                  <p>
-                    <FormattedMessage
-                      id="xpack.streams.streamDetailView.managementTab.enrichment.ignoredFieldsFailure.fieldsList"
-                      defaultMessage="Some fields are malformed and won't be stored correctly: {fields}"
-                      values={{
-                        fields: errors.ignoredFields.map((field) => (
-                          <>
-                            <EuiCode key={field}>{field}</EuiCode>{' '}
-                          </>
-                        )),
-                      }}
-                    />
-                  </p>
-                  <p>
-                    {i18n.translate(
-                      'xpack.streams.streamDetailView.managementTab.enrichment.ignoredFieldsFailure.causesLabel',
-                      {
-                        defaultMessage:
-                          'This can happen due to type mismatches or fields exceeding configured limits.',
-                      }
-                    )}
-                  </p>
-                  <p>
-                    {i18n.translate(
-                      'xpack.streams.streamDetailView.managementTab.enrichment.ignoredFieldsFailure.suggestionsLabel',
-                      {
-                        defaultMessage:
-                          'Check your field mappings, add processors to normalize values, or remove the conflicting fields.',
-                      }
-                    )}
-                  </p>
-                </EuiText>
-              </EuiAccordion>
-            </EuiPanel>
-          )}
-          {!isEmpty(errors.mappingFailures) && (
-            <EuiPanel paddingSize="s" hasShadow={false} grow={false} color="danger">
-              <EuiAccordion
-                id="mapping-failures-accordion"
-                buttonContent={
-                  <EuiTitle size="xxs" css={calloutTitleWeight}>
-                    <h4>
-                      <EuiTextColor color="danger">
-                        {i18n.translate(
-                          'xpack.streams.streamDetailView.managementTab.enrichment.fieldMappingsFailure.title',
-                          {
-                            defaultMessage: 'Field conflicts during simulation',
-                          }
-                        )}
-                      </EuiTextColor>
-                    </h4>
-                  </EuiTitle>
-                }
-              >
-                <EuiSpacer size="xs" />
-                <EuiText size="xs">
-                  <p>
-                    <FormattedMessage
-                      id="xpack.streams.streamDetailView.managementTab.enrichment.fieldMappingsFailure.fieldsList"
-                      defaultMessage="These are some mapping failures that occurred during the simulation:"
-                    />
-                  </p>
-                  <ul>
-                    {errors.mappingFailures.map((failureMessage, id) => (
-                      <li key={id}>
-                        <EuiText css={clampTwoLines} size="xs">
-                          {failureMessage}
-                        </EuiText>
-                      </li>
-                    ))}
-                  </ul>
-                </EuiText>
-              </EuiAccordion>
-            </EuiPanel>
-          )}
-        </EuiFlexGroup>
-      </EuiAccordion>
-    </EuiPanel>
+            )}
+            {!isEmpty(errors.ignoredFields) && (
+              <EuiPanel paddingSize="s" hasShadow={false} grow={false} color="danger">
+                <EuiAccordion
+                  id="ignored-fields-failures-accordion"
+                  buttonContent={
+                    <EuiTitle size="xxs" css={calloutTitleWeight}>
+                      <h4>
+                        <EuiTextColor color="danger">
+                          {i18n.translate(
+                            'xpack.streams.streamDetailView.managementTab.enrichment.ignoredFieldsFailure.title',
+                            { defaultMessage: 'Malformed fields detected.' }
+                          )}
+                        </EuiTextColor>
+                      </h4>
+                    </EuiTitle>
+                  }
+                >
+                  <EuiSpacer size="xs" />
+                  <EuiText size="xs">
+                    <p>
+                      <FormattedMessage
+                        id="xpack.streams.streamDetailView.managementTab.enrichment.ignoredFieldsFailure.fieldsList"
+                        defaultMessage="Some fields are malformed and won't be stored correctly: {fields}"
+                        values={{
+                          fields: errors.ignoredFields.map((field) => (
+                            <>
+                              <EuiCode key={field}>{field}</EuiCode>{' '}
+                            </>
+                          )),
+                        }}
+                      />
+                    </p>
+                    <p>
+                      {i18n.translate(
+                        'xpack.streams.streamDetailView.managementTab.enrichment.ignoredFieldsFailure.causesLabel',
+                        {
+                          defaultMessage:
+                            'This can happen due to type mismatches or fields exceeding configured limits.',
+                        }
+                      )}
+                    </p>
+                    <p>
+                      {i18n.translate(
+                        'xpack.streams.streamDetailView.managementTab.enrichment.ignoredFieldsFailure.suggestionsLabel',
+                        {
+                          defaultMessage:
+                            'Check your field mappings, add processors to normalize values, or remove the conflicting fields.',
+                        }
+                      )}
+                    </p>
+                  </EuiText>
+                </EuiAccordion>
+              </EuiPanel>
+            )}
+            {!isEmpty(errors.mappingFailures) && (
+              <EuiPanel paddingSize="s" hasShadow={false} grow={false} color="danger">
+                <EuiAccordion
+                  id="mapping-failures-accordion"
+                  buttonContent={
+                    <EuiTitle size="xxs" css={calloutTitleWeight}>
+                      <h4>
+                        <EuiTextColor color="danger">
+                          {i18n.translate(
+                            'xpack.streams.streamDetailView.managementTab.enrichment.fieldMappingsFailure.title',
+                            {
+                              defaultMessage: 'Field conflicts during simulation',
+                            }
+                          )}
+                        </EuiTextColor>
+                      </h4>
+                    </EuiTitle>
+                  }
+                >
+                  <EuiSpacer size="xs" />
+                  <EuiText size="xs">
+                    <p>
+                      <FormattedMessage
+                        id="xpack.streams.streamDetailView.managementTab.enrichment.fieldMappingsFailure.fieldsList"
+                        defaultMessage="These are some mapping failures that occurred during the simulation:"
+                      />
+                    </p>
+                    <ul>
+                      {errors.mappingFailures.map((failureMessage, id) => (
+                        <li key={id}>
+                          <EuiText css={clampTwoLines} size="xs">
+                            {failureMessage}
+                          </EuiText>
+                        </li>
+                      ))}
+                    </ul>
+                  </EuiText>
+                </EuiAccordion>
+              </EuiPanel>
+            )}
+          </EuiFlexGroup>
+        </EuiAccordion>
+      </EuiPanel>
+    </div>
   );
 });
 
@@ -268,17 +278,26 @@ export const StepsEditor = React.memo(() => {
   );
 
   // Pipeline suggestion state
-  const isLoadingSuggestion = useInteractiveModeSelector((snapshot) =>
-    snapshot.matches({ pipelineSuggestion: 'generatingSuggestion' })
+  const isLoadingSuggestion = useInteractiveModeSelector(
+    (snapshot) =>
+      snapshot.matches({ pipelineSuggestion: 'submittingSuggestionTask' }) ||
+      snapshot.matches({ pipelineSuggestion: 'checkingSuggestionStatus' }) ||
+      snapshot.matches({ pipelineSuggestion: 'waitingForCompletion' })
   );
   const suggestedPipeline = useInteractiveModeSelector(
     (snapshot) => snapshot.context.suggestedPipeline
   );
   const isViewingSuggestion = useInteractiveModeSelector((snapshot) =>
-    snapshot.matches({ pipelineSuggestion: 'viewingSuggestion' })
+    snapshot.matches({ pipelineSuggestion: 'completed' })
   );
   const isNoSuggestionsFound = useInteractiveModeSelector((snapshot) =>
     snapshot.matches({ pipelineSuggestion: 'noSuggestionsFound' })
+  );
+  const isSuggestionFailed = useInteractiveModeSelector((snapshot) =>
+    snapshot.matches({ pipelineSuggestion: 'suggestionFailed' })
+  );
+  const suggestionError = useInteractiveModeSelector(
+    (snapshot) => snapshot.context.suggestionError
   );
 
   // Pipeline suggestion events
@@ -294,70 +313,35 @@ export const StepsEditor = React.memo(() => {
   }, [samples]);
 
   const hasSteps = !isEmpty(stepRefs);
+  const hasChanges = useStreamEnrichmentSelector((state) => state.context.hasChanges);
 
   const aiFeatures = useAIFeatures();
   const {
     definition: { stream },
   } = useStreamDetail();
 
+  const savedDefinitionHasProcessingPipeline = useMemo(() => {
+    if (!Streams.ingest.all.Definition.is(stream)) {
+      return false;
+    }
+    return stream.ingest.processing.steps.length > 0;
+  }, [stream]);
+
   const canUsePipelineSuggestions = aiFeatures && aiFeatures.enabled && hasValidMessageFields;
   const canUsePipelineSuggestionsPending =
     aiFeatures !== null && (aiFeatures.loading || (aiFeatures.enabled && isLoadingSamples));
 
   if (aiFeatures && aiFeatures.enabled) {
+    // Show loading prompt only once we know there's an in-progress task.
+    // Don't show during the initial existing-task status check to avoid a flash.
     if (isLoadingSuggestion) {
       return (
         <SuggestionLoadingPrompt
           onCancel={() => {
             cancelSuggestion();
           }}
+          showBackgroundMessage={!savedDefinitionHasProcessingPipeline}
         />
-      );
-    }
-
-    if (isNoSuggestionsFound) {
-      return (
-        <NoStepsEmptyPrompt canUsePipelineSuggestions={!!canUsePipelineSuggestions}>
-          <div css={{ maxWidth: 400, margin: '0 auto', textAlign: 'left' }}>
-            <EuiCallOut
-              announceOnMount
-              title={i18n.translate(
-                'xpack.streams.streamDetailView.managementTab.enrichment.pipelineSuggestion.noSuggestionsTitle',
-                { defaultMessage: 'Could not generate suggestions' }
-              )}
-              color="primary"
-              size="s"
-              onDismiss={() => clearSuggestedSteps()}
-            >
-              <p>
-                {i18n.translate(
-                  'xpack.streams.streamDetailView.managementTab.enrichment.pipelineSuggestion.noSuggestionsDescription',
-                  {
-                    defaultMessage:
-                      'The AI assistant was unable to generate pipeline suggestions for your data. You can try again.',
-                  }
-                )}
-              </p>
-              <EuiSpacer size="s" />
-              <EuiFlexGroup gutterSize="s" justifyContent="flexEnd">
-                <EuiFlexItem grow={false}>
-                  <GenerateSuggestionButton
-                    aiFeatures={aiFeatures}
-                    size="s"
-                    onClick={(connectorId) =>
-                      suggestPipeline({ connectorId, streamName: stream.name })
-                    }
-                    isLoading={false}
-                  >
-                    {i18n.translate('xpack.streams.stepsEditor.tryAgainButtonLabel', {
-                      defaultMessage: 'Try again',
-                    })}
-                  </GenerateSuggestionButton>
-                </EuiFlexItem>
-              </EuiFlexGroup>
-            </EuiCallOut>
-          </div>
-        </NoStepsEmptyPrompt>
       );
     }
 
@@ -412,7 +396,101 @@ export const StepsEditor = React.memo(() => {
         </NoStepsEmptyPrompt>
       )}
       <EuiSpacer size="m" />
-      <ErrorPanel />
+      <ErrorPanel showBottomBar={hasChanges} />
+      {isNoSuggestionsFound && (
+        <NoSuggestionsPanel showBottomBar={hasChanges} onDismiss={clearSuggestedSteps} />
+      )}
+      {isSuggestionFailed && (
+        <SuggestionFailedPanel
+          showBottomBar={hasChanges}
+          errorMessage={suggestionError}
+          onDismiss={clearSuggestedSteps}
+        />
+      )}
     </>
   );
 });
+
+interface NoSuggestionsPanelProps {
+  showBottomBar: boolean;
+  onDismiss: () => void;
+}
+
+const NoSuggestionsPanel = React.memo<NoSuggestionsPanelProps>(({ showBottomBar, onDismiss }) => {
+  return (
+    <div
+      css={css`
+        ${showBottomBar ? 'margin-bottom: 30px;' : ''}
+      `}
+    >
+      <EuiCallOut
+        announceOnMount
+        title={i18n.translate(
+          'xpack.streams.streamDetailView.managementTab.enrichment.pipelineSuggestion.noSuggestionsTitle',
+          { defaultMessage: 'Could not generate suggestions' }
+        )}
+        color="warning"
+        size="s"
+        onDismiss={onDismiss}
+      >
+        <p>
+          {i18n.translate(
+            'xpack.streams.streamDetailView.managementTab.enrichment.pipelineSuggestion.noSuggestionsDescription',
+            {
+              defaultMessage:
+                'The AI assistant was unable to generate pipeline suggestions for your data. You can try again.',
+            }
+          )}
+        </p>
+      </EuiCallOut>
+    </div>
+  );
+});
+
+interface SuggestionFailedPanelProps {
+  showBottomBar: boolean;
+  errorMessage?: string;
+  onDismiss: () => void;
+}
+
+const SuggestionFailedPanel = React.memo<SuggestionFailedPanelProps>(
+  ({ showBottomBar, errorMessage, onDismiss }) => {
+    return (
+      <div
+        css={css`
+          ${showBottomBar ? 'margin-bottom: 30px;' : ''}
+        `}
+      >
+        <EuiCallOut
+          announceOnMount
+          title={i18n.translate(
+            'xpack.streams.streamDetailView.managementTab.enrichment.pipelineSuggestion.failedPanelTitle',
+            { defaultMessage: 'Suggestion generation failed' }
+          )}
+          color="warning"
+          size="s"
+          onDismiss={onDismiss}
+        >
+          <p>
+            {errorMessage
+              ? i18n.translate(
+                  'xpack.streams.streamDetailView.managementTab.enrichment.pipelineSuggestion.failedPanelDescriptionWithError',
+                  {
+                    defaultMessage:
+                      'Last time there was an issue generating the suggestion: {errorMessage}. Please try again. If it keeps happening, let us know.',
+                    values: { errorMessage },
+                  }
+                )
+              : i18n.translate(
+                  'xpack.streams.streamDetailView.managementTab.enrichment.pipelineSuggestion.failedPanelDescription',
+                  {
+                    defaultMessage:
+                      'Last time there was an issue generating the suggestion. Please try again. If it keeps happening, let us know.',
+                  }
+                )}
+          </p>
+        </EuiCallOut>
+      </div>
+    );
+  }
+);

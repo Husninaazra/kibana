@@ -8,8 +8,12 @@
 import type { Client } from '@elastic/elasticsearch';
 import type { KbnClient } from '@kbn/scout';
 import type { StreamlangDSL } from '@kbn/streamlang';
-import type { ProcessingSimulationResponse, FlattenRecord } from '@kbn/streams-schema';
-import { findSSEEventData } from '../shared_helpers';
+import {
+  TaskStatus,
+  type TaskResult,
+  type ProcessingSimulationResponse,
+  type FlattenRecord,
+} from '@kbn/streams-schema';
 import type {
   PipelineSuggestionEvaluationExample,
   PipelineSuggestionGroundTruth,
@@ -113,31 +117,87 @@ const prepareSampleDocuments = async (
   throw new Error(`Example must provide either sample_documents or sample_document_count`);
 };
 
+type PipelineSuggestionTaskStatus = TaskResult<{ pipeline: StreamlangDSL | null }>;
+type CompletedPipelineSuggestionTaskStatus = PipelineSuggestionTaskStatus & {
+  status: TaskStatus.Completed | TaskStatus.Acknowledged;
+  pipeline: StreamlangDSL | null;
+};
+
 /**
- * Call the pipeline suggestion API and parse the SSE response.
+ * Schedule and poll the background pipeline suggestion task until completion.
  */
-const suggestPipeline = async (
-  kbnClient: KbnClient,
-  streamName: string,
-  connectorId: string,
-  documents: FlattenRecord[]
-): Promise<{ pipeline: StreamlangDSL | null; rawResponse: string }> => {
-  const response = await kbnClient.request({
+const waitForPipelineSuggestionResult = async (params: {
+  kbnClient: KbnClient;
+  streamName: string;
+  connectorId: string;
+  documents: FlattenRecord[];
+  fieldName: string;
+  sampleMessages: string[];
+  timeoutMs?: number;
+  pollIntervalMs?: number;
+}): Promise<CompletedPipelineSuggestionTaskStatus> => {
+  const { kbnClient, streamName, connectorId, documents, fieldName, sampleMessages } = params;
+  const timeoutMs = params.timeoutMs ?? 300_000;
+  const pollIntervalMs = params.pollIntervalMs ?? 1_000;
+
+  await kbnClient.request({
     method: 'POST',
-    path: `/internal/streams/${streamName}/_suggest_processing_pipeline`,
+    path: `/internal/streams/${streamName}/_pipeline_suggestion/_task`,
     body: {
-      connector_id: connectorId,
+      action: 'schedule' as const,
+      connectorId,
       documents,
+      fieldName,
+      sampleMessages,
     },
   });
 
-  const rawResponse = response.data as string;
-  const data = findSSEEventData<{ pipeline: StreamlangDSL }>(
-    rawResponse,
-    'suggested_processing_pipeline'
-  );
+  const startedAt = Date.now();
+  let rescheduled = false;
 
-  return { pipeline: data?.pipeline ?? null, rawResponse };
+  while (true) {
+    const statusResponse = await kbnClient.request({
+      method: 'GET',
+      path: `/internal/streams/${streamName}/_pipeline_suggestion/_status`,
+    });
+
+    const result = statusResponse.data as PipelineSuggestionTaskStatus;
+
+    if (result.status === TaskStatus.Completed || result.status === TaskStatus.Acknowledged) {
+      return result as CompletedPipelineSuggestionTaskStatus;
+    }
+
+    if (result.status === TaskStatus.Failed) {
+      throw new Error((result as { error?: string }).error ?? 'Pipeline suggestion task failed');
+    }
+
+    if (result.status === TaskStatus.Stale) {
+      if (!rescheduled) {
+        rescheduled = true;
+        await kbnClient.request({
+          method: 'POST',
+          path: `/internal/streams/${streamName}/_pipeline_suggestion/_task`,
+          body: {
+            action: 'schedule' as const,
+            connectorId,
+            documents,
+            fieldName,
+            sampleMessages,
+          },
+        });
+      } else {
+        throw new Error('Pipeline suggestion task became stale after reschedule');
+      }
+    }
+
+    if (Date.now() - startedAt > timeoutMs) {
+      throw new Error(
+        `Timed out waiting for pipeline suggestion task (last status: ${result.status})`
+      );
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, pollIntervalMs));
+  }
 };
 
 /**
@@ -182,15 +242,13 @@ const buildEmptyPipelineResult = (
   expected: PipelineSuggestionGroundTruth,
   metadata: PipelineSuggestionEvaluationExample['metadata'],
   {
-    suggestedPipeline,
-    rawResponse,
     documents,
     expectsNoPipeline,
+    taskStatus,
   }: {
-    suggestedPipeline: StreamlangDSL | null;
-    rawResponse: string;
     documents: FlattenRecord[];
     expectsNoPipeline: boolean;
+    taskStatus: string;
   }
 ): PipelineSuggestionResult => {
   if (expectsNoPipeline) {
@@ -221,12 +279,11 @@ const buildEmptyPipelineResult = (
     };
   }
 
-  const responsePreview = rawResponse.slice(0, 1000);
   const bodyPreview = (documents[0]?.['body.text'] as string | undefined)?.slice(0, 200);
 
   throw new Error(
     `Pipeline suggestion returned null/empty for ${input.stream_name}. ` +
-      `Response preview: ${responsePreview}. ` +
+      `Task status: ${taskStatus}. ` +
       `Sample document body.text: ${bodyPreview}. ` +
       `Document count: ${documents.length}`
   );
@@ -293,12 +350,31 @@ export const runPipelineSuggestion = async (
 
   try {
     const documents = await prepareSampleDocuments(input, esClient);
-    const { pipeline: suggestedPipeline, rawResponse } = await suggestPipeline(
+
+    const fieldName = 'body.text';
+    const sampleMessages = documents
+      .map((doc) => doc[fieldName])
+      .filter((msg): msg is string => typeof msg === 'string');
+
+    const taskResult = await waitForPipelineSuggestionResult({
       kbnClient,
-      input.stream_name,
-      connector.id,
-      documents
-    );
+      streamName: input.stream_name,
+      connectorId: connector.id,
+      documents,
+      fieldName,
+      sampleMessages,
+    });
+
+    const suggestedPipeline = taskResult.pipeline ?? null;
+
+    // Best-effort cleanup
+    await kbnClient
+      .request({
+        method: 'POST',
+        path: `/internal/streams/${input.stream_name}/_pipeline_suggestion/_task`,
+        body: { action: 'acknowledge' as const },
+      })
+      .catch(() => undefined);
 
     const expectsNoPipeline =
       expected.expected_processors.parsing === undefined &&
@@ -308,10 +384,9 @@ export const runPipelineSuggestion = async (
 
     if (isEmptyPipeline) {
       return buildEmptyPipelineResult(input, expected, metadata, {
-        suggestedPipeline,
-        rawResponse,
         documents,
         expectsNoPipeline,
+        taskStatus: taskResult.status,
       });
     }
 

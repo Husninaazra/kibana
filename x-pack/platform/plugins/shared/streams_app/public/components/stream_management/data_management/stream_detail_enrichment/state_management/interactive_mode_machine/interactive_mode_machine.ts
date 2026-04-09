@@ -13,9 +13,13 @@ import {
   convertUIStepsToDSL,
   isActionBlock,
   isConditionBlock,
+  streamlangDSLSchema,
   type StreamlangProcessorDefinition,
 } from '@kbn/streamlang';
 import type { StreamlangConditionBlock, StreamlangDSL } from '@kbn/streamlang/types/streamlang';
+import { TaskStatus } from '@kbn/streams-schema';
+import { i18n } from '@kbn/i18n';
+import { isHttpFetchError } from '@kbn/server-route-repository-client';
 import { getPlaceholderFor } from '@kbn/xstate-utils';
 import type { MachineImplementationsFrom } from 'xstate';
 import {
@@ -27,6 +31,7 @@ import {
   type ActorRefFrom,
   type SnapshotFrom,
 } from 'xstate';
+import { postPipelineSuggestionTaskByAction } from '../../../../../../lib/pipeline_suggestion_repository';
 import { getDefaultGrokProcessor, stepConverter } from '../../utils';
 import { selectPreviewRecords } from '../simulation_state_machine/selectors';
 import { stepMachine } from '../steps_state_machine';
@@ -42,7 +47,9 @@ import { collectDescendantStepIds } from '../utils';
 import { selectWhetherAnyProcessorBeforePersisted } from './selectors';
 import {
   createNotifySuggestionFailureNotifier,
-  createSuggestPipelineActor,
+  createLoadExistingSuggestionActor,
+  createSchedulePipelineSuggestionTaskActor,
+  createGetPipelineSuggestionStatusActor,
 } from './suggest_pipeline_actor';
 import type {
   InteractiveModeContext,
@@ -57,11 +64,48 @@ import {
   type StepSpawner,
 } from './utils';
 import { isNoSuggestionsError } from '../../steps/blocks/action/utils/no_suggestions_error';
+import { getFormattedError } from '../../../../../../util/errors';
 
 export type InteractiveModeActorRef = ActorRefFrom<typeof interactiveModeMachine>;
 export type InteractiveModeSnapshot = SnapshotFrom<typeof interactiveModeMachine>;
 
 const createId = htmlIdGenerator();
+
+const PIPELINE_SUGGESTION_POLLING_INTERVAL_MS = 2000;
+const PIPELINE_SUGGESTION_MAX_POLLING_TIME_MS = 5 * 60 * 1000; // 5 minutes
+
+/**
+ * Fire-and-forget task writes can race (e.g. acknowledge after the task was already cleared).
+ * Only surface unexpected failures so operators and users can spot network or server issues.
+ */
+const isBenignPipelineSuggestionTaskWriteError = (error: unknown): boolean => {
+  if (!isHttpFetchError(error)) {
+    return false;
+  }
+  const status = error.response?.status;
+  return status === 404 || status === 409;
+};
+
+const notifyPipelineSuggestionTaskWriteFailed = (
+  toasts: InteractiveModeMachineDeps['toasts'],
+  action: 'cancel' | 'acknowledge' | 'delete',
+  error: unknown
+) => {
+  const formattedError = getFormattedError(error);
+  const title =
+    action === 'cancel'
+      ? i18n.translate('xpack.streams.pipelineSuggestion.cancelTaskFailedTitle', {
+          defaultMessage: 'Could not cancel pipeline suggestion',
+        })
+      : action === 'acknowledge'
+      ? i18n.translate('xpack.streams.pipelineSuggestion.acknowledgeTaskFailedTitle', {
+          defaultMessage: 'Could not clear pipeline suggestion on the server',
+        })
+      : i18n.translate('xpack.streams.pipelineSuggestion.deleteTaskFailedTitle', {
+          defaultMessage: 'Could not delete pipeline suggestion task',
+        });
+  toasts.addError(formattedError, { title });
+};
 
 export const interactiveModeMachine = setup({
   types: {
@@ -71,10 +115,15 @@ export const interactiveModeMachine = setup({
   },
   actors: {
     stepMachine,
-    suggestPipeline: getPlaceholderFor(createSuggestPipelineActor),
+    loadExistingSuggestion: getPlaceholderFor(createLoadExistingSuggestionActor),
+    schedulePipelineSuggestionTask: getPlaceholderFor(createSchedulePipelineSuggestionTaskActor),
+    getPipelineSuggestionStatus: getPlaceholderFor(createGetPipelineSuggestionStatusActor),
   },
   actions: {
     notifySuggestionFailure: (_, __: { event: { error: unknown } }) => {},
+    cancelSuggestionTask: (_, __: { streamName: string }) => {},
+    acknowledgeSuggestionTask: (_, __: { streamName: string }) => {},
+    deleteSuggestionTask: (_, __: { streamName: string }) => {},
     addProcessor: assign(
       (
         assignArgs,
@@ -379,6 +428,17 @@ export const interactiveModeMachine = setup({
       suggestedPipeline: params.pipeline,
     })),
     clearSuggestion: assign({ suggestedPipeline: undefined }),
+    storeSuggestionError: assign((_, params: { error: string }) => ({
+      suggestionError: params.error,
+    })),
+    clearSuggestionError: assign({ suggestionError: undefined }),
+    setSuggestionPollingDeadline: assign({
+      suggestionPollingDeadline: () => Date.now() + PIPELINE_SUGGESTION_MAX_POLLING_TIME_MS,
+    }),
+    clearSuggestionPollingDeadline: assign({ suggestionPollingDeadline: undefined }),
+    setPipelineSuggestionInitiatedThisSession: assign({
+      pipelineSuggestionInitiatedThisSession: true,
+    }),
   },
   guards: {
     hasStagedChanges: ({ context }) => {
@@ -401,6 +461,15 @@ export const interactiveModeMachine = setup({
     hasSimulatePrivileges: ({ context }) => {
       return context.privileges.simulate;
     },
+    hasNoInitialSteps: ({ context }) => {
+      // Don't show suggestions if stream already has processing steps
+      return context.initialStepRefs.length === 0;
+    },
+    suggestionPollingTimedOut: ({ context }) => {
+      return context.suggestionPollingDeadline !== undefined
+        ? Date.now() > context.suggestionPollingDeadline
+        : false;
+    },
   },
 }).createMachine({
   id: 'interactiveMode',
@@ -421,12 +490,16 @@ export const interactiveModeMachine = setup({
     return {
       stepRefs,
       initialStepRefs: stepRefs,
+      persistedProcessingSteps: input.dsl.steps,
       parentRef: input.parentRef,
       privileges: input.privileges,
       simulationMode: input.simulationMode,
       streamName: input.streamName,
       suggestedPipeline: undefined,
+      suggestionPollingDeadline: undefined,
       grokCollection: input.grokCollection,
+      suggestionError: undefined,
+      pipelineSuggestionInitiatedThisSession: false,
     };
   },
   type: 'parallel',
@@ -443,20 +516,98 @@ export const interactiveModeMachine = setup({
   },
   states: {
     pipelineSuggestion: {
-      initial: 'idle',
+      initial: 'loadingExistingSuggestion',
+      on: {
+        'suggestion.cancel': {
+          target: '.idle',
+          actions: [
+            {
+              type: 'cancelSuggestionTask',
+              params: ({ context }) => ({ streamName: context.streamName }),
+            },
+            { type: 'clearSuggestion' },
+            {
+              type: 'overwriteSteps',
+              params: () => ({ steps: [] }),
+            },
+            { type: 'syncToDSL' },
+            { type: 'sendStepsToSimulator' },
+            { type: 'clearSuggestionPollingDeadline' },
+          ],
+        },
+      },
       states: {
-        idle: {
-          on: {
-            'suggestion.generate': {
-              guard: ({ context }) => context.stepRefs.length === 0,
-              target: 'generatingSuggestion',
+        loadingExistingSuggestion: {
+          invoke: {
+            id: 'loadExistingSuggestionActor',
+            src: 'loadExistingSuggestion',
+            input: ({ context }) => ({
+              streamName: context.streamName,
+            }),
+            onDone: [
+              {
+                // Background completed suggestion on cold load: clear server task, do not show UI
+                guard: ({ event }) => event.output.type === 'completed',
+                target: 'idle',
+                actions: [
+                  {
+                    type: 'acknowledgeSuggestionTask',
+                    params: ({ context }) => ({ streamName: context.streamName }),
+                  },
+                ],
+              },
+              {
+                // Background run in flight on cold load: stay out of polling / loading UI
+                guard: ({ event }) => event.output.type === 'in_progress',
+                target: 'idle',
+              },
+              {
+                guard: ({ event }) => event.output.type === 'failed',
+                target: 'idle',
+                actions: [
+                  {
+                    type: 'deleteSuggestionTask',
+                    params: ({ context }) => ({ streamName: context.streamName }),
+                  },
+                ],
+              },
+              {
+                guard: ({ event }) => event.output.type === 'no_suggestions',
+                target: 'idle',
+                actions: [
+                  {
+                    type: 'acknowledgeSuggestionTask',
+                    params: ({ context }) => ({ streamName: context.streamName }),
+                  },
+                ],
+              },
+              {
+                // For 'none', 'being_canceled' — go to idle
+                target: 'idle',
+              },
+            ],
+            onError: {
+              target: 'idle',
             },
           },
         },
-        generatingSuggestion: {
+        idle: {
+          entry: [{ type: 'clearSuggestionPollingDeadline' }],
+          on: {
+            'suggestion.generate': {
+              guard: ({ context }) => context.stepRefs.length === 0,
+              target: 'submittingSuggestionTask',
+            },
+          },
+        },
+        submittingSuggestionTask: {
+          entry: [
+            { type: 'setPipelineSuggestionInitiatedThisSession' },
+            { type: 'setSuggestionPollingDeadline' },
+          ],
           invoke: {
-            id: 'suggestPipelineActor',
-            src: 'suggestPipeline',
+            id: 'schedulePipelineSuggestionTaskActor',
+            src: 'schedulePipelineSuggestionTask',
             input: ({ context, event }) => {
               assertEvent(event, ['suggestion.generate', 'suggestion.regenerate']);
               // Get preview documents from parent's data sources
@@ -468,81 +619,213 @@ export const interactiveModeMachine = setup({
                 documents,
               };
             },
-            onDone: {
-              target: 'viewingSuggestion',
-              actions: [
-                {
-                  type: 'storeSuggestedPipeline',
-                  params: ({ event }) => ({ pipeline: event.output }),
-                },
-                {
-                  type: 'overwriteSteps',
-                  params: ({ event }) => ({ steps: event.output.steps }),
-                },
-              ],
-            },
+            onDone: { target: 'checkingSuggestionStatus' },
             onError: [
               {
                 guard: ({ event }) => isNoSuggestionsError(event.error),
                 target: 'noSuggestionsFound',
               },
               {
-                target: 'idle',
+                target: 'suggestionFailed',
                 actions: [
+                  { type: 'clearSuggestionPollingDeadline' },
                   {
-                    type: 'notifySuggestionFailure',
-                    params: ({ event }: { event: { error: unknown } }) => ({ event }),
+                    type: 'storeSuggestionError',
+                    params: ({ event }: { event: { error: unknown } }) => ({
+                      error:
+                        event.error instanceof Error
+                          ? event.error.message
+                          : 'Failed to generate pipeline suggestion',
+                    }),
                   },
                 ],
               },
             ],
           },
-          on: {
-            'suggestion.cancel': {
-              target: 'idle',
-              actions: [
-                { type: 'clearSuggestion' },
-                {
-                  type: 'overwriteSteps',
-                  params: () => ({ steps: [] }),
+        },
+        checkingSuggestionStatus: {
+          invoke: {
+            id: 'getPipelineSuggestionStatusActor',
+            src: 'getPipelineSuggestionStatus',
+            input: ({ context }) => ({ streamName: context.streamName }),
+            onDone: [
+              {
+                guard: ({ context, event }) => {
+                  const output = event.output;
+                  return (
+                    context.pipelineSuggestionInitiatedThisSession &&
+                    output.status === TaskStatus.Completed &&
+                    output.pipeline != null
+                  );
                 },
-                { type: 'syncToDSL' },
-                { type: 'sendStepsToSimulator' },
+                target: 'completed',
+                actions: enqueueActions(({ event, enqueue }) => {
+                  const output = event.output as {
+                    status: TaskStatus.Completed;
+                    pipeline: unknown | null;
+                  };
+                  const pipeline = streamlangDSLSchema.parse(output.pipeline);
+                  enqueue({ type: 'storeSuggestedPipeline', params: { pipeline } });
+                  enqueue({ type: 'overwriteSteps', params: { steps: pipeline.steps } });
+                }),
+              },
+              {
+                guard: ({ context, event }) =>
+                  context.pipelineSuggestionInitiatedThisSession &&
+                  event.output.status === TaskStatus.Completed &&
+                  event.output.pipeline == null,
+                target: 'noSuggestionsFound',
+                actions: [{ type: 'clearSuggestionPollingDeadline' }],
+              },
+              {
+                guard: ({ context, event }) =>
+                  context.pipelineSuggestionInitiatedThisSession &&
+                  event.output.status === TaskStatus.Acknowledged,
+                target: 'noSuggestionsFound',
+                actions: [{ type: 'clearSuggestionPollingDeadline' }],
+              },
+              {
+                guard: ({ context, event }) =>
+                  context.pipelineSuggestionInitiatedThisSession &&
+                  event.output.status === TaskStatus.Failed,
+                target: 'suggestionFailed',
+                actions: [
+                  { type: 'clearSuggestionPollingDeadline' },
+                  {
+                    type: 'storeSuggestionError',
+                    params: ({ event }) => ({
+                      error:
+                        event.output.status === TaskStatus.Failed
+                          ? event.output.error
+                          : 'Pipeline suggestion task failed',
+                    }),
+                  },
+                ],
+              },
+              {
+                guard: ({ context, event }) =>
+                  context.pipelineSuggestionInitiatedThisSession &&
+                  (event.output.status === TaskStatus.InProgress ||
+                    event.output.status === TaskStatus.NotStarted ||
+                    event.output.status === TaskStatus.Stale),
+                target: 'waitingForCompletion',
+              },
+              {
+                // BeingCanceled: task is being canceled, go to idle without showing loading screen
+                guard: ({ event }) => event.output.status === TaskStatus.BeingCanceled,
+                target: 'idle',
+                actions: [{ type: 'clearSuggestionPollingDeadline' }],
+              },
+              {
+                target: 'idle',
+                actions: [{ type: 'clearSuggestionPollingDeadline' }],
+              },
+            ],
+            onError: {
+              target: 'suggestionFailed',
+              actions: [
+                { type: 'clearSuggestionPollingDeadline' },
+                {
+                  type: 'storeSuggestionError',
+                  params: ({ event }: { event: { error: unknown } }) => ({
+                    error:
+                      event.error instanceof Error
+                        ? event.error.message
+                        : 'Failed to check pipeline suggestion status',
+                  }),
+                },
               ],
             },
+          },
+        },
+        waitingForCompletion: {
+          after: {
+            [PIPELINE_SUGGESTION_POLLING_INTERVAL_MS]: [
+              {
+                guard: 'suggestionPollingTimedOut',
+                target: 'suggestionFailed',
+                actions: [
+                  { type: 'clearSuggestionPollingDeadline' },
+                  {
+                    type: 'storeSuggestionError',
+                    params: () => ({
+                      error: 'Pipeline suggestion timed out',
+                    }),
+                  },
+                ],
+              },
+              { target: 'checkingSuggestionStatus' },
+            ],
           },
         },
         noSuggestionsFound: {
           on: {
             'suggestion.generate': {
-              target: 'generatingSuggestion',
-            },
-            'suggestion.dismiss': {
-              target: 'idle',
-            },
-          },
-        },
-        viewingSuggestion: {
-          entry: [{ type: 'syncToDSL' }, { type: 'sendStepsToSimulator' }],
-          on: {
-            'suggestion.accept': {
-              target: 'idle',
-              actions: [{ type: 'syncToDSL' }, { type: 'clearSuggestion' }],
+              target: 'submittingSuggestionTask',
             },
             'suggestion.dismiss': {
               target: 'idle',
               actions: [
+                {
+                  type: 'acknowledgeSuggestionTask',
+                  params: ({ context }) => ({ streamName: context.streamName }),
+                },
+              ],
+            },
+          },
+        },
+        suggestionFailed: {
+          on: {
+            'suggestion.generate': {
+              target: 'submittingSuggestionTask',
+              actions: [{ type: 'clearSuggestionError' }],
+            },
+            'suggestion.dismiss': {
+              target: 'idle',
+              actions: [
+                {
+                  type: 'deleteSuggestionTask',
+                  params: ({ context }) => ({ streamName: context.streamName }),
+                },
+                { type: 'clearSuggestionError' },
+              ],
+            },
+          },
+        },
+        completed: {
+          entry: [{ type: 'syncToDSL' }, { type: 'sendStepsToSimulator' }],
+          on: {
+            'suggestion.accept': {
+              target: 'idle',
+              actions: [
+                {
+                  type: 'acknowledgeSuggestionTask',
+                  params: ({ context }) => ({ streamName: context.streamName }),
+                },
+                { type: 'syncToDSL' },
+                { type: 'clearSuggestion' },
+                { type: 'clearSuggestionPollingDeadline' },
+              ],
+            },
+            'suggestion.dismiss': {
+              target: 'idle',
+              actions: [
+                {
+                  type: 'acknowledgeSuggestionTask',
+                  params: ({ context }) => ({ streamName: context.streamName }),
+                },
                 { type: 'clearSuggestion' },
                 {
                   type: 'overwriteSteps',
-                  params: () => ({ steps: [] }),
+                  params: ({ context }) => ({ steps: context.persistedProcessingSteps }),
                 },
                 { type: 'syncToDSL' },
                 { type: 'sendStepsToSimulator' },
+                { type: 'clearSuggestionPollingDeadline' },
               ],
             },
             'suggestion.regenerate': {
-              target: 'generatingSuggestion',
+              target: 'submittingSuggestionTask',
               actions: [
                 { type: 'clearSuggestion' },
                 {
@@ -743,13 +1026,55 @@ export const createInteractiveModeMachineImplementations = ({
   notifications,
 }: InteractiveModeMachineDeps): MachineImplementationsFrom<typeof interactiveModeMachine> => ({
   actors: {
-    suggestPipeline: createSuggestPipelineActor({
+    loadExistingSuggestion: createLoadExistingSuggestionActor({
+      streamsRepositoryClient,
+    }),
+    schedulePipelineSuggestionTask: createSchedulePipelineSuggestionTaskActor({
       streamsRepositoryClient,
       telemetryClient,
       notifications,
     }),
+    getPipelineSuggestionStatus: createGetPipelineSuggestionStatusActor({
+      streamsRepositoryClient,
+    }),
   },
   actions: {
     notifySuggestionFailure: createNotifySuggestionFailureNotifier({ toasts }),
+    cancelSuggestionTask: (_, params: { streamName: string }) => {
+      postPipelineSuggestionTaskByAction(streamsRepositoryClient, {
+        streamName: params.streamName,
+        signal: null,
+        action: 'cancel',
+      }).catch((error: unknown) => {
+        if (isBenignPipelineSuggestionTaskWriteError(error)) {
+          return;
+        }
+        notifyPipelineSuggestionTaskWriteFailed(toasts, 'cancel', error);
+      });
+    },
+    acknowledgeSuggestionTask: (_, params: { streamName: string }) => {
+      postPipelineSuggestionTaskByAction(streamsRepositoryClient, {
+        streamName: params.streamName,
+        signal: null,
+        action: 'acknowledge',
+      }).catch((error: unknown) => {
+        if (isBenignPipelineSuggestionTaskWriteError(error)) {
+          return;
+        }
+        notifyPipelineSuggestionTaskWriteFailed(toasts, 'acknowledge', error);
+      });
+    },
+    deleteSuggestionTask: (_, params: { streamName: string }) => {
+      postPipelineSuggestionTaskByAction(streamsRepositoryClient, {
+        streamName: params.streamName,
+        signal: null,
+        action: 'delete',
+      }).catch((error: unknown) => {
+        if (isBenignPipelineSuggestionTaskWriteError(error)) {
+          return;
+        }
+        notifyPipelineSuggestionTaskWriteFailed(toasts, 'delete', error);
+      });
+    },
   },
 });
