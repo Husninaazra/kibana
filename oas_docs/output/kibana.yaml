@@ -11015,6 +11015,15 @@ paths:
           name: product_name
   /api/apm/fleet/apm_server_schema:
     post:
+      deprecated: true
+      description: |
+        **Spaces method and path for this operation:**
+
+        <div><span class="operation-verb post">post</span>&nbsp;<span class="operation-path">/s/{space_id}/api/apm/fleet/apm_server_schema</span></div>
+
+        Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
+
+        DEPRECATED: This endpoint is intended for internal use by Fleet integrations to push the APM Server configuration schema. Do not use for new integrations. It stores the provided schema object as a Kibana saved object. If Fleet migration is not available on the current deployment, the API returns a 404.
       operationId: saveApmServerSchema
       parameters:
         - $ref: '#/components/parameters/APM_UI_elastic_api_version'
@@ -11036,8 +11045,12 @@ paths:
         '200':
           content:
             application/json:
+              examples:
+                saveApmServerSchemaResponseExample1:
+                  $ref: '#/components/examples/APM_UI_fleet_apm_server_schema_200_response1'
               schema:
                 additionalProperties: false
+                description: The response body is intentionally empty for this endpoint.
                 type: object
           description: Successful response
         '400':
@@ -11070,12 +11083,6 @@ paths:
       x-metaTags:
         - content: Kibana
           name: product_name
-      description: |-
-        **Spaces method and path for this operation:**
-
-        <div><span class="operation-verb post">post</span>&nbsp;<span class="operation-path">/s/{space_id}/api/apm/fleet/apm_server_schema</span></div>
-
-        Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
   /api/apm/services/{serviceName}/annotation:
     post:
       description: |-
@@ -11099,6 +11106,9 @@ paths:
       requestBody:
         content:
           application/json:
+            examples:
+              createAnnotationRequest1:
+                $ref: '#/components/examples/APM_UI_annotation_object_post_request1'
             schema:
               $ref: '#/components/schemas/APM_UI_create_annotation_object'
         required: true
@@ -11183,16 +11193,20 @@ paths:
           schema:
             type: string
         - description: The start date for the search
+          example: '2024-01-01T00:00:00.000Z'
           in: query
           name: start
           required: false
           schema:
+            format: date-time
             type: string
         - description: The end date for the search
+          example: '2024-01-31T23:59:59.999Z'
           in: query
           name: end
           required: false
           schema:
+            format: date-time
             type: string
       responses:
         '200':
@@ -11227,6 +11241,14 @@ paths:
           name: product_name
   /api/apm/settings/agent-configuration:
     delete:
+      description: |
+        **Spaces method and path for this operation:**
+
+        <div><span class="operation-verb delete">delete</span>&nbsp;<span class="operation-path">/s/{space_id}/api/apm/settings/agent-configuration</span></div>
+
+        Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
+
+        Delete an existing agent configuration. You must have `all` privileges for the APM and User Experience feature in Kibana. When successful, the configuration is removed and, if Fleet is enabled, APM package policies are synchronized accordingly.
       operationId: deleteAgentConfiguration
       parameters:
         - $ref: '#/components/parameters/APM_UI_elastic_api_version'
@@ -11244,6 +11266,9 @@ paths:
         '200':
           content:
             application/json:
+              examples:
+                deleteAgentConfigurationResponseExample1:
+                  $ref: '#/components/examples/APM_UI_agent_configuration_intake_object_delete_200_response1'
               schema:
                 $ref: '#/components/schemas/APM_UI_delete_agent_configurations_response'
           description: Successful response
@@ -11277,13 +11302,15 @@ paths:
       x-metaTags:
         - content: Kibana
           name: product_name
-      description: |-
+    get:
+      description: |
         **Spaces method and path for this operation:**
 
-        <div><span class="operation-verb delete">delete</span>&nbsp;<span class="operation-path">/s/{space_id}/api/apm/settings/agent-configuration</span></div>
+        <div><span class="operation-verb get">get</span>&nbsp;<span class="operation-path">/s/{space_id}/api/apm/settings/agent-configuration</span></div>
 
         Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
-    get:
+
+        Retrieve all agent configurations. You must have `read` privileges for the APM and User Experience feature in Kibana. If agent configuration is not available on the current deployment, the API returns a 404.
       operationId: getAgentConfigurations
       parameters:
         - $ref: '#/components/parameters/APM_UI_elastic_api_version'
@@ -11321,13 +11348,15 @@ paths:
       x-metaTags:
         - content: Kibana
           name: product_name
-      description: |-
+    put:
+      description: |
         **Spaces method and path for this operation:**
 
-        <div><span class="operation-verb get">get</span>&nbsp;<span class="operation-path">/s/{space_id}/api/apm/settings/agent-configuration</span></div>
+        <div><span class="operation-verb put">put</span>&nbsp;<span class="operation-path">/s/{space_id}/api/apm/settings/agent-configuration</span></div>
 
         Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
-    put:
+
+        Create or update an agent configuration. You must have `all` privileges for the APM and User Experience feature in Kibana. When updating an existing configuration, the `?overwrite=true` query parameter is required. If the configuration already exists and `overwrite` is not set to `true`, the API returns a 400 error. When successful and Fleet is enabled, APM package policies are synchronized accordingly.
       operationId: createUpdateAgentConfiguration
       parameters:
         - $ref: '#/components/parameters/APM_UI_elastic_api_version'
@@ -11350,8 +11379,12 @@ paths:
         '200':
           content:
             application/json:
+              examples:
+                createUpdateAgentConfigurationResponseExample1:
+                  $ref: '#/components/examples/APM_UI_agent_configuration_intake_object_put_200_response1'
               schema:
                 additionalProperties: false
+                description: The response body is intentionally empty for this endpoint.
                 type: object
           description: Successful response
         '400':
@@ -11384,12 +11417,6 @@ paths:
       x-metaTags:
         - content: Kibana
           name: product_name
-      description: |-
-        **Spaces method and path for this operation:**
-
-        <div><span class="operation-verb put">put</span>&nbsp;<span class="operation-path">/s/{space_id}/api/apm/settings/agent-configuration</span></div>
-
-        Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
   /api/apm/settings/agent-configuration/agent_name:
     get:
       description: |-
@@ -11443,10 +11470,19 @@ paths:
           name: product_name
   /api/apm/settings/agent-configuration/environments:
     get:
+      description: |
+        **Spaces method and path for this operation:**
+
+        <div><span class="operation-verb get">get</span>&nbsp;<span class="operation-path">/s/{space_id}/api/apm/settings/agent-configuration/environments</span></div>
+
+        Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
+
+        Retrieve the available environments for a given service, to be used in agent configuration. You must have `read` privileges for the APM and User Experience feature in Kibana. If `serviceName` is omitted, environments across all services are returned.
       operationId: getEnvironmentsForService
       parameters:
         - $ref: '#/components/parameters/APM_UI_elastic_api_version'
-        - description: The name of the service
+        - description: The name of the service. If omitted, environments across all services are returned.
+          example: opbeans-node
           in: query
           name: serviceName
           schema:
@@ -11455,6 +11491,9 @@ paths:
         '200':
           content:
             application/json:
+              examples:
+                getEnvironmentsForServiceResponseExample1:
+                  $ref: '#/components/examples/APM_UI_agent_configuration_environments_200_response1'
               schema:
                 $ref: '#/components/schemas/APM_UI_service_environments_response'
           description: Successful response
@@ -11482,14 +11521,9 @@ paths:
       x-metaTags:
         - content: Kibana
           name: product_name
-      description: |-
-        **Spaces method and path for this operation:**
-
-        <div><span class="operation-verb get">get</span>&nbsp;<span class="operation-path">/s/{space_id}/api/apm/settings/agent-configuration/environments</span></div>
-
-        Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
   /api/apm/settings/agent-configuration/search:
     post:
+      deprecated: true
       description: |
         **Spaces method and path for this operation:**
 
@@ -11497,7 +11531,7 @@ paths:
 
         Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
 
-        This endpoint enables you to search for a single agent configuration and update the 'applied_by_agent' field.
+        DEPRECATED: This endpoint is intended for internal use by APM agents to fetch their configuration and mark it as applied. Do not use for new integrations. It searches for a single agent configuration matching the given service, and optionally updates the `applied_by_agent` field when the provided `etag` matches the current configuration.
       operationId: searchSingleConfiguration
       parameters:
         - $ref: '#/components/parameters/APM_UI_elastic_api_version'
@@ -11547,6 +11581,14 @@ paths:
           name: product_name
   /api/apm/settings/agent-configuration/view:
     get:
+      description: |
+        **Spaces method and path for this operation:**
+
+        <div><span class="operation-verb get">get</span>&nbsp;<span class="operation-path">/s/{space_id}/api/apm/settings/agent-configuration/view</span></div>
+
+        Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
+
+        Retrieve a single agent configuration matching the given service name and environment. You must have `read` privileges for the APM and User Experience feature in Kibana. If no matching configuration is found, the API returns a 404.
       operationId: getSingleAgentConfiguration
       parameters:
         - $ref: '#/components/parameters/APM_UI_elastic_api_version'
@@ -11566,6 +11608,9 @@ paths:
         '200':
           content:
             application/json:
+              examples:
+                getSingleAgentConfigurationResponseExample1:
+                  $ref: '#/components/examples/APM_UI_agent_configuration_intake_object_view_200_response1'
               schema:
                 $ref: '#/components/schemas/APM_UI_single_agent_configuration_response'
           description: Successful response
@@ -11593,12 +11638,6 @@ paths:
       x-metaTags:
         - content: Kibana
           name: product_name
-      description: |-
-        **Spaces method and path for this operation:**
-
-        <div><span class="operation-verb get">get</span>&nbsp;<span class="operation-path">/s/{space_id}/api/apm/settings/agent-configuration/view</span></div>
-
-        Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
   /api/apm/sourcemaps:
     get:
       description: |
@@ -11770,8 +11809,12 @@ paths:
         '200':
           content:
             application/json:
+              examples:
+                deleteSourceMapResponseExample1:
+                  $ref: '#/components/examples/APM_UI_source_maps_delete_200_response1'
               schema:
                 additionalProperties: false
+                description: The response body is intentionally empty for this endpoint.
                 type: object
           description: Successful response
         '400':
@@ -15012,17 +15055,17 @@ paths:
             application/json:
               schema:
                 example:
-                  - id: 06116b80-e1c3-11ec-be9b-9b1838238ee6
+                  - createdAt: '2020-02-19T23:06:33.798Z'
+                    description: Investigating suspicious activity
+                    id: 06116b80-e1c3-11ec-be9b-9b1838238ee6
+                    status: open
                     title: security_case
+                    totals:
+                      alerts: 1
+                      events: 0
+                      userComments: 0
                 items:
-                  type: object
-                  properties:
-                    id:
-                      description: The case identifier.
-                      type: string
-                    title:
-                      description: The case title.
-                      type: string
+                  $ref: '#/components/schemas/Cases_related_case'
                 maxItems: 10000
                 type: array
           description: Indicates a successful call.
@@ -22652,6 +22695,112 @@ paths:
         <div><span class="operation-verb put">put</span>&nbsp;<span class="operation-path">/s/{space_id}/api/entity_analytics/watchlists/{id}</span></div>
 
         Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
+  /api/entity_analytics/watchlists/{watchlist_id}/csv_upload:
+    post:
+      description: |
+        **Spaces method and path for this operation:**
+
+        <div><span class="operation-verb post">post</span>&nbsp;<span class="operation-path">/s/{space_id}/api/entity_analytics/watchlists/{watchlist_id}/csv_upload</span></div>
+
+        Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
+
+        Uploads a CSV file to add entities to a watchlist. The CSV must contain a header row
+        with a "type" column (user, host, service, or generic) and one or more ECS identity
+        fields (e.g. "user.name", "host.hostname") used to match entities in the entity store.
+
+        Matched entities are added to the watchlist and their `entity.attributes.watchlists`
+        field is updated in the entity store.
+
+        Each row will match up to 10,000 entities.
+      operationId: UploadWatchlistCsv
+      parameters:
+        - description: The ID of the watchlist to add entities to
+          example: high-risk-vendors
+          in: path
+          name: watchlist_id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          multipart/form-data:
+            examples:
+              csvUpload:
+                summary: CSV file with user entities
+                value:
+                  file: |
+                    type,user.name
+                    user,john.doe
+                    user,jane.smith
+            schema:
+              type: object
+              properties:
+                file:
+                  description: The CSV file to upload.
+                  format: binary
+                  type: string
+              required:
+                - file
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              examples:
+                CsvUploadResponse:
+                  summary: CSV upload response with mixed results
+                  value:
+                    failed: 1
+                    items:
+                      - matchedEntities: 1
+                        status: success
+                      - error: Invalid entity type
+                        matchedEntities: 0
+                        status: failure
+                      - matchedEntities: 0
+                        status: unmatched
+                    successful: 1
+                    total: 3
+                    unmatched: 1
+              schema:
+                type: object
+                properties:
+                  failed:
+                    description: Number of rows that failed to process
+                    example: 1
+                    type: integer
+                  items:
+                    items:
+                      $ref: '#/components/schemas/Security_Entity_Analytics_API_WatchlistCsvUploadResponseItem'
+                    type: array
+                  successful:
+                    description: Number of rows that matched at least one entity
+                    example: 1
+                    type: integer
+                  total:
+                    description: Total number of rows processed
+                    example: 3
+                    type: integer
+                  unmatched:
+                    description: Number of rows that matched no entities
+                    example: 1
+                    type: integer
+                required:
+                  - successful
+                  - failed
+                  - total
+                  - unmatched
+                  - items
+          description: Upload successful
+        '413':
+          description: File too large
+      summary: Upload a CSV file to add entities to a watchlist
+      tags:
+        - Security Entity Analytics API
+      x-state: Technical Preview
+      x-metaTags:
+        - content: Kibana
+          name: product_name
   /api/entity_analytics/watchlists/list:
     get:
       operationId: ListWatchlists
@@ -48064,737 +48213,10 @@ paths:
           application/json:
             schema:
               anyOf:
-                - additionalProperties: false
-                  type: object
-                  properties:
-                    allow_edit:
-                      items:
-                        type: string
-                      maxItems: 1000
-                      type: array
-                    ca_sha256:
-                      nullable: true
-                      type: string
-                    ca_trusted_fingerprint:
-                      nullable: true
-                      type: string
-                    config_yaml:
-                      nullable: true
-                      type: string
-                    hosts:
-                      items:
-                        format: uri
-                        type: string
-                      maxItems: 10
-                      minItems: 1
-                      type: array
-                    id:
-                      type: string
-                    is_default:
-                      type: boolean
-                    is_default_monitoring:
-                      type: boolean
-                    is_internal:
-                      type: boolean
-                    is_preconfigured:
-                      type: boolean
-                    name:
-                      type: string
-                    preset:
-                      enum:
-                        - balanced
-                        - custom
-                        - throughput
-                        - scale
-                        - latency
-                      type: string
-                    proxy_id:
-                      nullable: true
-                      type: string
-                    secrets:
-                      additionalProperties: false
-                      type: object
-                      properties:
-                        ssl:
-                          additionalProperties: false
-                          type: object
-                          properties:
-                            key:
-                              anyOf:
-                                - additionalProperties: false
-                                  type: object
-                                  properties:
-                                    hash:
-                                      type: string
-                                    id:
-                                      type: string
-                                  required:
-                                    - id
-                                - type: string
-                    shipper:
-                      additionalProperties: false
-                      nullable: true
-                      type: object
-                      properties:
-                        compression_level:
-                          nullable: true
-                          type: number
-                        disk_queue_compression_enabled:
-                          nullable: true
-                          type: boolean
-                        disk_queue_enabled:
-                          default: false
-                          nullable: true
-                          type: boolean
-                        disk_queue_encryption_enabled:
-                          nullable: true
-                          type: boolean
-                        disk_queue_max_size:
-                          nullable: true
-                          type: number
-                        disk_queue_path:
-                          nullable: true
-                          type: string
-                        loadbalance:
-                          nullable: true
-                          type: boolean
-                        max_batch_bytes:
-                          nullable: true
-                          type: number
-                        mem_queue_events:
-                          nullable: true
-                          type: number
-                        queue_flush_timeout:
-                          nullable: true
-                          type: number
-                      required:
-                        - disk_queue_path
-                        - disk_queue_max_size
-                        - disk_queue_encryption_enabled
-                        - disk_queue_compression_enabled
-                        - compression_level
-                        - loadbalance
-                        - mem_queue_events
-                        - queue_flush_timeout
-                        - max_batch_bytes
-                    ssl:
-                      additionalProperties: false
-                      nullable: true
-                      type: object
-                      properties:
-                        certificate:
-                          type: string
-                        certificate_authorities:
-                          items:
-                            type: string
-                          maxItems: 10
-                          type: array
-                        key:
-                          type: string
-                        verification_mode:
-                          enum:
-                            - full
-                            - none
-                            - certificate
-                            - strict
-                          type: string
-                    type:
-                      enum:
-                        - elasticsearch
-                      type: string
-                    write_to_logs_streams:
-                      nullable: true
-                      type: boolean
-                - additionalProperties: false
-                  type: object
-                  properties:
-                    allow_edit:
-                      items:
-                        type: string
-                      maxItems: 1000
-                      type: array
-                    ca_sha256:
-                      nullable: true
-                      type: string
-                    ca_trusted_fingerprint:
-                      nullable: true
-                      type: string
-                    config_yaml:
-                      nullable: true
-                      type: string
-                    hosts:
-                      items:
-                        format: uri
-                        type: string
-                      maxItems: 10
-                      minItems: 1
-                      type: array
-                    id:
-                      type: string
-                    is_default:
-                      type: boolean
-                    is_default_monitoring:
-                      type: boolean
-                    is_internal:
-                      type: boolean
-                    is_preconfigured:
-                      type: boolean
-                    kibana_api_key:
-                      nullable: true
-                      type: string
-                    kibana_url:
-                      nullable: true
-                      type: string
-                    name:
-                      type: string
-                    preset:
-                      enum:
-                        - balanced
-                        - custom
-                        - throughput
-                        - scale
-                        - latency
-                      type: string
-                    proxy_id:
-                      nullable: true
-                      type: string
-                    secrets:
-                      additionalProperties: false
-                      type: object
-                      properties:
-                        service_token:
-                          anyOf:
-                            - additionalProperties: false
-                              type: object
-                              properties:
-                                hash:
-                                  type: string
-                                id:
-                                  type: string
-                              required:
-                                - id
-                            - type: string
-                        ssl:
-                          additionalProperties: false
-                          type: object
-                          properties:
-                            key:
-                              anyOf:
-                                - additionalProperties: false
-                                  type: object
-                                  properties:
-                                    hash:
-                                      type: string
-                                    id:
-                                      type: string
-                                  required:
-                                    - id
-                                - type: string
-                    service_token:
-                      nullable: true
-                      type: string
-                    shipper:
-                      additionalProperties: false
-                      nullable: true
-                      type: object
-                      properties:
-                        compression_level:
-                          nullable: true
-                          type: number
-                        disk_queue_compression_enabled:
-                          nullable: true
-                          type: boolean
-                        disk_queue_enabled:
-                          default: false
-                          nullable: true
-                          type: boolean
-                        disk_queue_encryption_enabled:
-                          nullable: true
-                          type: boolean
-                        disk_queue_max_size:
-                          nullable: true
-                          type: number
-                        disk_queue_path:
-                          nullable: true
-                          type: string
-                        loadbalance:
-                          nullable: true
-                          type: boolean
-                        max_batch_bytes:
-                          nullable: true
-                          type: number
-                        mem_queue_events:
-                          nullable: true
-                          type: number
-                        queue_flush_timeout:
-                          nullable: true
-                          type: number
-                      required:
-                        - disk_queue_path
-                        - disk_queue_max_size
-                        - disk_queue_encryption_enabled
-                        - disk_queue_compression_enabled
-                        - compression_level
-                        - loadbalance
-                        - mem_queue_events
-                        - queue_flush_timeout
-                        - max_batch_bytes
-                    ssl:
-                      additionalProperties: false
-                      nullable: true
-                      type: object
-                      properties:
-                        certificate:
-                          type: string
-                        certificate_authorities:
-                          items:
-                            type: string
-                          maxItems: 10
-                          type: array
-                        key:
-                          type: string
-                        verification_mode:
-                          enum:
-                            - full
-                            - none
-                            - certificate
-                            - strict
-                          type: string
-                    sync_integrations:
-                      type: boolean
-                    sync_uninstalled_integrations:
-                      type: boolean
-                    type:
-                      enum:
-                        - remote_elasticsearch
-                      type: string
-                    write_to_logs_streams:
-                      nullable: true
-                      type: boolean
-                - additionalProperties: false
-                  type: object
-                  properties:
-                    allow_edit:
-                      items:
-                        type: string
-                      maxItems: 1000
-                      type: array
-                    ca_sha256:
-                      nullable: true
-                      type: string
-                    ca_trusted_fingerprint:
-                      nullable: true
-                      type: string
-                    config_yaml:
-                      nullable: true
-                      type: string
-                    hosts:
-                      items:
-                        type: string
-                      maxItems: 10
-                      minItems: 1
-                      type: array
-                    id:
-                      type: string
-                    is_default:
-                      type: boolean
-                    is_default_monitoring:
-                      type: boolean
-                    is_internal:
-                      type: boolean
-                    is_preconfigured:
-                      type: boolean
-                    name:
-                      type: string
-                    proxy_id:
-                      nullable: true
-                      type: string
-                    secrets:
-                      additionalProperties: false
-                      type: object
-                      properties:
-                        ssl:
-                          additionalProperties: false
-                          type: object
-                          properties:
-                            key:
-                              anyOf:
-                                - additionalProperties: false
-                                  type: object
-                                  properties:
-                                    hash:
-                                      type: string
-                                    id:
-                                      type: string
-                                  required:
-                                    - id
-                                - type: string
-                    shipper:
-                      additionalProperties: false
-                      nullable: true
-                      type: object
-                      properties:
-                        compression_level:
-                          nullable: true
-                          type: number
-                        disk_queue_compression_enabled:
-                          nullable: true
-                          type: boolean
-                        disk_queue_enabled:
-                          default: false
-                          nullable: true
-                          type: boolean
-                        disk_queue_encryption_enabled:
-                          nullable: true
-                          type: boolean
-                        disk_queue_max_size:
-                          nullable: true
-                          type: number
-                        disk_queue_path:
-                          nullable: true
-                          type: string
-                        loadbalance:
-                          nullable: true
-                          type: boolean
-                        max_batch_bytes:
-                          nullable: true
-                          type: number
-                        mem_queue_events:
-                          nullable: true
-                          type: number
-                        queue_flush_timeout:
-                          nullable: true
-                          type: number
-                      required:
-                        - disk_queue_path
-                        - disk_queue_max_size
-                        - disk_queue_encryption_enabled
-                        - disk_queue_compression_enabled
-                        - compression_level
-                        - loadbalance
-                        - mem_queue_events
-                        - queue_flush_timeout
-                        - max_batch_bytes
-                    ssl:
-                      additionalProperties: false
-                      nullable: true
-                      type: object
-                      properties:
-                        certificate:
-                          type: string
-                        certificate_authorities:
-                          items:
-                            type: string
-                          maxItems: 10
-                          type: array
-                        key:
-                          type: string
-                        verification_mode:
-                          enum:
-                            - full
-                            - none
-                            - certificate
-                            - strict
-                          type: string
-                    type:
-                      enum:
-                        - logstash
-                      type: string
-                - additionalProperties: false
-                  type: object
-                  properties:
-                    allow_edit:
-                      items:
-                        type: string
-                      maxItems: 1000
-                      type: array
-                    auth_type:
-                      enum:
-                        - none
-                        - user_pass
-                        - ssl
-                        - kerberos
-                      type: string
-                    broker_timeout:
-                      type: number
-                    ca_sha256:
-                      nullable: true
-                      type: string
-                    ca_trusted_fingerprint:
-                      nullable: true
-                      type: string
-                    client_id:
-                      type: string
-                    compression:
-                      enum:
-                        - gzip
-                        - snappy
-                        - lz4
-                        - none
-                      type: string
-                    compression_level:
-                      anyOf:
-                        - items: {}
-                          type: array
-                        - type: boolean
-                        - type: number
-                        - type: object
-                        - type: string
-                      nullable: true
-                      oneOf:
-                        - type: number
-                        - not: {}
-                    config_yaml:
-                      nullable: true
-                      type: string
-                    connection_type:
-                      anyOf:
-                        - items: {}
-                          type: array
-                        - type: boolean
-                        - type: number
-                        - type: object
-                        - type: string
-                      nullable: true
-                      oneOf:
-                        - enum:
-                            - plaintext
-                            - encryption
-                          type: string
-                        - not: {}
-                    hash:
-                      additionalProperties: false
-                      type: object
-                      properties:
-                        hash:
-                          type: string
-                        random:
-                          type: boolean
-                    headers:
-                      items:
-                        additionalProperties: false
-                        type: object
-                        properties:
-                          key:
-                            type: string
-                          value:
-                            type: string
-                        required:
-                          - key
-                          - value
-                      maxItems: 100
-                      type: array
-                    hosts:
-                      items:
-                        type: string
-                      maxItems: 10
-                      minItems: 1
-                      type: array
-                    id:
-                      type: string
-                    is_default:
-                      default: false
-                      type: boolean
-                    is_default_monitoring:
-                      default: false
-                      type: boolean
-                    is_internal:
-                      type: boolean
-                    is_preconfigured:
-                      type: boolean
-                    key:
-                      type: string
-                    name:
-                      type: string
-                    partition:
-                      enum:
-                        - random
-                        - round_robin
-                        - hash
-                      type: string
-                    password:
-                      anyOf:
-                        - items: {}
-                          type: array
-                        - type: boolean
-                        - type: number
-                        - type: object
-                        - type: string
-                      nullable: true
-                      oneOf:
-                        - not: {}
-                        - anyOf:
-                            - items: {}
-                              type: array
-                            - type: boolean
-                            - type: number
-                            - type: object
-                            - type: string
-                          nullable: true
-                          oneOf:
-                            - type: string
-                            - not: {}
-                    proxy_id:
-                      nullable: true
-                      type: string
-                    random:
-                      additionalProperties: false
-                      type: object
-                      properties:
-                        group_events:
-                          type: number
-                    required_acks:
-                      enum:
-                        - 1
-                        - 0
-                        - -1
-                      type: integer
-                    round_robin:
-                      additionalProperties: false
-                      type: object
-                      properties:
-                        group_events:
-                          type: number
-                    sasl:
-                      additionalProperties: false
-                      nullable: true
-                      type: object
-                      properties:
-                        mechanism:
-                          enum:
-                            - PLAIN
-                            - SCRAM-SHA-256
-                            - SCRAM-SHA-512
-                          type: string
-                    secrets:
-                      additionalProperties: false
-                      type: object
-                      properties:
-                        password:
-                          anyOf:
-                            - additionalProperties: false
-                              type: object
-                              properties:
-                                hash:
-                                  type: string
-                                id:
-                                  type: string
-                              required:
-                                - id
-                            - type: string
-                        ssl:
-                          additionalProperties: false
-                          type: object
-                          properties:
-                            key:
-                              anyOf:
-                                - additionalProperties: false
-                                  type: object
-                                  properties:
-                                    hash:
-                                      type: string
-                                    id:
-                                      type: string
-                                  required:
-                                    - id
-                                - type: string
-                          required:
-                            - key
-                    shipper:
-                      additionalProperties: false
-                      nullable: true
-                      type: object
-                      properties:
-                        compression_level:
-                          nullable: true
-                          type: number
-                        disk_queue_compression_enabled:
-                          nullable: true
-                          type: boolean
-                        disk_queue_enabled:
-                          default: false
-                          nullable: true
-                          type: boolean
-                        disk_queue_encryption_enabled:
-                          nullable: true
-                          type: boolean
-                        disk_queue_max_size:
-                          nullable: true
-                          type: number
-                        disk_queue_path:
-                          nullable: true
-                          type: string
-                        loadbalance:
-                          nullable: true
-                          type: boolean
-                        max_batch_bytes:
-                          nullable: true
-                          type: number
-                        mem_queue_events:
-                          nullable: true
-                          type: number
-                        queue_flush_timeout:
-                          nullable: true
-                          type: number
-                      required:
-                        - disk_queue_path
-                        - disk_queue_max_size
-                        - disk_queue_encryption_enabled
-                        - disk_queue_compression_enabled
-                        - compression_level
-                        - loadbalance
-                        - mem_queue_events
-                        - queue_flush_timeout
-                        - max_batch_bytes
-                    ssl:
-                      additionalProperties: false
-                      nullable: true
-                      type: object
-                      properties:
-                        certificate:
-                          type: string
-                        certificate_authorities:
-                          items:
-                            type: string
-                          maxItems: 10
-                          type: array
-                        key:
-                          type: string
-                        verification_mode:
-                          enum:
-                            - full
-                            - none
-                            - certificate
-                            - strict
-                          type: string
-                    timeout:
-                      type: number
-                    topic:
-                      type: string
-                    type:
-                      enum:
-                        - kafka
-                      type: string
-                    username:
-                      anyOf:
-                        - items: {}
-                          type: array
-                        - type: boolean
-                        - type: number
-                        - type: object
-                        - type: string
-                      nullable: true
-                      oneOf:
-                        - type: string
-                        - not: {}
-                    version:
-                      type: string
-                  required:
-                    - name
-                    - compression_level
-                    - connection_type
-                    - username
-                    - password
+                - $ref: '#/components/schemas/Kibana_HTTP_APIs_update_output_elasticsearch'
+                - $ref: '#/components/schemas/Kibana_HTTP_APIs_update_output_remote_elasticsearch'
+                - $ref: '#/components/schemas/Kibana_HTTP_APIs_update_output_logstash'
+                - $ref: '#/components/schemas/Kibana_HTTP_APIs_update_output_kafka'
       responses:
         '200':
           content:
@@ -68134,6 +67556,7 @@ paths:
                     - 15c1929b-0af7-42bd-85a8-56e234cc7c4e
                   items:
                     type: string
+                  maxItems: 100
                   type: array
                 searchIds:
                   description: Saved search IDs that should be deleted alongside the timelines
@@ -68142,6 +67565,7 @@ paths:
                     - 6ce1b592-84e3-4b4a-9552-f189d4b82075
                   items:
                     type: string
+                  maxItems: 100
                   type: array
               required:
                 - savedObjectIds
@@ -71255,6 +70679,51 @@ paths:
       x-metaTags:
         - content: Kibana
           name: product_name
+  /api/workflows/workflow/{workflowId}/executions/cancel:
+    post:
+      description: |-
+        **Spaces method and path for this operation:**
+
+        <div><span class="operation-verb post">post</span>&nbsp;<span class="operation-path">/s/{space_id}/api/workflows/workflow/{workflowId}/executions/cancel</span></div>
+
+        Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
+
+        Request cancellation for all non-terminal executions of the given workflow in the current space.<br/><br/>[Required authorization] Route required privileges: workflowsManagement:cancelExecution.
+      operationId: post-workflows-workflow-workflowid-executions-cancel
+      parameters:
+        - description: A required header to protect against CSRF attacks
+          in: header
+          name: kbn-xsrf
+          required: true
+          schema:
+            example: 'true'
+            type: string
+        - description: Workflow ID
+          in: path
+          name: workflowId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Indicates a successful response
+      summary: Cancel all active workflow executions
+      tags:
+        - workflows
+      x-codeSamples:
+        - lang: curl
+          source: |
+            curl \
+              -X POST "${KIBANA_URL}/api/workflows/workflow/{workflowId}/executions/cancel" \
+              -H "Authorization: ApiKey ${API_KEY}" \
+              -H "kbn-xsrf: true"
+        - lang: Console
+          source: |
+            POST kbn://api/workflows/workflow/{workflowId}/executions/cancel
+      x-state: Added in 9.4.0
+      x-metaTags:
+        - content: Kibana
+          name: product_name
   /api/workflows/workflow/{workflowId}/executions/steps:
     get:
       description: |-
@@ -72841,196 +72310,197 @@ components:
             id: recovered
             name: Recovered
           rule_task_timeout: 5m
+    APM_UI_agent_configuration_environments_200_response1:
+      description: An example of a successful response from `GET /api/apm/settings/agent-configuration/environments`.
+      value:
+        environments:
+          - alreadyConfigured: true
+            name: production
+          - alreadyConfigured: false
+            name: development
+          - alreadyConfigured: false
+            name: ALL_OPTION_VALUE
+    APM_UI_agent_configuration_intake_object_delete_200_response1:
+      description: An example of a successful response from `DELETE /api/apm/settings/agent-configuration`.
+      value:
+        result: deleted
     APM_UI_agent_configuration_intake_object_delete_request1:
       description: Run `DELETE /api/apm/settings/agent-configuration` to delete a configuration.
-      value: |
-        {
-            "service" : {
-                "name": "frontend",
-                "environment": "production"
-            }
-        }
+      value:
+        service:
+          environment: production
+          name: frontend
     APM_UI_agent_configuration_intake_object_get_200_response1:
       description: An example of a successful response from `GET /api/apm/settings/agent-configuration`.
-      value: |
-        [
-          {
-              "agent_name": "go",
-              "service": {
-              "name": "opbeans-go",
-              "environment": "production"
-              },
-              "settings": {
-              "transaction_sample_rate": "1",
-              "capture_body": "off",
-              "transaction_max_spans": "200"
-              },
-              "@timestamp": 1581934104843,
-              "applied_by_agent": false,
-              "etag": "1e58c178efeebae15c25c539da740d21dee422fc"
-          },
-          {
-              "agent_name": "go",
-              "service": {
-              "name": "opbeans-go"
-              },
-              "settings": {
-              "transaction_sample_rate": "1",
-              "capture_body": "off",
-              "transaction_max_spans": "300"
-              },
-              "@timestamp": 1581934111727,
-              "applied_by_agent": false,
-              "etag": "3eed916d3db434d9fb7f039daa681c7a04539a64"
-          },
-          {
-              "agent_name": "nodejs",
-              "service": {
-              "name": "frontend"
-              },
-              "settings": {
-              "transaction_sample_rate": "1",
-              },
-              "@timestamp": 1582031336265,
-              "applied_by_agent": false,
-              "etag": "5080ed25785b7b19f32713681e79f46996801a5b"
-          }
-        ]
+      value:
+        - '@timestamp': 1581934104843
+          agent_name: go
+          applied_by_agent: false
+          etag: 1e58c178efeebae15c25c539da740d21dee422fc
+          service:
+            environment: production
+            name: opbeans-go
+          settings:
+            capture_body: 'off'
+            transaction_max_spans: '200'
+            transaction_sample_rate: '1'
+        - '@timestamp': 1581934111727
+          agent_name: go
+          applied_by_agent: false
+          etag: 3eed916d3db434d9fb7f039daa681c7a04539a64
+          service:
+            name: opbeans-go
+          settings:
+            capture_body: 'off'
+            transaction_max_spans: '300'
+            transaction_sample_rate: '1'
+        - '@timestamp': 1582031336265
+          agent_name: nodejs
+          applied_by_agent: false
+          etag: 5080ed25785b7b19f32713681e79f46996801a5b
+          service:
+            name: frontend
+          settings:
+            transaction_sample_rate: '1'
+    APM_UI_agent_configuration_intake_object_put_200_response1:
+      description: An example of a successful response from `PUT /api/apm/settings/agent-configuration`. The response body is intentionally empty.
+      value: {}
     APM_UI_agent_configuration_intake_object_put_request1:
       description: Run `PUT /api/apm/settings/agent-configuration` to create or update configuration details.
-      value: |
-        {
-            "service": {
-                "name": "frontend",
-                "environment": "production"
-            },
-            "settings": {
-                "transaction_sample_rate": "0.4",
-                "capture_body": "off",
-                "transaction_max_spans": "500"
-            },
-            "agent_name": "nodejs"
-        }
+      value:
+        agent_name: nodejs
+        service:
+          environment: production
+          name: frontend
+        settings:
+          capture_body: 'off'
+          transaction_max_spans: '500'
+          transaction_sample_rate: '0.4'
     APM_UI_agent_configuration_intake_object_search_200_response1:
       description: An example of a successful response from `POST /api/apm/settings/agent-configuration/search`.
-      value: |
-        {
-          "_index": ".apm-agent-configuration",
-          "_id": "CIaqXXABmQCdPphWj8EJ",
-          "_score": 2,
-          "_source": {
-            "agent_name": "nodejs",
-            "service": {
-              "name": "frontend"
-            },
-            "settings": {
-              "transaction_sample_rate": "1",
-            },
-            "@timestamp": 1582031336265,
-            "applied_by_agent": false,
-            "etag": "5080ed25785b7b19f32713681e79f46996801a5b"
-          }
-        }
+      value:
+        _id: CIaqXXABmQCdPphWj8EJ
+        _index: .apm-agent-configuration
+        _score: 2
+        _source:
+          '@timestamp': 1582031336265
+          agent_name: nodejs
+          applied_by_agent: false
+          etag: 5080ed25785b7b19f32713681e79f46996801a5b
+          service:
+            name: frontend
+          settings:
+            transaction_sample_rate: '1'
     APM_UI_agent_configuration_intake_object_search_request1:
       description: Run `POST /api/apm/settings/agent-configuration/search` to search configuration details.
-      value: |
-        {
-            "etag": "1e58c178efeebae15c25c539da740d21dee422fc",
-            "service" : {
-                "name": "frontend",
-                "environment": "production"
-            }
-        }
+      value:
+        etag: 1e58c178efeebae15c25c539da740d21dee422fc
+        service:
+          environment: production
+          name: frontend
+    APM_UI_agent_configuration_intake_object_view_200_response1:
+      description: An example of a successful response from `GET /api/apm/settings/agent-configuration/view`.
+      value:
+        '@timestamp': 1582031336265
+        agent_name: nodejs
+        applied_by_agent: true
+        etag: 5080ed25785b7b19f32713681e79f46996801a5b
+        id: CIaqXXABmQCdPphWj8EJ
+        service:
+          environment: production
+          name: frontend
+        settings:
+          capture_body: 'off'
+          transaction_max_spans: '500'
+          transaction_sample_rate: '0.4'
     APM_UI_agent_keys_object_post_200_response1:
       description: An example of a successful response from `POST /api/apm/agent_keys`, which creates an APM agent API key.
-      value: |
-        {
-          "agentKey": {
-            "id": "3DCLmn0B3ZMhLUa7WBG9",
-            "name": "apm-key",
-            "api_key": "PjGloCGOTzaZr8ilUPvkjA",
-            "encoded": "M0RDTG1uMEIzWk1oTFVhN1dCRzk6UGpHbG9DR09UemFacjhpbFVQdmtqQQ=="
-          }
-        }
+      value:
+        agentKey:
+          api_key: PjGloCGOTzaZr8ilUPvkjA
+          encoded: M0RDTG1uMEIzWk1oTFVhN1dCRzk6UGpHbG9DR09UemFacjhpbFVQdmtqQQ==
+          id: 3DCLmn0B3ZMhLUa7WBG9
+          name: apm-key
     APM_UI_agent_keys_object_post_request1:
       description: Run `POST /api/apm/agent_keys` to create an APM agent API key with the specified privileges.
-      value: |
-        {
-            "name": "apm-key",
-            "privileges": ["event:write", "config_agent:read"]
-        }
+      value:
+        name: apm-key
+        privileges:
+          - event:write
+          - config_agent:read
     APM_UI_annotation_object_post_200_response1:
       description: An example of a successful response from `POST /api/apm/services/opbeans-java/annotation`, which creates an annotation for a service named `opbeans-java`.
-      value: |
-        {
-          "_index": "observability-annotations",
-          "_id": "Lc9I93EBh6DbmkeV7nFX",
-          "_version": 1,
-          "_seq_no": 12,
-          "_primary_term": 1,
-          "found": true,
-          "_source": {
-            "message": "Deployment 1.2",
-            "@timestamp": "2020-05-08T10:31:30.452Z",
-            "service": {
-              "version": "1.2",
-              "name": "opbeans-java"
-            },
-            "tags": [
-              "apm",
-              "elastic.co",
-              "customer"
-            ],
-            "annotation": {
-              "type": "deployment"
-            },
-            "event": {
-              "created": "2020-05-09T02:34:43.937Z"
-            }
-          }
-        }
+      value:
+        _id: Lc9I93EBh6DbmkeV7nFX
+        _index: observability-annotations
+        _primary_term: 1
+        _seq_no: 12
+        _source:
+          '@timestamp': '2020-05-08T10:31:30.452Z'
+          annotation:
+            type: deployment
+          event:
+            created: '2020-05-09T02:34:43.937Z'
+          message: Deployment 1.2
+          service:
+            name: opbeans-java
+            version: '1.2'
+          tags:
+            - apm
+            - elastic.co
+            - customer
+        _version: 1
+        found: true
+    APM_UI_annotation_object_post_request1:
+      description: Run `POST /api/apm/services/{serviceName}/annotation` to create a deployment annotation for a service.
+      value:
+        '@timestamp': '2024-01-15T12:00:00.000Z'
+        message: Deployment 1.2.0
+        service:
+          environment: production
+          version: 1.2.0
+        tags:
+          - apm
+          - deployment
+    APM_UI_fleet_apm_server_schema_200_response1:
+      description: An example of a successful response from `POST /api/apm/fleet/apm_server_schema`. The response body is intentionally empty.
+      value: {}
+    APM_UI_source_maps_delete_200_response1:
+      description: An example of a successful response from `DELETE /api/apm/sourcemaps/{id}`. The response body is intentionally empty.
+      value: {}
     APM_UI_source_maps_get_200_response1:
       description: A successful response from `GET /api/apm/sourcemaps`.
-      value: |
-        {
-          "artifacts": [
-            {
-              "type": "sourcemap",
-              "identifier": "foo-1.0.0",
-              "relative_url": "/api/fleet/artifacts/foo-1.0.0/644fd5a997d1ddd90ee131ba18e2b3d03931d89dd1fe4599143c0b3264b3e456",
-              "body": {
-                "serviceName": "foo",
-                "serviceVersion": "1.0.0",
-                "bundleFilepath": "/test/e2e/general-usecase/bundle.js",
-                "sourceMap": {
-                  "version": 3,
-                  "file": "static/js/main.chunk.js",
-                  "sources": [
-                    "fleet-source-map-client/src/index.css",
-                    "fleet-source-map-client/src/App.js",
-                    "webpack:///./src/index.css?bb0a",
-                    "fleet-source-map-client/src/index.js",
-                    "fleet-source-map-client/src/reportWebVitals.js"
-                  ],
-                  "sourcesContent": [
-                    "content"
-                  ],
-                  "mappings": "mapping",
-                  "sourceRoot": ""
-                }
-              },
-              "created": "2021-07-09T20:47:44.812Z",
-              "id": "apm:foo-1.0.0-644fd5a997d1ddd90ee131ba18e2b3d03931d89dd1fe4599143c0b3264b3e456",
-              "compressionAlgorithm": "zlib",
-              "decodedSha256": "644fd5a997d1ddd90ee131ba18e2b3d03931d89dd1fe4599143c0b3264b3e456",
-              "decodedSize": 441,
-              "encodedSha256": "024c72749c3e3dd411b103f7040ae62633558608f480bce4b108cf5b2275bd24",
-              "encodedSize": 237,
-              "encryptionAlgorithm": "none",
-              "packageName": "apm"
-            }
-          ]
-        }
+      value:
+        artifacts:
+          - body:
+              bundleFilepath: /test/e2e/general-usecase/bundle.js
+              serviceName: foo
+              serviceVersion: 1.0.0
+              sourceMap:
+                file: static/js/main.chunk.js
+                mappings: mapping
+                sourceRoot: ''
+                sources:
+                  - fleet-source-map-client/src/index.css
+                  - fleet-source-map-client/src/App.js
+                  - webpack:///./src/index.css?bb0a
+                  - fleet-source-map-client/src/index.js
+                  - fleet-source-map-client/src/reportWebVitals.js
+                sourcesContent:
+                  - content
+                version: 3
+            compressionAlgorithm: zlib
+            created: '2021-07-09T20:47:44.812Z'
+            decodedSha256: 644fd5a997d1ddd90ee131ba18e2b3d03931d89dd1fe4599143c0b3264b3e456
+            decodedSize: 441
+            encodedSha256: 024c72749c3e3dd411b103f7040ae62633558608f480bce4b108cf5b2275bd24
+            encodedSize: 237
+            encryptionAlgorithm: none
+            id: apm:foo-1.0.0-644fd5a997d1ddd90ee131ba18e2b3d03931d89dd1fe4599143c0b3264b3e456
+            identifier: foo-1.0.0
+            packageName: apm
+            relative_url: /api/fleet/artifacts/foo-1.0.0/644fd5a997d1ddd90ee131ba18e2b3d03931d89dd1fe4599143c0b3264b3e456
+            type: sourcemap
     APM_UI_source_maps_upload_200_response1:
       description: A successful response from `POST /api/apm/sourcemaps`.
       value:
@@ -73093,6 +72563,7 @@ components:
         duration: null
         external_service: null
         id: 293f1bc0-74f6-11ea-b83a-553aecdb28b6
+        observables: []
         owner: cases
         settings:
           syncAlerts: false
@@ -73101,6 +72572,7 @@ components:
         tags:
           - tag 1
         title: Case title 1
+        total_observables: 0
         totalAlerts: 0
         totalComment: 1
         totalEvents: 0
@@ -73166,6 +72638,7 @@ components:
         duration: null
         external_service: null
         id: 66b9aa00-94fa-11ea-9f74-e7e108796192
+        observables: []
         owner: cases
         settings:
           extractObservables: false
@@ -73175,6 +72648,7 @@ components:
         tags:
           - tag 1
         title: Case title 1
+        total_observables: 0
         totalAlerts: 0
         totalComment: 0
         totalEvents: 0
@@ -73309,6 +72783,7 @@ components:
             duration: null
             external_service: null
             id: abed3a70-71bd-11ea-a0b2-c51ea50a58e2
+            observables: []
             owner: cases
             settings:
               extractObservables: false
@@ -73318,6 +72793,7 @@ components:
             tags:
               - tag-1
             title: Case title
+            total_observables: 0
             totalAlerts: 0
             totalComment: 1
             totalEvents: 0
@@ -73428,6 +72904,7 @@ components:
         duration: null
         external_service: null
         id: c3ff7550-def1-4e90-b6bc-c9969a4a09b1
+        observables: []
         owner: observability
         settings:
           extractObservables: false
@@ -73438,6 +72915,7 @@ components:
           - observability
           - tag 1
         title: Observability case title 1
+        total_observables: 0
         totalAlerts: 1
         totalComment: 1
         totalEvents: 0
@@ -73478,6 +72956,7 @@ components:
         duration: null
         external_service: null
         id: 31cdada0-02c1-11ed-85f2-4f7c222ca2fa
+        observables: []
         owner: cases
         settings:
           extractObservables: false
@@ -73487,6 +72966,7 @@ components:
         tags:
           - tag 1
         title: Case title 1
+        total_observables: 0
         totalAlerts: 1
         totalComment: 1
         totalEvents: 0
@@ -73566,6 +73046,7 @@ components:
             full_name: null
             username: elastic
         id: b917f300-0ed9-11ed-bd18-65557fe66949
+        observables: []
         owner: cases
         settings:
           extractObservables: false
@@ -73575,6 +73056,7 @@ components:
         tags:
           - tag 1
         title: Case title 1
+        total_observables: 0
         totalAlerts: 0
         totalComment: 0
         totalEvents: 0
@@ -73815,6 +73297,7 @@ components:
               full_name: null
               username: elastic
           id: 66b9aa00-94fa-11ea-9f74-e7e108796192
+          observables: []
           owner: cases
           settings:
             extractObservables: false
@@ -73824,6 +73307,7 @@ components:
           tags:
             - tag-1
           title: Case title 1
+          total_observables: 0
           totalAlerts: 0
           totalComment: 0
           totalEvents: 0
@@ -78341,6 +77825,11 @@ components:
     APM_UI_search_agent_configuration_object:
       type: object
       properties:
+        error:
+          description: |
+            If provided, the agent configuration will be marked as error and `applied_by_agent` will be set to `false`.
+            This is useful for cases where the agent configuration was not applied successfully.
+          type: string
         etag:
           description: If etags match then `applied_by_agent` field will be set to `true`
           example: 0bc3b5ebf18fba8163fe4c96f491e3767a358f85
@@ -78800,6 +78289,24 @@ components:
       maxItems: 10
       nullable: true
       type: array
+    Cases_attachment_totals:
+      description: Counts of alerts, events, and user comments attached to a case.
+      properties:
+        alerts:
+          description: Number of alert attachments on the case.
+          type: integer
+        events:
+          description: Number of event attachments on the case.
+          type: integer
+        userComments:
+          description: Number of user comment attachments on the case.
+          type: integer
+      required:
+        - alerts
+        - events
+        - userComments
+      title: Attachment totals
+      type: object
     Cases_case_categories:
       items:
         $ref: '#/components/schemas/Cases_case_category'
@@ -78826,6 +78333,46 @@ components:
       description: The description for the case.
       maxLength: 30000
       type: string
+    Cases_case_observable:
+      description: A single observable attached to a case.
+      properties:
+        createdAt:
+          description: When the observable was created.
+          example: '2024-11-14T10:00:00.000Z'
+          format: date-time
+          type: string
+        description:
+          description: An optional description for the observable.
+          example: Source IP
+          nullable: true
+          type: string
+        id:
+          description: The observable identifier.
+          example: df927ab8-54ed-47d6-be07-9948c255c097
+          type: string
+        typeKey:
+          description: The observable type key.
+          example: observable-type-ipv4
+          type: string
+        updatedAt:
+          description: When the observable was last updated.
+          example: '2024-11-14T10:00:00.000Z'
+          format: date-time
+          nullable: true
+          type: string
+        value:
+          description: The observable value.
+          example: 10.0.0.8
+          type: string
+      required:
+        - id
+        - typeKey
+        - value
+        - description
+        - createdAt
+        - updatedAt
+      title: Case observable
+      type: object
     Cases_case_response_closed_by_properties:
       nullable: true
       properties:
@@ -78955,6 +78502,11 @@ components:
         id:
           example: 66b9aa00-94fa-11ea-9f74-e7e108796192
           type: string
+        observables:
+          description: Observables attached to the case.
+          items:
+            $ref: '#/components/schemas/Cases_case_observable'
+          type: array
         owner:
           $ref: '#/components/schemas/Cases_owner'
         settings:
@@ -78972,6 +78524,11 @@ components:
         title:
           example: Case title 1
           type: string
+        total_observables:
+          description: The number of observables attached to the case.
+          example: 0
+          nullable: true
+          type: integer
         totalAlerts:
           example: 0
           type: integer
@@ -79002,6 +78559,7 @@ components:
         - duration
         - external_service
         - id
+        - observables
         - owner
         - settings
         - severity
@@ -79010,6 +78568,7 @@ components:
         - title
         - totalAlerts
         - totalComment
+        - total_observables
         - updated_at
         - updated_by
         - version
@@ -79115,6 +78674,11 @@ components:
         id:
           example: 66b9aa00-94fa-11ea-9f74-e7e108796192
           type: string
+        observables:
+          description: Observables attached to the case.
+          items:
+            $ref: '#/components/schemas/Cases_case_observable'
+          type: array
         owner:
           $ref: '#/components/schemas/Cases_owner'
         settings:
@@ -79132,6 +78696,11 @@ components:
         title:
           example: Case title 1
           type: string
+        total_observables:
+          description: The number of observables attached to the case.
+          example: 0
+          nullable: true
+          type: integer
         totalAlerts:
           example: 0
           type: integer
@@ -79162,6 +78731,7 @@ components:
         - duration
         - external_service
         - id
+        - observables
         - owner
         - settings
         - severity
@@ -79170,6 +78740,7 @@ components:
         - title
         - totalAlerts
         - totalComment
+        - total_observables
         - updated_at
         - updated_by
         - version
@@ -80006,6 +79577,36 @@ components:
               enum:
                 - user
               type: string
+    Cases_related_case:
+      description: |
+        Summary of a case returned when listing cases that contain a given alert. This is a subset of the full case response.
+      properties:
+        createdAt:
+          description: When the case was created.
+          format: date-time
+          type: string
+        description:
+          description: The case description.
+          type: string
+        id:
+          description: The case identifier.
+          type: string
+        status:
+          $ref: '#/components/schemas/Cases_case_status'
+        title:
+          description: The case title.
+          type: string
+        totals:
+          $ref: '#/components/schemas/Cases_attachment_totals'
+      required:
+        - id
+        - title
+        - description
+        - status
+        - createdAt
+        - totals
+      title: Related case
+      type: object
     Cases_response_4xx:
       properties:
         error:
@@ -81777,6 +81378,9 @@ components:
           type: boolean
         name:
           type: string
+        otel_exporter_config_yaml:
+          nullable: true
+          type: string
         preset:
           enum:
             - balanced
@@ -81993,6 +81597,9 @@ components:
         key:
           type: string
         name:
+          type: string
+        otel_exporter_config_yaml:
+          nullable: true
           type: string
         partition:
           enum:
@@ -82225,6 +81832,9 @@ components:
           type: boolean
         name:
           type: string
+        otel_exporter_config_yaml:
+          nullable: true
+          type: string
         proxy_id:
           nullable: true
           type: string
@@ -82368,6 +81978,9 @@ components:
           nullable: true
           type: string
         name:
+          type: string
+        otel_exporter_config_yaml:
+          nullable: true
           type: string
         preset:
           enum:
@@ -82536,6 +82149,9 @@ components:
         is_preconfigured:
           type: boolean
         name:
+          type: string
+        otel_exporter_config_yaml:
+          nullable: true
           type: string
         preset:
           enum:
@@ -82753,6 +82369,9 @@ components:
         key:
           type: string
         name:
+          type: string
+        otel_exporter_config_yaml:
+          nullable: true
           type: string
         partition:
           enum:
@@ -82985,6 +82604,9 @@ components:
           type: boolean
         name:
           type: string
+        otel_exporter_config_yaml:
+          nullable: true
+          type: string
         proxy_id:
           nullable: true
           type: string
@@ -83128,6 +82750,9 @@ components:
           nullable: true
           type: string
         name:
+          type: string
+        otel_exporter_config_yaml:
+          nullable: true
           type: string
         preset:
           enum:
@@ -84341,6 +83966,757 @@ components:
         - $ref: '#/components/schemas/Kibana_HTTP_APIs_WiredStreamUpsertRequest'
         - $ref: '#/components/schemas/Kibana_HTTP_APIs_ClassicStreamUpsertRequest'
         - $ref: '#/components/schemas/Kibana_HTTP_APIs_QueryStreamUpsertRequest'
+    Kibana_HTTP_APIs_update_output_elasticsearch:
+      additionalProperties: false
+      properties:
+        allow_edit:
+          items:
+            type: string
+          maxItems: 1000
+          type: array
+        ca_sha256:
+          nullable: true
+          type: string
+        ca_trusted_fingerprint:
+          nullable: true
+          type: string
+        config_yaml:
+          nullable: true
+          type: string
+        hosts:
+          items:
+            format: uri
+            type: string
+          maxItems: 10
+          minItems: 1
+          type: array
+        id:
+          type: string
+        is_default:
+          type: boolean
+        is_default_monitoring:
+          type: boolean
+        is_internal:
+          type: boolean
+        is_preconfigured:
+          type: boolean
+        name:
+          type: string
+        otel_exporter_config_yaml:
+          nullable: true
+          type: string
+        preset:
+          enum:
+            - balanced
+            - custom
+            - throughput
+            - scale
+            - latency
+          type: string
+        proxy_id:
+          nullable: true
+          type: string
+        secrets:
+          additionalProperties: false
+          type: object
+          properties:
+            ssl:
+              additionalProperties: false
+              type: object
+              properties:
+                key:
+                  anyOf:
+                    - additionalProperties: false
+                      type: object
+                      properties:
+                        hash:
+                          type: string
+                        id:
+                          type: string
+                      required:
+                        - id
+                    - type: string
+        shipper:
+          additionalProperties: false
+          nullable: true
+          type: object
+          properties:
+            compression_level:
+              nullable: true
+              type: number
+            disk_queue_compression_enabled:
+              nullable: true
+              type: boolean
+            disk_queue_enabled:
+              default: false
+              nullable: true
+              type: boolean
+            disk_queue_encryption_enabled:
+              nullable: true
+              type: boolean
+            disk_queue_max_size:
+              nullable: true
+              type: number
+            disk_queue_path:
+              nullable: true
+              type: string
+            loadbalance:
+              nullable: true
+              type: boolean
+            max_batch_bytes:
+              nullable: true
+              type: number
+            mem_queue_events:
+              nullable: true
+              type: number
+            queue_flush_timeout:
+              nullable: true
+              type: number
+          required:
+            - disk_queue_path
+            - disk_queue_max_size
+            - disk_queue_encryption_enabled
+            - disk_queue_compression_enabled
+            - compression_level
+            - loadbalance
+            - mem_queue_events
+            - queue_flush_timeout
+            - max_batch_bytes
+        ssl:
+          additionalProperties: false
+          nullable: true
+          type: object
+          properties:
+            certificate:
+              type: string
+            certificate_authorities:
+              items:
+                type: string
+              maxItems: 10
+              type: array
+            key:
+              type: string
+            verification_mode:
+              enum:
+                - full
+                - none
+                - certificate
+                - strict
+              type: string
+        type:
+          enum:
+            - elasticsearch
+          type: string
+        write_to_logs_streams:
+          nullable: true
+          type: boolean
+      title: update_output_elasticsearch
+      type: object
+    Kibana_HTTP_APIs_update_output_kafka:
+      additionalProperties: false
+      properties:
+        allow_edit:
+          items:
+            type: string
+          maxItems: 1000
+          type: array
+        auth_type:
+          enum:
+            - none
+            - user_pass
+            - ssl
+            - kerberos
+          type: string
+        broker_timeout:
+          type: number
+        ca_sha256:
+          nullable: true
+          type: string
+        ca_trusted_fingerprint:
+          nullable: true
+          type: string
+        client_id:
+          type: string
+        compression:
+          enum:
+            - gzip
+            - snappy
+            - lz4
+            - none
+          type: string
+        compression_level:
+          anyOf:
+            - items: {}
+              type: array
+            - type: boolean
+            - type: number
+            - type: object
+            - type: string
+          nullable: true
+          oneOf:
+            - type: number
+            - not: {}
+        config_yaml:
+          nullable: true
+          type: string
+        connection_type:
+          anyOf:
+            - items: {}
+              type: array
+            - type: boolean
+            - type: number
+            - type: object
+            - type: string
+          nullable: true
+          oneOf:
+            - enum:
+                - plaintext
+                - encryption
+              type: string
+            - not: {}
+        hash:
+          additionalProperties: false
+          type: object
+          properties:
+            hash:
+              type: string
+            random:
+              type: boolean
+        headers:
+          items:
+            additionalProperties: false
+            type: object
+            properties:
+              key:
+                type: string
+              value:
+                type: string
+            required:
+              - key
+              - value
+          maxItems: 100
+          type: array
+        hosts:
+          items:
+            type: string
+          maxItems: 10
+          minItems: 1
+          type: array
+        id:
+          type: string
+        is_default:
+          default: false
+          type: boolean
+        is_default_monitoring:
+          default: false
+          type: boolean
+        is_internal:
+          type: boolean
+        is_preconfigured:
+          type: boolean
+        key:
+          type: string
+        name:
+          type: string
+        otel_exporter_config_yaml:
+          nullable: true
+          type: string
+        partition:
+          enum:
+            - random
+            - round_robin
+            - hash
+          type: string
+        password:
+          anyOf:
+            - items: {}
+              type: array
+            - type: boolean
+            - type: number
+            - type: object
+            - type: string
+          nullable: true
+          oneOf:
+            - not: {}
+            - anyOf:
+                - items: {}
+                  type: array
+                - type: boolean
+                - type: number
+                - type: object
+                - type: string
+              nullable: true
+              oneOf:
+                - type: string
+                - not: {}
+        proxy_id:
+          nullable: true
+          type: string
+        random:
+          additionalProperties: false
+          type: object
+          properties:
+            group_events:
+              type: number
+        required_acks:
+          enum:
+            - 1
+            - 0
+            - -1
+          type: integer
+        round_robin:
+          additionalProperties: false
+          type: object
+          properties:
+            group_events:
+              type: number
+        sasl:
+          additionalProperties: false
+          nullable: true
+          type: object
+          properties:
+            mechanism:
+              enum:
+                - PLAIN
+                - SCRAM-SHA-256
+                - SCRAM-SHA-512
+              type: string
+        secrets:
+          additionalProperties: false
+          type: object
+          properties:
+            password:
+              anyOf:
+                - additionalProperties: false
+                  type: object
+                  properties:
+                    hash:
+                      type: string
+                    id:
+                      type: string
+                  required:
+                    - id
+                - type: string
+            ssl:
+              additionalProperties: false
+              type: object
+              properties:
+                key:
+                  anyOf:
+                    - additionalProperties: false
+                      type: object
+                      properties:
+                        hash:
+                          type: string
+                        id:
+                          type: string
+                      required:
+                        - id
+                    - type: string
+              required:
+                - key
+        shipper:
+          additionalProperties: false
+          nullable: true
+          type: object
+          properties:
+            compression_level:
+              nullable: true
+              type: number
+            disk_queue_compression_enabled:
+              nullable: true
+              type: boolean
+            disk_queue_enabled:
+              default: false
+              nullable: true
+              type: boolean
+            disk_queue_encryption_enabled:
+              nullable: true
+              type: boolean
+            disk_queue_max_size:
+              nullable: true
+              type: number
+            disk_queue_path:
+              nullable: true
+              type: string
+            loadbalance:
+              nullable: true
+              type: boolean
+            max_batch_bytes:
+              nullable: true
+              type: number
+            mem_queue_events:
+              nullable: true
+              type: number
+            queue_flush_timeout:
+              nullable: true
+              type: number
+          required:
+            - disk_queue_path
+            - disk_queue_max_size
+            - disk_queue_encryption_enabled
+            - disk_queue_compression_enabled
+            - compression_level
+            - loadbalance
+            - mem_queue_events
+            - queue_flush_timeout
+            - max_batch_bytes
+        ssl:
+          additionalProperties: false
+          nullable: true
+          type: object
+          properties:
+            certificate:
+              type: string
+            certificate_authorities:
+              items:
+                type: string
+              maxItems: 10
+              type: array
+            key:
+              type: string
+            verification_mode:
+              enum:
+                - full
+                - none
+                - certificate
+                - strict
+              type: string
+        timeout:
+          type: number
+        topic:
+          type: string
+        type:
+          enum:
+            - kafka
+          type: string
+        username:
+          anyOf:
+            - items: {}
+              type: array
+            - type: boolean
+            - type: number
+            - type: object
+            - type: string
+          nullable: true
+          oneOf:
+            - type: string
+            - not: {}
+        version:
+          type: string
+      required:
+        - name
+        - compression_level
+        - connection_type
+        - username
+        - password
+      title: update_output_kafka
+      type: object
+    Kibana_HTTP_APIs_update_output_logstash:
+      additionalProperties: false
+      properties:
+        allow_edit:
+          items:
+            type: string
+          maxItems: 1000
+          type: array
+        ca_sha256:
+          nullable: true
+          type: string
+        ca_trusted_fingerprint:
+          nullable: true
+          type: string
+        config_yaml:
+          nullable: true
+          type: string
+        hosts:
+          items:
+            type: string
+          maxItems: 10
+          minItems: 1
+          type: array
+        id:
+          type: string
+        is_default:
+          type: boolean
+        is_default_monitoring:
+          type: boolean
+        is_internal:
+          type: boolean
+        is_preconfigured:
+          type: boolean
+        name:
+          type: string
+        otel_exporter_config_yaml:
+          nullable: true
+          type: string
+        proxy_id:
+          nullable: true
+          type: string
+        secrets:
+          additionalProperties: false
+          type: object
+          properties:
+            ssl:
+              additionalProperties: false
+              type: object
+              properties:
+                key:
+                  anyOf:
+                    - additionalProperties: false
+                      type: object
+                      properties:
+                        hash:
+                          type: string
+                        id:
+                          type: string
+                      required:
+                        - id
+                    - type: string
+        shipper:
+          additionalProperties: false
+          nullable: true
+          type: object
+          properties:
+            compression_level:
+              nullable: true
+              type: number
+            disk_queue_compression_enabled:
+              nullable: true
+              type: boolean
+            disk_queue_enabled:
+              default: false
+              nullable: true
+              type: boolean
+            disk_queue_encryption_enabled:
+              nullable: true
+              type: boolean
+            disk_queue_max_size:
+              nullable: true
+              type: number
+            disk_queue_path:
+              nullable: true
+              type: string
+            loadbalance:
+              nullable: true
+              type: boolean
+            max_batch_bytes:
+              nullable: true
+              type: number
+            mem_queue_events:
+              nullable: true
+              type: number
+            queue_flush_timeout:
+              nullable: true
+              type: number
+          required:
+            - disk_queue_path
+            - disk_queue_max_size
+            - disk_queue_encryption_enabled
+            - disk_queue_compression_enabled
+            - compression_level
+            - loadbalance
+            - mem_queue_events
+            - queue_flush_timeout
+            - max_batch_bytes
+        ssl:
+          additionalProperties: false
+          nullable: true
+          type: object
+          properties:
+            certificate:
+              type: string
+            certificate_authorities:
+              items:
+                type: string
+              maxItems: 10
+              type: array
+            key:
+              type: string
+            verification_mode:
+              enum:
+                - full
+                - none
+                - certificate
+                - strict
+              type: string
+        type:
+          enum:
+            - logstash
+          type: string
+      title: update_output_logstash
+      type: object
+    Kibana_HTTP_APIs_update_output_remote_elasticsearch:
+      additionalProperties: false
+      properties:
+        allow_edit:
+          items:
+            type: string
+          maxItems: 1000
+          type: array
+        ca_sha256:
+          nullable: true
+          type: string
+        ca_trusted_fingerprint:
+          nullable: true
+          type: string
+        config_yaml:
+          nullable: true
+          type: string
+        hosts:
+          items:
+            format: uri
+            type: string
+          maxItems: 10
+          minItems: 1
+          type: array
+        id:
+          type: string
+        is_default:
+          type: boolean
+        is_default_monitoring:
+          type: boolean
+        is_internal:
+          type: boolean
+        is_preconfigured:
+          type: boolean
+        kibana_api_key:
+          nullable: true
+          type: string
+        kibana_url:
+          nullable: true
+          type: string
+        name:
+          type: string
+        otel_exporter_config_yaml:
+          nullable: true
+          type: string
+        preset:
+          enum:
+            - balanced
+            - custom
+            - throughput
+            - scale
+            - latency
+          type: string
+        proxy_id:
+          nullable: true
+          type: string
+        secrets:
+          additionalProperties: false
+          type: object
+          properties:
+            service_token:
+              anyOf:
+                - additionalProperties: false
+                  type: object
+                  properties:
+                    hash:
+                      type: string
+                    id:
+                      type: string
+                  required:
+                    - id
+                - type: string
+            ssl:
+              additionalProperties: false
+              type: object
+              properties:
+                key:
+                  anyOf:
+                    - additionalProperties: false
+                      type: object
+                      properties:
+                        hash:
+                          type: string
+                        id:
+                          type: string
+                      required:
+                        - id
+                    - type: string
+        service_token:
+          nullable: true
+          type: string
+        shipper:
+          additionalProperties: false
+          nullable: true
+          type: object
+          properties:
+            compression_level:
+              nullable: true
+              type: number
+            disk_queue_compression_enabled:
+              nullable: true
+              type: boolean
+            disk_queue_enabled:
+              default: false
+              nullable: true
+              type: boolean
+            disk_queue_encryption_enabled:
+              nullable: true
+              type: boolean
+            disk_queue_max_size:
+              nullable: true
+              type: number
+            disk_queue_path:
+              nullable: true
+              type: string
+            loadbalance:
+              nullable: true
+              type: boolean
+            max_batch_bytes:
+              nullable: true
+              type: number
+            mem_queue_events:
+              nullable: true
+              type: number
+            queue_flush_timeout:
+              nullable: true
+              type: number
+          required:
+            - disk_queue_path
+            - disk_queue_max_size
+            - disk_queue_encryption_enabled
+            - disk_queue_compression_enabled
+            - compression_level
+            - loadbalance
+            - mem_queue_events
+            - queue_flush_timeout
+            - max_batch_bytes
+        ssl:
+          additionalProperties: false
+          nullable: true
+          type: object
+          properties:
+            certificate:
+              type: string
+            certificate_authorities:
+              items:
+                type: string
+              maxItems: 10
+              type: array
+            key:
+              type: string
+            verification_mode:
+              enum:
+                - full
+                - none
+                - certificate
+                - strict
+              type: string
+        sync_integrations:
+          type: boolean
+        sync_uninstalled_integrations:
+          type: boolean
+        type:
+          enum:
+            - remote_elasticsearch
+          type: string
+        write_to_logs_streams:
+          nullable: true
+          type: boolean
+      title: update_output_remote_elasticsearch
+      type: object
     Kibana_HTTP_APIs_WiredStreamUpsertRequest:
       additionalProperties: false
       type: object
@@ -97304,6 +97680,30 @@ components:
             name:
               description: The name of the user.
               type: string
+    Security_Entity_Analytics_API_WatchlistCsvUploadResponseItem:
+      example:
+        matchedEntities: 1
+        status: success
+      type: object
+      properties:
+        error:
+          description: Error message if the row failed to process
+          example: Invalid entity type
+          type: string
+        matchedEntities:
+          description: Number of entities matched for this row
+          example: 1
+          type: integer
+        status:
+          enum:
+            - success
+            - failure
+            - unmatched
+          example: success
+          type: string
+      required:
+        - status
+        - matchedEntities
     Security_Entity_Analytics_API_WatchlistObject:
       example:
         createdAt: '2026-01-28T12:00:00.000Z'
