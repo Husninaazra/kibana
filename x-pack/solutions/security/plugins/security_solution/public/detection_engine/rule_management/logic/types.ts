@@ -123,13 +123,14 @@ export interface FetchRulesResponse {
  * facets endpoint is not tied to classic `_find`'s request shape as it evolves.
  *
  * `filter` is structured KQL. `search` is optional `{ term, mode }` in the JSON request body.
- * `sort` is a single token, e.g. `enabled:desc`.
+ * `sort_field` and `sort_order` match classic `_find` (both optional but must be set together).
  */
 export interface FetchRulesWithFacetsProps {
   pagination?: Pick<PaginationOptions, 'page' | 'perPage'>;
   filter?: string;
   search?: GranularRulesSearch;
-  sort?: string;
+  sort_field?: z.infer<typeof FindRulesSortField>;
+  sort_order?: z.infer<typeof SortOrder>;
   aggregations?: FindRulesWithFacetsAggregations;
   cursor?: string;
   signal?: AbortSignal;

@@ -5,47 +5,83 @@
  * 2.0.
  */
 
-import {
-  encodeFindRulesWithFacetsCursor,
-  FIND_RULES_WITH_FACETS_CURSOR_SCHEMA_VERSION,
-} from '../../../../../../common/api/detection_engine/rule_management';
+import { encodeFindRulesWithFacetsCursor } from '../../../../../../common/api/detection_engine/rule_management';
 import { resolveGranularFindCursor } from './resolve_granular_find_cursor';
 
 describe('resolveGranularFindCursor', () => {
   it('returns empty resolution when cursor is absent', () => {
-    expect(resolveGranularFindCursor(undefined, 'name', 'asc')).toEqual({ ok: true });
+    expect(
+      resolveGranularFindCursor({
+        cursor: undefined,
+        requestSortField: 'name',
+        requestSortOrder: 'asc',
+      })
+    ).toEqual({ ok: true });
   });
 
   it('fails when cursor is invalid', () => {
-    const r = resolveGranularFindCursor('not-json', 'name', 'asc');
+    const r = resolveGranularFindCursor({
+      cursor: 'not-json',
+      requestSortField: 'name',
+      requestSortOrder: 'asc',
+    });
     expect(r.ok).toBe(false);
     if (!r.ok) {
       expect(r.error.length).toBeGreaterThan(0);
     }
   });
 
-  it('fails when cursor is present but sort is missing', () => {
+  it('fails when cursor is present but request has no matching sort', () => {
     const cursor = encodeFindRulesWithFacetsCursor({
-      v: FIND_RULES_WITH_FACETS_CURSOR_SCHEMA_VERSION,
       searchAfter: ['x'],
+      sortField: 'name',
+      sortOrder: 'asc',
     });
-    expect(resolveGranularFindCursor(cursor, undefined, undefined)).toEqual({
+    expect(
+      resolveGranularFindCursor({
+        cursor,
+        requestSortField: undefined,
+        requestSortOrder: undefined,
+      })
+    ).toEqual({
       ok: false,
       error:
-        'cursor requires sort; pass the same sort tokens as the request that produced the cursor (e.g. sort=name:asc)',
+        'cursor sort does not match request sort; pass the same sort_field and sort_order as the request that produced this cursor',
     });
   });
 
-  it('returns searchAfter and pit when decode succeeds', () => {
+  it('returns searchAfter when decode succeeds and sort matches', () => {
     const cursor = encodeFindRulesWithFacetsCursor({
-      v: FIND_RULES_WITH_FACETS_CURSOR_SCHEMA_VERSION,
       searchAfter: ['a', 1],
-      pit: { id: 'pit-1', keepAlive: '5m' },
+      sortField: 'name',
+      sortOrder: 'desc',
     });
-    expect(resolveGranularFindCursor(cursor, 'name', 'desc')).toEqual({
+    expect(
+      resolveGranularFindCursor({
+        cursor,
+        requestSortField: 'name',
+        requestSortOrder: 'desc',
+      })
+    ).toEqual({
       ok: true,
       searchAfter: ['a', 1],
-      pit: { id: 'pit-1', keepAlive: '5m' },
     });
+  });
+
+  it('fails when request sort does not match cursor', () => {
+    const cursor = encodeFindRulesWithFacetsCursor({
+      searchAfter: ['a'],
+      sortField: 'name',
+      sortOrder: 'asc',
+    });
+    const r = resolveGranularFindCursor({
+      cursor,
+      requestSortField: 'enabled',
+      requestSortOrder: 'desc',
+    });
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.error).toContain('sort does not match');
+    }
   });
 });

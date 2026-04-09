@@ -57,8 +57,7 @@ export const findRules = ({
       filter: enrichFilterWithRuleTypeMapping(enrichFilterWithRuleIds(filter, ruleIds)),
       sortOrder,
       sortField: transformSortField(sortField),
-      ...(searchAfter ? { searchAfter } : {}),
-      ...(pit ? { pit } : {}),
+      searchAfter,
       hasReference,
     },
   });

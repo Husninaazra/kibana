@@ -9,7 +9,9 @@ import type { UseQueryOptions } from '@kbn/react-query';
 import { useQuery, useQueryClient } from '@kbn/react-query';
 import { useCallback } from 'react';
 import type { RuleResponse, WarningSchema } from '../../../../../common/api/detection_engine';
+import type { SortOrder } from '../../../../../common/api/detection_engine/model/sorting.gen';
 import type {
+  FindRulesSortField,
   FindRulesWithFacetsAggregations,
   GranularRulesSearch,
 } from '../../../../../common/api/detection_engine/rule_management';
@@ -21,7 +23,8 @@ import { DEFAULT_QUERY_OPTIONS } from './constants';
 export interface FindRulesQueryArgs {
   filter?: string;
   search?: GranularRulesSearch;
-  sort?: string;
+  sort_field?: FindRulesSortField;
+  sort_order?: SortOrder;
   pagination?: Pick<PaginationOptions, 'page' | 'perPage'>;
   aggregations?: FindRulesWithFacetsAggregations;
 }
@@ -59,7 +62,8 @@ export const useFindRulesQuery = (
       const response = await fetchRulesWithFacets({
         signal,
         filter: queryArgs.filter,
-        sort: queryArgs.sort,
+        sort_field: queryArgs.sort_field,
+        sort_order: queryArgs.sort_order,
         pagination: queryArgs.pagination,
         search: queryArgs.search,
         aggregations: queryArgs.aggregations,

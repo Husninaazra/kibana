@@ -18,11 +18,11 @@ import type { WarningSchema } from '../../../../../../../common/api/detection_en
 import {
   FindRulesWithFacetsRequestBody,
   validateFindRulesWithFacetsRequestBody,
+  encodeFindRulesWithFacetsCursor,
 } from '../../../../../../../common/api/detection_engine/rule_management';
 import type { SecuritySolutionPluginRouter } from '../../../../../../types';
 import { findRules } from '../../../logic/search/find_rules';
 import { buildGranularRulesKql } from '../../../logic/search/build_granular_rules_kql';
-import { parseGranularSort } from '../../../logic/search/parse_granular_sort';
 import { computeGranularFacetCounts } from '../../../logic/search/compute_granular_facet_counts';
 import { resolveGranularFindCursor } from '../../../logic/search/resolve_granular_find_cursor';
 import { buildSiemResponse } from '../../../../routes/utils';
@@ -60,46 +60,56 @@ export const findRulesWithFacetsRoute = (router: SecuritySolutionPluginRouter, l
         }
 
         try {
-          const reqBody = request.body;
+          const {
+            filter,
+            search,
+            sort_field: sortField,
+            sort_order: sortOrder,
+            cursor,
+            page,
+            per_page,
+            fields,
+            aggregations,
+          } = request.body;
 
           const ctx = await context.resolve(['core', 'securitySolution', 'alerting']);
           const rulesClient = await ctx.alerting.getRulesClient();
 
           const combinedKql = buildGranularRulesKql({
-            filter: reqBody.filter,
-            search: reqBody.search,
+            filter,
+            search,
           });
 
-          const parsedSort = parseGranularSort(reqBody.sort);
-          const sortField = parsedSort?.sortField;
-          const sortOrder = parsedSort?.sortOrder;
-
-          const cursorResult = resolveGranularFindCursor(reqBody.cursor, sortField, sortOrder);
+          const cursorResult = resolveGranularFindCursor({
+            cursor,
+            requestSortField: sortField,
+            requestSortOrder: sortOrder,
+          });
 
           if (!cursorResult.ok) {
             return siemResponse.error({ statusCode: 400, body: cursorResult.error });
           }
 
-          const { searchAfter, pit } = cursorResult;
+          const { searchAfter } = cursorResult;
+          const hasOpaqueCursor = (cursor?.trim() ?? '').length > 0;
 
           let ruleIds: string[] | undefined;
           let warnings: WarningSchema[] | undefined;
 
-          const includeCounts = reqBody.aggregations?.counts ?? [];
+          const includeCounts = aggregations?.counts ?? [];
 
           let counts: FacetCounts | undefined;
 
           const rules = await findRules({
             rulesClient,
-            perPage: reqBody.per_page,
-            page: searchAfter != null ? 1 : reqBody.page,
+            perPage: per_page,
+            page: hasOpaqueCursor ? undefined : page,
             sortField,
             sortOrder,
             filter: combinedKql,
-            fields: reqBody.fields,
+            fields,
             ruleIds,
             searchAfter,
-            pit,
           });
 
           if (includeCounts.length > 0) {
@@ -112,9 +122,20 @@ export const findRulesWithFacetsRoute = (router: SecuritySolutionPluginRouter, l
           }
 
           const base = transformFindAlerts(rules, warnings);
+
+          const nextCursor =
+            sortField != null && sortOrder != null && rules.searchAfter
+              ? encodeFindRulesWithFacetsCursor({
+                  searchAfter: rules.searchAfter,
+                  sortField,
+                  sortOrder,
+                })
+              : undefined;
+
           const responseBody: FindRulesWithFacetsResponse = {
             ...base,
             ...(counts !== undefined ? { counts } : {}),
+            ...(nextCursor ? { next_cursor: nextCursor } : {}),
           };
 
           return response.ok({ body: responseBody });

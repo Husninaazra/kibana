@@ -6,7 +6,6 @@
  */
 
 import { fromKueryExpression } from '@kbn/es-query';
-import { FindRulesSortField } from '../find_rules/find_rules_route.gen';
 import type { FindRulesRequestQueryInput } from '../find_rules/find_rules_route.gen';
 import { validateFindRulesRequestQuery } from '../find_rules/request_schema_validation';
 import type { FindRulesWithFacetsRequestBodyInput } from './find_rules_with_facets_route.gen';
@@ -34,32 +33,15 @@ export const validateFindRulesWithFacetsKqlFilter = (filter: string | undefined)
   }
 };
 
-const validateSortTokens = (sort: string[] | undefined): string[] => {
-  if (sort == null || sort.length === 0) {
+const validateCursorRequiresSort = (body: FindRulesWithFacetsRequestBodyInput): string[] => {
+  const trimmedCursor = body.cursor?.trim() ?? '';
+  if (trimmedCursor.length === 0) {
     return [];
   }
-  const errors: string[] = [];
-  for (const rawToken of sort) {
-    const tokens = rawToken
-      .split(',')
-      .map((t) => t.trim())
-      .filter(Boolean);
-    for (const token of tokens) {
-      const lastColon = token.lastIndexOf(':');
-      if (lastColon <= 0 || lastColon === token.length - 1) {
-        errors.push(`invalid sort token "${token}"; expected "<field>:<order>"`);
-      } else {
-        const field = token.slice(0, lastColon);
-        const order = token.slice(lastColon + 1).trim();
-        if (order !== 'asc' && order !== 'desc') {
-          errors.push(`invalid sort token "${token}"; order must be asc or desc`);
-        } else if (!FindRulesSortField.safeParse(field).success) {
-          errors.push(`unsupported sort field "${field}"`);
-        }
-      }
-    }
+  if (body.sort_field == null || body.sort_order == null) {
+    return ['when cursor is provided, sort_field and sort_order must be set'];
   }
-  return errors;
+  return [];
 };
 
 const validateAggregationsCountsUnique = (
@@ -88,7 +70,7 @@ export const validateFindRulesWithFacetsRequestBody = (
   }
 
   errors.push(...validateFindRulesWithFacetsKqlFilter(body.filter));
-  errors.push(...validateSortTokens(body.sort as string[] | undefined));
+  errors.push(...validateCursorRequiresSort(body));
   errors.push(...validateAggregationsCountsUnique(body.aggregations));
 
   const searchMode = body.search?.mode;

@@ -232,13 +232,14 @@ export const fetchRules = async ({
 };
 
 /**
- * Fetches rules via internal `_find_with_facets` (POST JSON body: KQL `filter`, optional `search`, `sort`, …).
+ * Fetches rules via internal `_find_with_facets` (POST JSON body: KQL `filter`, optional `search`, `sort_field` / `sort_order`, …).
  * Not a public HTTP contract yet. Use {@link fetchRules} for classic `_find`.
  */
 export const fetchRulesWithFacets = async ({
   filter = '',
   search,
-  sort = 'enabled:desc',
+  sort_field = 'enabled',
+  sort_order = 'desc',
   pagination = {
     page: 1,
     perPage: 20,
@@ -250,7 +251,8 @@ export const fetchRulesWithFacets = async ({
   const body = {
     page: pagination.page,
     per_page: pagination.perPage,
-    sort: [sort],
+    sort_field,
+    sort_order,
     ...(filter.trim() !== '' ? { filter: filter.trim() } : {}),
     ...(search != null ? { search } : {}),
     ...(aggregations != null ? { aggregations } : {}),

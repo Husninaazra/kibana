@@ -8,18 +8,44 @@
 import {
   decodeFindRulesWithFacetsCursor,
   encodeFindRulesWithFacetsCursor,
-  FIND_RULES_WITH_FACETS_CURSOR_SCHEMA_VERSION,
 } from './find_rules_with_facets_cursor_codec';
 
 describe('findRulesWithFacetsCursorCodec', () => {
-  it('round-trips search_after values', () => {
+  it('round-trips searchAfter, sortField, and sortOrder', () => {
     const payload = {
-      v: FIND_RULES_WITH_FACETS_CURSOR_SCHEMA_VERSION,
-      searchAfter: ['alert.id', 'rule-1'],
-    } as const;
-    const encoded = encodeFindRulesWithFacetsCursor(payload);
+      searchAfter: ['alert.id', 'rule-1'] as const,
+      sortField: 'name',
+      sortOrder: 'asc' as const,
+    };
+    const encoded = encodeFindRulesWithFacetsCursor({
+      searchAfter: [...payload.searchAfter],
+      sortField: payload.sortField,
+      sortOrder: payload.sortOrder,
+    });
     const decoded = decodeFindRulesWithFacetsCursor(encoded);
-    expect(decoded).toEqual({ ok: true, value: payload });
+    expect(decoded).toEqual({
+      ok: true,
+      value: {
+        searchAfter: [...payload.searchAfter],
+        sortField: payload.sortField,
+        sortOrder: payload.sortOrder,
+      },
+    });
+  });
+
+  it('ignores unknown keys on the payload', () => {
+    const cursor = Buffer.from(
+      JSON.stringify({
+        searchAfter: ['a'],
+        sortField: 'name',
+        sortOrder: 'asc',
+        extra: 'ignored',
+      })
+    ).toString('base64');
+    expect(decodeFindRulesWithFacetsCursor(cursor)).toEqual({
+      ok: true,
+      value: { searchAfter: ['a'], sortField: 'name', sortOrder: 'asc' },
+    });
   });
 
   it('rejects empty cursor', () => {
@@ -37,17 +63,9 @@ describe('findRulesWithFacetsCursorCodec', () => {
     });
   });
 
-  it('rejects wrong schema version', () => {
-    const encoded = Buffer.from(JSON.stringify({ v: 99, searchAfter: [] })).toString('base64');
-    expect(decodeFindRulesWithFacetsCursor(encoded)).toEqual({
-      ok: false,
-      error: 'unsupported cursor schema version',
-    });
-  });
-
   it('rejects non-array searchAfter', () => {
     const encoded = Buffer.from(
-      JSON.stringify({ v: FIND_RULES_WITH_FACETS_CURSOR_SCHEMA_VERSION, searchAfter: 'x' })
+      JSON.stringify({ searchAfter: 'x', sortField: 'name', sortOrder: 'asc' })
     ).toString('base64');
     expect(decodeFindRulesWithFacetsCursor(encoded)).toEqual({
       ok: false,
@@ -56,17 +74,19 @@ describe('findRulesWithFacetsCursorCodec', () => {
   });
 
   it('round-trips numeric and null sort values', () => {
+    const searchAfter = ['rule-name', 42, null, false] as const;
     const payload = {
-      v: FIND_RULES_WITH_FACETS_CURSOR_SCHEMA_VERSION,
-      searchAfter: ['rule-name', 42, null, false],
-    } as const;
+      searchAfter: [...searchAfter],
+      sortField: 'name',
+      sortOrder: 'asc' as const,
+    };
     const decoded = decodeFindRulesWithFacetsCursor(encodeFindRulesWithFacetsCursor(payload));
     expect(decoded).toEqual({ ok: true, value: payload });
   });
 
   it('rejects empty searchAfter', () => {
     const encoded = Buffer.from(
-      JSON.stringify({ v: FIND_RULES_WITH_FACETS_CURSOR_SCHEMA_VERSION, searchAfter: [] })
+      JSON.stringify({ searchAfter: [], sortField: 'name', sortOrder: 'asc' })
     ).toString('base64');
     expect(decodeFindRulesWithFacetsCursor(encoded)).toEqual({
       ok: false,
@@ -74,25 +94,45 @@ describe('findRulesWithFacetsCursorCodec', () => {
     });
   });
 
-  it('rejects object entries in searchAfter', () => {
-    const encoded = Buffer.from(
-      JSON.stringify({
-        v: FIND_RULES_WITH_FACETS_CURSOR_SCHEMA_VERSION,
-        searchAfter: [{}],
-      })
-    ).toString('base64');
-    expect(decodeFindRulesWithFacetsCursor(encoded).ok).toBe(false);
+  it('rejects missing sortField', () => {
+    const encoded = Buffer.from(JSON.stringify({ searchAfter: ['a'], sortOrder: 'asc' })).toString(
+      'base64'
+    );
+    expect(decodeFindRulesWithFacetsCursor(encoded)).toEqual({
+      ok: false,
+      error: 'cursor.sortField must be a non-empty string',
+    });
   });
 
-  it('round-trips optional pit', () => {
-    const payload = {
-      v: FIND_RULES_WITH_FACETS_CURSOR_SCHEMA_VERSION,
-      searchAfter: ['x'],
-      pit: { id: 'pit-1', keepAlive: '5m' },
-    } as const;
-    expect(decodeFindRulesWithFacetsCursor(encodeFindRulesWithFacetsCursor(payload))).toEqual({
-      ok: true,
-      value: payload,
+  it('rejects missing sortOrder', () => {
+    const encoded = Buffer.from(JSON.stringify({ searchAfter: ['a'], sortField: 'name' })).toString(
+      'base64'
+    );
+    expect(decodeFindRulesWithFacetsCursor(encoded)).toEqual({
+      ok: false,
+      error: 'cursor.sortOrder must be "asc" or "desc"',
+    });
+  });
+
+  it('decode rejects empty sortField (encode does not validate)', () => {
+    const encoded = encodeFindRulesWithFacetsCursor({
+      searchAfter: ['a'],
+      sortField: '',
+      sortOrder: 'asc',
+    });
+    expect(decodeFindRulesWithFacetsCursor(encoded)).toEqual({
+      ok: false,
+      error: 'cursor.sortField must be a non-empty string',
+    });
+  });
+
+  it('rejects invalid sortOrder string', () => {
+    const encoded = Buffer.from(
+      JSON.stringify({ searchAfter: ['a'], sortField: 'name', sortOrder: 'up' })
+    ).toString('base64');
+    expect(decodeFindRulesWithFacetsCursor(encoded)).toEqual({
+      ok: false,
+      error: 'cursor.sortOrder must be "asc" or "desc"',
     });
   });
 });

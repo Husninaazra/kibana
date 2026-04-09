@@ -107,20 +107,23 @@ describe('validateFindRulesWithFacetsRequestBody', () => {
     expect(errors.some((e) => e.startsWith('invalid KQL filter'))).toBe(true);
   });
 
-  it('rejects unsupported sort field token', () => {
+  it('rejects sort_field without sort_order', () => {
     const errors = validateFindRulesWithFacetsRequestBody({
       ...emptyBody,
-      sort: ['not_a_real_field:asc'],
+      sort_field: 'name',
     });
-    expect(errors.some((e) => e.includes('unsupported sort field'))).toBe(true);
+    expect(errors).toContain(
+      'when "sort_order" and "sort_field" must exist together or not at all'
+    );
   });
 
-  it('rejects malformed sort token', () => {
-    const errors = validateFindRulesWithFacetsRequestBody({
-      ...emptyBody,
-      sort: ['nameasc'],
-    });
-    expect(errors.some((e) => e.includes('invalid sort token'))).toBe(true);
+  it('rejects cursor without sort_field and sort_order', () => {
+    expect(
+      validateFindRulesWithFacetsRequestBody({
+        ...emptyBody,
+        cursor: 'opaque-cursor-token',
+      })
+    ).toContain('when cursor is provided, sort_field and sort_order must be set');
   });
 
   it('rejects unsupported search.mode', () => {

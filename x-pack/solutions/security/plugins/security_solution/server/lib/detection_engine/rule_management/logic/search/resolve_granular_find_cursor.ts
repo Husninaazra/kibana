@@ -6,24 +6,27 @@
  */
 
 import type { SortResults } from '@elastic/elasticsearch/lib/api/types';
-import type { SavedObjectsPitParams } from '@kbn/core/server';
-import type { FindRulesSortField } from '../../../../../../common/api/detection_engine/rule_management';
-import type { SortOrder } from '../../../../../../common/api/detection_engine';
 import { decodeFindRulesWithFacetsCursor } from '../../../../../../common/api/detection_engine/rule_management';
 
 export type ResolveGranularFindCursorResult =
-  | { ok: true; searchAfter?: SortResults; pit?: SavedObjectsPitParams }
+  | { ok: true; searchAfter?: SortResults }
   | { ok: false; error: string };
 
+export interface ResolveGranularFindCursorArgs {
+  readonly cursor: string | undefined;
+  readonly requestSortField: string | undefined;
+  readonly requestSortOrder: 'asc' | 'desc' | undefined;
+}
+
 /**
- * Decodes `_find_with_facets` opaque cursor into saved-objects `searchAfter` / optional `pit`.
- * Requires the same `sort` tokens as the request that produced the cursor.
+ * Decodes `_find_with_facets` opaque cursor into saved-objects `searchAfter`.
+ * The cursor's sort must match the request `sort_field` and `sort_order`.
  */
-export const resolveGranularFindCursor = (
-  cursor: string | undefined,
-  sortField: FindRulesSortField | undefined,
-  sortOrder: SortOrder | undefined
-): ResolveGranularFindCursorResult => {
+export const resolveGranularFindCursor = ({
+  cursor,
+  requestSortField,
+  requestSortOrder,
+}: ResolveGranularFindCursorArgs): ResolveGranularFindCursorResult => {
   const trimmed = cursor?.trim() ?? '';
   if (trimmed.length === 0) {
     return { ok: true };
@@ -34,22 +37,18 @@ export const resolveGranularFindCursor = (
     return { ok: false, error: decoded.error };
   }
 
-  if (sortField == null || sortOrder == null) {
+  if (
+    decoded.value.sortField !== requestSortField ||
+    decoded.value.sortOrder !== requestSortOrder
+  ) {
     return {
       ok: false,
       error:
-        'cursor requires sort; pass the same sort tokens as the request that produced the cursor (e.g. sort=name:asc)',
+        'cursor sort does not match request sort; pass the same sort_field and sort_order as the request that produced this cursor',
     };
   }
 
   const searchAfter = [...decoded.value.searchAfter] as SortResults;
-  let pit: SavedObjectsPitParams | undefined;
-  if (decoded.value.pit != null) {
-    pit = {
-      id: decoded.value.pit.id,
-      ...(decoded.value.pit.keepAlive != null ? { keepAlive: decoded.value.pit.keepAlive } : {}),
-    };
-  }
 
-  return { ok: true, searchAfter, pit };
+  return { ok: true, searchAfter };
 };

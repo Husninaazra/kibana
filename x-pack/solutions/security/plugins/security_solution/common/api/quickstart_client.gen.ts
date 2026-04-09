@@ -1699,7 +1699,7 @@ Paginated listing of installed detection rules using a JSON body: KQL `filter`, 
 When `search.mode` is `legacy` and `search.term` is set, the server ANDs the filter KQL
 with a KQL fragment derived from `term` (same semantics as legacy rule management search).
 
-Sorting is expressed as a `sort` array of `field:order` tokens.
+Sorting uses `sort_field` and `sort_order` (same as classic rule `_find`).
 
     */
   async findRulesWithFacets(props: FindRulesWithFacetsProps) {

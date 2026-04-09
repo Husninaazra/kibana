@@ -21,6 +21,8 @@ import {
   FindRulesWithFacetsAggregations,
   FacetCounts,
 } from '../granular_rules_contract.gen';
+import { FindRulesSortField } from '../find_rules/find_rules_route.gen';
+import { SortOrder } from '../../model/sorting.gen';
 import { RuleResponse } from '../../model/rule_schema/rule_schemas.gen';
 import { WarningSchema } from '../../model/warning_schema.gen';
 
@@ -46,9 +48,13 @@ export const FindRulesWithFacetsRequestBody = z
      */
     search: GranularRulesSearch.optional(),
     /**
-     * Sort criteria as `field:order` tokens (e.g. `name:asc`). Comma-separated or repeated per element.
+     * Field to sort by (same as classic `_find` `sort_field`). Must be set together with `sort_order`.
      */
-    sort: z.array(z.string()).optional(),
+    sort_field: FindRulesSortField.optional(),
+    /**
+     * Sort order. Must be set together with `sort_field`.
+     */
+    sort_order: SortOrder.optional(),
     /**
      * Page number (1-based). Ignored when `cursor` is provided.
      */
@@ -74,7 +80,9 @@ export const FindRulesWithFacetsResponse = z
     data: z.array(RuleResponse),
     warnings: z.array(WarningSchema).optional(),
     /**
-     * Present when more results exist; pass as `cursor` on the next request.
+     * Opaque continuation token. Only when more hits exist and the next request must use deep
+     * pagination (offset at/ past the default 10k window) or is already in a cursor chain.
+     * When set, resend as `cursor`; `page` is ignored while `cursor` is provided.
      */
     next_cursor: z.string().optional(),
     counts: FacetCounts.optional(),

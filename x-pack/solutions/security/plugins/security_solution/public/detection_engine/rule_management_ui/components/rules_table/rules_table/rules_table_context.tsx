@@ -251,7 +251,8 @@ export const RulesTableContextProvider = ({ children }: RulesTableContextProvide
     const { structuredKql, searchTerm } = splitRuleFilterSearchFromStructuredKql(filterOptions);
     return {
       filter: structuredKql,
-      sort: `${sortingOptions.field}:${sortingOptions.order}`,
+      sort_field: sortingOptions.field,
+      sort_order: sortingOptions.order,
       pagination,
       ...(searchTerm !== '' ? { search: { term: searchTerm, mode: 'legacy' as const } } : {}),
     };

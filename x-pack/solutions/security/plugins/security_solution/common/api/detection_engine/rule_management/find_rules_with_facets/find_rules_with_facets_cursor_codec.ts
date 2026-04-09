@@ -5,12 +5,13 @@
  * 2.0.
  */
 
-/**
- * Opaque cursor encoding for `_find_with_facets` (base64(JSON), lists-plugin style).
- */
-export const FIND_RULES_WITH_FACETS_CURSOR_SCHEMA_VERSION = 1 as const;
+import type { SortResults } from '@elastic/elasticsearch/lib/api/types';
+import { isString } from 'lodash';
 
-/** Values compatible with Elasticsearch `search_after` / saved-object `sort` arrays. */
+/**
+ * Opaque cursor encoding for `_find_with_facets` (base64(JSON)).
+ * Payload: `searchAfter`, required `sortField` and `sortOrder` (must match request body).
+ */
 export type FindRulesWithFacetsCursorSortValue = string | number | boolean | null;
 
 export interface FindRulesWithFacetsCursorPit {
@@ -18,14 +19,11 @@ export interface FindRulesWithFacetsCursorPit {
   readonly keepAlive?: string;
 }
 
-export interface FindRulesWithFacetsCursorPayload {
-  readonly v: typeof FIND_RULES_WITH_FACETS_CURSOR_SCHEMA_VERSION;
-  readonly searchAfter: readonly FindRulesWithFacetsCursorSortValue[];
-  readonly pit?: FindRulesWithFacetsCursorPit;
-}
-
 export type DecodeFindRulesWithFacetsCursorResult =
-  | { readonly ok: true; readonly value: FindRulesWithFacetsCursorPayload }
+  | {
+      readonly ok: true;
+      readonly value: { searchAfter: SortResults; sortField: string; sortOrder: 'asc' | 'desc' };
+    }
   | { readonly ok: false; readonly error: string };
 
 const isPlainObject = (x: unknown): x is Record<string, unknown> =>
@@ -37,10 +35,49 @@ const isSortValue = (item: unknown): item is FindRulesWithFacetsCursorSortValue 
   typeof item === 'number' ||
   typeof item === 'boolean';
 
-export const encodeFindRulesWithFacetsCursor = (
-  payload: FindRulesWithFacetsCursorPayload
-): string => {
+export const encodeFindRulesWithFacetsCursor = (payload: {
+  searchAfter: SortResults;
+  sortField: string;
+  sortOrder: 'asc' | 'desc';
+}): string => {
   return Buffer.from(JSON.stringify(payload)).toString('base64');
+};
+
+const decodeSearchAfterField = (
+  raw: unknown
+): { ok: true; searchAfter: SortResults } | { ok: false; error: string } => {
+  if (!Array.isArray(raw)) {
+    return { ok: false, error: 'cursor.searchAfter must be an array' };
+  }
+  if (!raw.every(isSortValue)) {
+    return {
+      ok: false,
+      error:
+        'cursor.searchAfter values must be string, number, boolean, or null (Elasticsearch sort values)',
+    };
+  }
+  if (raw.length === 0) {
+    return { ok: false, error: 'cursor.searchAfter must be non-empty' };
+  }
+  return { ok: true, searchAfter: raw };
+};
+
+const decodeSortOrderField = (
+  raw: unknown
+): { ok: true; sortOrder: 'asc' | 'desc' } | { ok: false; error: string } => {
+  if (raw !== 'asc' && raw !== 'desc') {
+    return { ok: false, error: 'cursor.sortOrder must be "asc" or "desc"' };
+  }
+  return { ok: true, sortOrder: raw };
+};
+
+const decodeSortFieldName = (
+  raw: unknown
+): { ok: true; sortField: string } | { ok: false; error: string } => {
+  if (!isString(raw) || raw.trim() === '') {
+    return { ok: false, error: 'cursor.sortField must be a non-empty string' };
+  }
+  return { ok: true, sortField: raw };
 };
 
 export const decodeFindRulesWithFacetsCursor = (
@@ -68,50 +105,27 @@ export const decodeFindRulesWithFacetsCursor = (
     return { ok: false, error: 'cursor payload must be a JSON object' };
   }
 
-  if (parsed.v !== FIND_RULES_WITH_FACETS_CURSOR_SCHEMA_VERSION) {
-    return { ok: false, error: 'unsupported cursor schema version' };
+  const searchAfterResult = decodeSearchAfterField(parsed.searchAfter);
+  if (!searchAfterResult.ok) {
+    return searchAfterResult;
   }
 
-  if (!Array.isArray(parsed.searchAfter)) {
-    return { ok: false, error: 'cursor.searchAfter must be an array' };
+  const sortFieldResult = decodeSortFieldName(parsed.sortField);
+  if (!sortFieldResult.ok) {
+    return sortFieldResult;
   }
 
-  if (!parsed.searchAfter.every(isSortValue)) {
-    return {
-      ok: false,
-      error:
-        'cursor.searchAfter values must be string, number, boolean, or null (Elasticsearch sort values)',
-    };
-  }
-
-  if (parsed.searchAfter.length === 0) {
-    return { ok: false, error: 'cursor.searchAfter must be non-empty' };
-  }
-
-  let pit: FindRulesWithFacetsCursorPit | undefined;
-  if (parsed.pit !== undefined) {
-    if (!isPlainObject(parsed.pit) || typeof parsed.pit.id !== 'string') {
-      return { ok: false, error: 'cursor.pit must be an object with id: string' };
-    }
-    const keepAliveRaw = parsed.pit.keepAlive;
-    if (
-      keepAliveRaw !== undefined &&
-      (typeof keepAliveRaw !== 'string' || keepAliveRaw.length === 0)
-    ) {
-      return { ok: false, error: 'cursor.pit.keepAlive must be a non-empty string when provided' };
-    }
-    pit = {
-      id: parsed.pit.id,
-      ...(typeof keepAliveRaw === 'string' ? { keepAlive: keepAliveRaw } : {}),
-    };
+  const sortOrderResult = decodeSortOrderField(parsed.sortOrder);
+  if (!sortOrderResult.ok) {
+    return sortOrderResult;
   }
 
   return {
     ok: true,
     value: {
-      v: FIND_RULES_WITH_FACETS_CURSOR_SCHEMA_VERSION,
-      searchAfter: parsed.searchAfter,
-      ...(pit != null ? { pit } : {}),
+      searchAfter: searchAfterResult.searchAfter,
+      sortField: sortFieldResult.sortField,
+      sortOrder: sortOrderResult.sortOrder,
     },
   };
 };

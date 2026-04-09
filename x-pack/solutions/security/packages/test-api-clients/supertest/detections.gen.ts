@@ -278,7 +278,7 @@ segments), optional legacy search, facet counts, multi-sort, and opaque cursor p
 When `search.mode` is `legacy` and `search.term` is set, the server ANDs the filter KQL
 with a KQL fragment derived from `term` (same semantics as legacy rule management search).
 
-Sorting is expressed as a `sort` array of `field:order` tokens (comma-separated tokens allowed per element).
+Sorting uses `sort_field` and `sort_order` (same as classic rule `_find`).
 
       */
   findRulesWithFacets(props: FindRulesWithFacetsProps, kibanaSpace: string = 'default') {
