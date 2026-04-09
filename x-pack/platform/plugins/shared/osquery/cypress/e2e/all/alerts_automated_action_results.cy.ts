@@ -121,7 +121,7 @@ describe(
           });
         cy.contains(timelineRegex);
         cy.getBySel('securitySolutionFlyoutNavigationCollapseDetailButton').click();
-        cy.getBySel('timeline-bottom-bar').contains('Untitled timeline').click();
+        cy.getBySel('timeline-bottom-bar').contains('Untitled Timeline').click();
         cy.contains(filterRegex);
       }
     );
