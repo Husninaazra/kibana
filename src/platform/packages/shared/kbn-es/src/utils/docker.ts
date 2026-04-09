@@ -130,6 +130,9 @@ export const kbnProjectTypeFromEs = new Map<string, string>([
 // category (e.g. 'elasticsearch') rather than the specific ES subtype
 // (e.g. 'elasticsearch_general_purpose'). UIAM only understands broad categories,
 // and ES validates the UIAM token's project_type against the operator settings.
+// NOTE: This currently only normalizes `elasticsearch_*` subtypes because those are the
+// only project types with subtypes that UIAM does not recognize. Other project types
+// (e.g. 'observability', 'security') pass through unchanged.
 const toOperatorProjectType = (esProjectType: string, uiam?: boolean): string => {
   if (uiam && esProjectType.startsWith('elasticsearch_')) {
     return 'elasticsearch';
