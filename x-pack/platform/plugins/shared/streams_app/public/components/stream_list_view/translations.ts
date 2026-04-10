@@ -92,3 +92,74 @@ export const NO_RETENTION_LABEL = i18n.translate(
   'xpack.streams.streamsRetentionColumn.noDataAriaLabel',
   { defaultMessage: 'No retention policy configured' }
 );
+
+export const ILM_POLICY_TOOLTIP_TITLE = i18n.translate(
+  'xpack.streams.streamsRetentionColumn.ilmPolicyTooltipTitle',
+  { defaultMessage: 'Policy' }
+);
+
+export const INGESTION_COLUMN_HEADER = i18n.translate(
+  'xpack.streams.streamsTreeTable.ingestionColumnHeader',
+  { defaultMessage: 'Ingestion' }
+);
+
+export const STORAGE_COLUMN_HEADER = i18n.translate(
+  'xpack.streams.streamsTreeTable.storageColumnHeader',
+  { defaultMessage: 'Storage' }
+);
+
+export const DATA_QUALITY_FILTER = i18n.translate(
+  'xpack.streams.streamsTreeTable.dataQualityFilter',
+  { defaultMessage: 'Data quality' }
+);
+
+export const GOOD_QUALITY_FILTER = i18n.translate(
+  'xpack.streams.streamsTreeTable.goodQualityFilter',
+  { defaultMessage: 'Good quality' }
+);
+
+export const DEGRADED_QUALITY_FILTER = i18n.translate(
+  'xpack.streams.streamsTreeTable.degradedQualityFilter',
+  { defaultMessage: 'Degraded quality' }
+);
+
+export const POOR_QUALITY_FILTER = i18n.translate(
+  'xpack.streams.streamsTreeTable.poorQualityFilter',
+  { defaultMessage: 'Poor quality' }
+);
+
+export const TYPE_FILTER = i18n.translate('xpack.streams.streamsTreeTable.typeFilter', {
+  defaultMessage: 'Type',
+});
+
+export const QUERY_BADGE_LABEL = i18n.translate('xpack.streams.streamsTreeTable.queryBadgeLabel', {
+  defaultMessage: 'Query',
+});
+
+export const QUERY_BADGE_TOOLTIP_TITLE = i18n.translate(
+  'xpack.streams.streamsTreeTable.queryBadgeTooltipTitle',
+  { defaultMessage: 'Query stream' }
+);
+
+export const QUERY_BADGE_TOOLTIP_CONTENT = i18n.translate(
+  'xpack.streams.streamsTreeTable.queryBadgeTooltipContent',
+  {
+    defaultMessage: 'This stream is defined by an ES|QL query over existing data.',
+  }
+);
+
+export const DRAFT_BADGE_LABEL = i18n.translate('xpack.streams.streamsTreeTable.draftBadgeLabel', {
+  defaultMessage: 'Draft',
+});
+
+export const DRAFT_BADGE_TOOLTIP_TITLE = i18n.translate(
+  'xpack.streams.streamsTreeTable.draftBadgeTooltipTitle',
+  { defaultMessage: 'Draft stream' }
+);
+
+export const DRAFT_BADGE_TOOLTIP_CONTENT = i18n.translate(
+  'xpack.streams.streamsTreeTable.draftBadgeTooltipContent',
+  {
+    defaultMessage: 'Publish or materialize this stream to make it available at ingest time.',
+  }
+);

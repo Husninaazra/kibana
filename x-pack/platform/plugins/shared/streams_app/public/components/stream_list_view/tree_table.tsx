@@ -8,21 +8,26 @@ import React, { useState } from 'react';
 import { i18n } from '@kbn/i18n';
 import type { Direction, EuiSearchBarProps, CriteriaWithPagination, Query } from '@elastic/eui';
 import {
+  EuiBadge,
+  EuiFilterButton,
+  EuiFilterGroup,
   EuiFlexGroup,
   EuiFlexItem,
   EuiLink,
   EuiIcon,
   EuiInMemoryTable,
+  EuiPopover,
+  EuiSelectable,
   useEuiTheme,
   EuiHighlight,
   EuiIconTip,
   EuiButtonIcon,
   EuiTourStep,
   EuiBetaBadge,
-  EuiBadge,
   EuiToolTip,
 } from '@elastic/eui';
 import { css } from '@emotion/css';
+import { css as cssReact } from '@emotion/react';
 import type { ListStreamDetail } from '@kbn/streams-plugin/server/routes/internal/streams/crud/route';
 import type { QualityIndicators } from '@kbn/dataset-quality-plugin/common';
 import {
@@ -35,7 +40,7 @@ import {
 import useAsync from 'react-use/lib/useAsync';
 import type { WiredStreamsStatus } from '@kbn/streams-plugin/public';
 import { useStreamsTour } from '../streams_tour';
-import type { TableRow, SortableField } from './utils';
+import type { TableRow, SortableField, StreamType } from './utils';
 import {
   buildStreamRows,
   asTrees,
@@ -44,9 +49,12 @@ import {
   filterStreamsByQuery,
   filterCollapsedStreamRows,
   getLegacyLogsStatus,
+  STREAMS_LIST_DUMMY_STREAM_METRICS,
 } from './utils';
 import { StreamsAppSearchBar } from '../streams_app_search_bar';
 import { DocumentsColumn } from './documents_column';
+import { IngestionColumn } from './ingestion_column';
+import { StorageColumn } from './storage_column';
 import { DataQualityColumn } from './data_quality_column';
 import { useKibana } from '../../hooks/use_kibana';
 import { useStreamsAppRouter } from '../../hooks/use_streams_app_router';
@@ -69,15 +77,28 @@ import {
   CPS_DOCUMENTS_WARNING,
   DOCUMENTS_COLUMN_HEADER,
   FAILURE_STORE_PERMISSIONS_ERROR,
+  INGESTION_COLUMN_HEADER,
+  STORAGE_COLUMN_HEADER,
+  DATA_QUALITY_FILTER,
+  GOOD_QUALITY_FILTER,
+  DEGRADED_QUALITY_FILTER,
+  POOR_QUALITY_FILTER,
+  TYPE_FILTER,
+  QUERY_BADGE_LABEL,
+  QUERY_BADGE_TOOLTIP_TITLE,
+  QUERY_BADGE_TOOLTIP_CONTENT,
+  DRAFT_BADGE_LABEL,
+  DRAFT_BADGE_TOOLTIP_TITLE,
+  DRAFT_BADGE_TOOLTIP_CONTENT,
 } from './translations';
 import { DeprecatedLogsBadge, DiscoverBadgeButton, QueryStreamBadge } from '../stream_badges';
+import { useStreamsAppFetch } from '../../hooks/use_streams_app_fetch';
 
-const datePickerStyle = css`
-  .euiFormControlLayout,
-  .euiSuperDatePicker button,
-  .euiButton {
-    height: 40px;
-  }
+const nameTextTruncationStyle = css`
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  min-width: 0;
 `;
 
 export function StreamsTreeTable({
@@ -94,7 +115,10 @@ export function StreamsTreeTable({
   openFlyout?: () => void;
 }) {
   const router = useStreamsAppRouter();
-  const { dependencies } = useKibana();
+  const {
+    dependencies,
+    services: { dataStreamsClient },
+  } = useKibana();
   const cpsHasLinkedProjects =
     (dependencies.start.cps?.cpsManager?.getTotalProjectCount() ?? 0) > 1;
   const { rangeFrom, rangeTo } = useTimeRange();
@@ -105,12 +129,17 @@ export function StreamsTreeTable({
   const [searchQuery, setSearchQuery] = useState<Query | undefined>();
   const [sortField, setSortField] = useState<SortableField>('nameSortKey');
   const [sortDirection, setSortDirection] = useState<Direction>('asc');
-  // Collapsed state: Set of collapsed node names
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [pagination, setPagination] = useState<{ pageIndex: number; pageSize: number }>({
     pageIndex: 0,
     pageSize: 25,
   });
+
+  // Filter state
+  const [qualityFilters, setQualityFilters] = useState<Set<QualityIndicators>>(new Set());
+  const [typeFilters, setTypeFilters] = useState<Set<StreamType>>(new Set());
+  const [isQualityPopoverOpen, setIsQualityPopoverOpen] = useState(false);
+  const [isTypePopoverOpen, setIsTypePopoverOpen] = useState(false);
 
   const { getStreamDocCounts, getStreamHistogram } = useStreamDocCountsFetch({
     groupTotalCountByTimestamp: true,
@@ -124,15 +153,68 @@ export function StreamsTreeTable({
   const failedDocsResult = useAsync(() => docCountsFetch.failedDocCount, [docCountsFetch]);
   const degradedDocsResult = useAsync(() => docCountsFetch.degradedDocCount, [docCountsFetch]);
 
-  const docsByStream = React.useMemo(() => {
-    if (!totalDocsResult.value) {
-      return {} as Record<string, number>;
+  // Fetch data stream stats for ingestion rate and storage
+  const dataStreamStatsFetch = useStreamsAppFetch(
+    async ({ signal }) => {
+      const client = await dataStreamsClient;
+      const { dataStreamsStats } = await client.getDataStreamsStats({
+        datasetQuery: '',
+        includeCreationDate: true,
+      });
+      return dataStreamsStats;
+    },
+    [dataStreamsClient]
+  );
+
+  const ingestionByStream = React.useMemo(() => {
+    const fromApi =
+      dataStreamStatsFetch.value?.reduce((acc, stat) => {
+        if (stat.totalDocs && stat.creationDate) {
+          const ageSeconds = Math.max(1, (Date.now() - stat.creationDate) / 1000);
+          acc[stat.name] = stat.totalDocs / ageSeconds;
+        }
+        return acc;
+      }, {} as Record<string, number>) ?? {};
+    const merged = { ...fromApi };
+    for (const [name, metrics] of Object.entries(STREAMS_LIST_DUMMY_STREAM_METRICS)) {
+      merged[name] = metrics.ingestionRateDps;
     }
-    return totalDocsResult.value.reduce((acc, { stream, count }) => {
-      acc[stream] = count;
-      return acc;
-    }, {} as Record<string, number>);
+    return merged;
+  }, [dataStreamStatsFetch.value]);
+
+  const storageByStream = React.useMemo(() => {
+    const fromApi =
+      dataStreamStatsFetch.value?.reduce((acc, stat) => {
+        if (stat.sizeBytes !== undefined && stat.sizeBytes !== null) {
+          acc[stat.name] = stat.sizeBytes;
+        }
+        return acc;
+      }, {} as Record<string, number>) ?? {};
+    const merged: Record<string, number | undefined> = { ...fromApi };
+    for (const [name, metrics] of Object.entries(STREAMS_LIST_DUMMY_STREAM_METRICS)) {
+      merged[name] = metrics.storageBytes;
+    }
+    return merged;
+  }, [dataStreamStatsFetch.value]);
+
+  const statsLoaded =
+    !!dataStreamStatsFetch.value || Object.keys(STREAMS_LIST_DUMMY_STREAM_METRICS).length > 0;
+
+  const docsByStream = React.useMemo(() => {
+    const fromApi =
+      totalDocsResult.value?.reduce((acc, { stream, count }) => {
+        acc[stream] = count;
+        return acc;
+      }, {} as Record<string, number>) ?? {};
+    const merged = { ...fromApi };
+    for (const [name, metrics] of Object.entries(STREAMS_LIST_DUMMY_STREAM_METRICS)) {
+      merged[name] = metrics.documents;
+    }
+    return merged;
   }, [totalDocsResult.value]);
+
+  const streamHasDummyMetrics = (streamName: string) =>
+    Object.hasOwn(STREAMS_LIST_DUMMY_STREAM_METRICS, streamName);
 
   const failedByStream = React.useMemo(() => {
     if (!failedDocsResult.value) {
@@ -177,21 +259,19 @@ export function StreamsTreeTable({
     return qualities;
   }, [docsByStream, degradedByStream, failedByStream]);
 
-  const docCountsLoaded = !!totalDocsResult.value;
+  const docCountsLoaded =
+    !!totalDocsResult.value || Object.keys(STREAMS_LIST_DUMMY_STREAM_METRICS).length > 0;
   const qualityLoaded =
     !!totalDocsResult.value && !!degradedDocsResult.value && !!failedDocsResult.value;
 
-  // Sort order for data quality
   const qualityRank: Record<QualityIndicators, number> = {
     poor: 0,
     degraded: 1,
     good: 2,
   };
 
-  // Filter streams by query, including ancestors of matches
   const filteredStreams = React.useMemo(() => {
-    const dataQualityPattern = /dataQuality:\((.*)\)/;
-    const freeText = searchQuery?.text?.replace(dataQualityPattern, '').trim() ?? '';
+    const freeText = searchQuery?.text?.trim() ?? '';
     return filterStreamsByQuery(streams, freeText);
   }, [streams, searchQuery]);
 
@@ -205,28 +285,40 @@ export function StreamsTreeTable({
     [collapsed, sortField]
   );
 
-  const allRows = React.useMemo(() => {
-    const rows = buildStreamRows(enrichedStreams, sortField, sortDirection, qualityByStream);
-    const qualityFiters =
-      searchQuery?.ast?.clauses.filter(
-        (clause) => clause.type === 'field' && clause.field === 'dataQuality'
-      ) ?? [];
-    return qualityFiters.length > 0
-      ? rows.filter((row) =>
-          qualityFiters.some(
-            (filter) =>
-              'value' in filter &&
-              typeof filter.value === 'string' &&
-              filter.value.includes(row.dataQuality)
-          )
-        )
-      : rows;
-  }, [enrichedStreams, sortField, sortDirection, qualityByStream, searchQuery?.ast?.clauses]);
+  const allRows = React.useMemo(
+    () => buildStreamRows(enrichedStreams, sortField, sortDirection, qualityByStream),
+    [enrichedStreams, sortField, sortDirection, qualityByStream]
+  );
 
-  // Only pass filtered rows if tree mode is active
+  // Compute filter counts from allRows
+  const goodCount = React.useMemo(
+    () => allRows.filter((r) => r.dataQuality === 'good').length,
+    [allRows]
+  );
+  const degradedCount = React.useMemo(
+    () => allRows.filter((r) => r.dataQuality === 'degraded').length,
+    [allRows]
+  );
+  const poorCount = React.useMemo(
+    () => allRows.filter((r) => r.dataQuality === 'poor').length,
+    [allRows]
+  );
+
+  // Apply external filters (quality + type)
+  const filteredRows = React.useMemo(() => {
+    let rows = allRows;
+    if (qualityFilters.size > 0) {
+      rows = rows.filter((row) => qualityFilters.has(row.dataQuality));
+    }
+    if (typeFilters.size > 0) {
+      rows = rows.filter((row) => typeFilters.has(row.type));
+    }
+    return rows;
+  }, [allRows, qualityFilters, typeFilters]);
+
   const items = React.useMemo(
-    () => (shouldComposeTree(sortField) ? flattenTreeWithCollapse(allRows) : allRows),
-    [allRows, flattenTreeWithCollapse, sortField]
+    () => (shouldComposeTree(sortField) ? flattenTreeWithCollapse(filteredRows) : filteredRows),
+    [filteredRows, flattenTreeWithCollapse, sortField]
   );
 
   const handleQueryChange: EuiSearchBarProps['onChange'] = ({ query }) => {
@@ -258,7 +350,6 @@ export function StreamsTreeTable({
     });
   };
 
-  // Compute all expandable node names for expand/collapse all
   const allExpandableNodeNames = React.useMemo(() => {
     const names: string[] = [];
     const collect = (rows: TableRow[]) => {
@@ -272,17 +363,14 @@ export function StreamsTreeTable({
     return names;
   }, [allRows]);
 
-  // Determine if all are expanded or not
   const allExpanded = allExpandableNodeNames.every((name) => !collapsed.has(name));
   const hasExpandable = allExpandableNodeNames.length > 0;
 
   const handleExpandCollapseAll = () => {
-    setCollapsed((prev) => {
+    setCollapsed(() => {
       if (allExpanded) {
-        // Collapse all
         return new Set(allExpandableNodeNames);
       } else {
-        // Expand all
         return new Set();
       }
     });
@@ -295,12 +383,10 @@ export function StreamsTreeTable({
     },
   };
 
-  // Reset pagination if streams change (e.g., after search/filter)
   React.useEffect(() => {
     setPagination((prev) => ({ ...prev, pageIndex: 0 }));
-  }, [streams, searchQuery, sortField, sortDirection]);
+  }, [streams, searchQuery, sortField, sortDirection, qualityFilters, typeFilters]);
 
-  // Expand/Collapse all button for the name column header
   const expandCollapseAllButton = (
     <EuiButtonIcon
       size="xs"
@@ -354,6 +440,117 @@ export function StreamsTreeTable({
     </EuiFlexGroup>
   );
 
+  const isQueryOrDraft = (item: TableRow) => item.type === 'query' || item.isDraft;
+
+  const qualitySelectableOptions: Array<{
+    label: string;
+    key: QualityIndicators;
+    checked?: 'on' | undefined;
+  }> = [
+    {
+      label: `${GOOD_QUALITY_FILTER} (${goodCount})`,
+      key: 'good',
+      checked: qualityFilters.has('good') ? 'on' : undefined,
+    },
+    {
+      label: `${DEGRADED_QUALITY_FILTER} (${degradedCount})`,
+      key: 'degraded',
+      checked: qualityFilters.has('degraded') ? 'on' : undefined,
+    },
+    {
+      label: `${POOR_QUALITY_FILTER} (${poorCount})`,
+      key: 'poor',
+      checked: qualityFilters.has('poor') ? 'on' : undefined,
+    },
+  ];
+
+  const typeSelectableOptions: Array<{
+    label: string;
+    key: StreamType;
+    checked?: 'on' | undefined;
+  }> = [
+    { label: 'Classic', key: 'classic', checked: typeFilters.has('classic') ? 'on' : undefined },
+    { label: 'Wired', key: 'wired', checked: typeFilters.has('wired') ? 'on' : undefined },
+    { label: 'Query', key: 'query', checked: typeFilters.has('query') ? 'on' : undefined },
+  ];
+
+  const filterBar = (
+    <EuiFlexGroup gutterSize="xs" alignItems="center" responsive={false} wrap>
+      <EuiFlexItem grow={false}>
+        <EuiFilterGroup compressed>
+          {qualityLoaded && canReadFailureStore && (
+            <EuiPopover
+              aria-label={DATA_QUALITY_FILTER}
+              button={
+                <EuiFilterButton
+                  iconType="arrowDown"
+                  hasActiveFilters={qualityFilters.size > 0}
+                  numActiveFilters={qualityFilters.size}
+                  onClick={() => setIsQualityPopoverOpen((open) => !open)}
+                  data-test-subj="streamsDataQualityFilter"
+                >
+                  {DATA_QUALITY_FILTER}
+                </EuiFilterButton>
+              }
+              isOpen={isQualityPopoverOpen}
+              closePopover={() => setIsQualityPopoverOpen(false)}
+              panelPaddingSize="none"
+            >
+              <EuiSelectable
+                data-test-subj="streamsDataQualityFilterSelectable"
+                aria-label={DATA_QUALITY_FILTER}
+                options={qualitySelectableOptions}
+                onChange={(newOptions) => {
+                  const selected = new Set<QualityIndicators>();
+                  for (const opt of newOptions) {
+                    if (opt.checked === 'on') {
+                      selected.add(opt.key);
+                    }
+                  }
+                  setQualityFilters(selected);
+                }}
+              >
+                {(list) => <div style={{ width: 240 }}>{list}</div>}
+              </EuiSelectable>
+            </EuiPopover>
+          )}
+          <EuiPopover
+            aria-label={TYPE_FILTER}
+            button={
+              <EuiFilterButton
+                iconType="arrowDown"
+                hasActiveFilters={typeFilters.size > 0}
+                numActiveFilters={typeFilters.size}
+                onClick={() => setIsTypePopoverOpen((open) => !open)}
+                data-test-subj="streamsTypeFilter"
+              >
+                {TYPE_FILTER}
+              </EuiFilterButton>
+            }
+            isOpen={isTypePopoverOpen}
+            closePopover={() => setIsTypePopoverOpen(false)}
+            panelPaddingSize="none"
+          >
+            <EuiSelectable
+              options={typeSelectableOptions}
+              onChange={(newOptions) => {
+                const selected = new Set<StreamType>();
+                for (const opt of newOptions) {
+                  if (opt.checked === 'on') {
+                    selected.add(opt.key as StreamType);
+                  }
+                }
+                setTypeFilters(selected);
+              }}
+            >
+              {(list) => <div style={{ width: 200 }}>{list}</div>}
+            </EuiSelectable>
+          </EuiPopover>
+        </EuiFilterGroup>
+      </EuiFlexItem>
+    </EuiFlexGroup>
+  );
+
   return (
     <EuiInMemoryTable<TableRow>
       loading={loading}
@@ -365,7 +562,6 @@ export function StreamsTreeTable({
           sortable: (row: TableRow) => row.rootNameSortKey,
           dataType: 'string',
           render: (_: unknown, item: TableRow) => {
-            // Only show expand/collapse if tree mode is active and has children
             const treeMode = shouldComposeTree(sortField);
             const hasChildren = !!item.children && item.children.length > 0;
             const isCollapsed = collapsed.has(item.stream.name);
@@ -421,28 +617,87 @@ export function StreamsTreeTable({
                     <EuiIcon type="empty" color="text" size="m" aria-hidden="true" />
                   </EuiFlexItem>
                 )}
-                <EuiFlexGroup alignItems="center" gutterSize="s" responsive wrap>
-                  <EuiLink
-                    data-test-subj={`streamsNameLink-${item.stream.name}`}
-                    href={router.link('/{key}', {
-                      path: { key: item.stream.name },
-                      query: { rangeFrom, rangeTo },
-                    })}
-                    onClick={(e: React.MouseEvent) => {
-                      e.preventDefault();
-                      router.push('/{key}', {
+                <EuiFlexGroup
+                  alignItems="center"
+                  gutterSize="s"
+                  responsive
+                  wrap
+                  className={nameTextTruncationStyle}
+                >
+                  {item.type === 'query' && (
+                    <EuiFlexItem grow={false}>
+                      <EuiToolTip
+                        position="top"
+                        title={QUERY_BADGE_TOOLTIP_TITLE}
+                        content={QUERY_BADGE_TOOLTIP_CONTENT}
+                        anchorProps={{
+                          css: cssReact`
+                            display: inline-flex;
+                          `,
+                        }}
+                      >
+                        <EuiBadge
+                          iconType="code"
+                          color="accent"
+                          tabIndex={0}
+                          data-test-subj="streamsListQueryBadge"
+                        >
+                          {QUERY_BADGE_LABEL}
+                        </EuiBadge>
+                      </EuiToolTip>
+                    </EuiFlexItem>
+                  )}
+                  {item.isDraft && (
+                    <EuiFlexItem grow={false}>
+                      <EuiToolTip
+                        position="top"
+                        title={DRAFT_BADGE_TOOLTIP_TITLE}
+                        content={DRAFT_BADGE_TOOLTIP_CONTENT}
+                        anchorProps={{
+                          css: cssReact`
+                            display: inline-flex;
+                          `,
+                        }}
+                      >
+                        <EuiBadge
+                          iconType="dashedCircle"
+                          color="default"
+                          tabIndex={0}
+                          data-test-subj="streamsListDraftBadge"
+                        >
+                          {DRAFT_BADGE_LABEL}
+                        </EuiBadge>
+                      </EuiToolTip>
+                    </EuiFlexItem>
+                  )}
+                  <EuiFlexItem grow={false} className={nameTextTruncationStyle}>
+                    <EuiLink
+                      data-test-subj={`streamsNameLink-${item.stream.name}`}
+                      href={router.link('/{key}', {
                         path: { key: item.stream.name },
                         query: { rangeFrom, rangeTo },
-                      });
-                    }}
-                  >
-                    <EuiHighlight search={searchQuery?.text ?? ''}>{item.stream.name}</EuiHighlight>
-                  </EuiLink>
+                      })}
+                      onClick={(e: React.MouseEvent) => {
+                        e.preventDefault();
+                        router.push('/{key}', {
+                          path: { key: item.stream.name },
+                          query: { rangeFrom, rangeTo },
+                        });
+                      }}
+                      className={nameTextTruncationStyle}
+                    >
+                      <EuiHighlight search={searchQuery?.text ?? ''}>
+                        {item.stream.name}
+                      </EuiHighlight>
+                    </EuiLink>
+                  </EuiFlexItem>
                   {item.stream.name === LOGS_ROOT_STREAM_NAME && (
-                    <DeprecatedLogsBadge
-                      openFlyout={openFlyout}
-                      hasNewStreams={getLegacyLogsStatus(wiredStreamsStatus).hasNewStreams}
-                    />
+                    <EuiFlexItem grow={false}>
+                      <DeprecatedLogsBadge
+                        openFlyout={openFlyout}
+                        hasNewStreams={getLegacyLogsStatus(wiredStreamsStatus).hasNewStreams}
+                      />
+                    </EuiFlexItem>
                   )}
                   {Streams.QueryStream.Definition.is(item.stream) && <QueryStreamBadge />}
                   {ROOT_STREAM_NAMES.includes(item.stream.name as RootStreamName) && (
@@ -511,15 +766,55 @@ export function StreamsTreeTable({
           sortable: docCountsLoaded ? (row: TableRow) => docsByStream[row.stream.name] ?? 0 : false,
           align: 'right',
           dataType: 'number',
-          render: (_: unknown, item: TableRow) =>
-            item.data_stream ? (
+          render: (_: unknown, item: TableRow) => {
+            const dummyDocs = STREAMS_LIST_DUMMY_STREAM_METRICS[item.stream.name]?.documents;
+            if (!item.data_stream && dummyDocs === undefined) {
+              return null;
+            }
+            return (
               <DocumentsColumn
                 indexPattern={item.stream.name}
                 histogramQueryFetch={getStreamHistogram(item.stream.name)}
                 timeState={timeState}
                 numDataPoints={STREAMS_HISTOGRAM_NUM_DATA_POINTS}
+                dummyDocumentCount={dummyDocs}
               />
-            ) : null,
+            );
+          },
+        },
+        {
+          field: 'ingestionRate',
+          name: INGESTION_COLUMN_HEADER,
+          width: '112px',
+          sortable: statsLoaded
+            ? (row: TableRow) => ingestionByStream[row.stream.name] ?? 0
+            : false,
+          align: 'right',
+          dataType: 'number',
+          render: (_: unknown, item: TableRow) => (
+            <IngestionColumn
+              ingestionRate={
+                ingestionByStream[item.stream.name] !== undefined
+                  ? Math.round(ingestionByStream[item.stream.name] * 10) / 10
+                  : undefined
+              }
+              isLoading={dataStreamStatsFetch.loading && !streamHasDummyMetrics(item.stream.name)}
+            />
+          ),
+        },
+        {
+          field: 'storageBytes',
+          name: STORAGE_COLUMN_HEADER,
+          width: '120px',
+          sortable: statsLoaded ? (row: TableRow) => storageByStream[row.stream.name] ?? 0 : false,
+          align: 'right',
+          dataType: 'number',
+          render: (_: unknown, item: TableRow) => (
+            <StorageColumn
+              storageBytes={storageByStream[item.stream.name]}
+              isLoading={dataStreamStatsFetch.loading && !streamHasDummyMetrics(item.stream.name)}
+            />
+          ),
         },
         {
           field: 'dataQuality',
@@ -536,13 +831,15 @@ export function StreamsTreeTable({
               )}
             </EuiFlexGroup>
           ),
-          width: '150px',
+          width: '112px',
+          align: 'left',
           sortable: qualityLoaded
             ? (item: TableRow) => qualityRank[item.dataQuality as QualityIndicators]
             : false,
           dataType: 'string',
-          render: (_: unknown, item: TableRow) =>
-            item.data_stream ? (
+          render: (_: unknown, item: TableRow) => {
+            if (isQueryOrDraft(item)) return null;
+            return item.data_stream ? (
               <DataQualityColumn
                 streamName={item.stream.name}
                 quality={item.dataQuality as QualityIndicators}
@@ -552,7 +849,8 @@ export function StreamsTreeTable({
               />
             ) : (
               '-'
-            ),
+            );
+          },
         },
         {
           field: 'retentionMs',
@@ -563,17 +861,17 @@ export function StreamsTreeTable({
           sortable: (row: TableRow) => row.rootRetentionMs,
           dataType: 'number',
           width: '220px',
-          render: (_: unknown, item: TableRow) => (
-            <RetentionColumn
-              lifecycle={item.effective_lifecycle!}
-              streamName={item.stream.name}
-              aria-label={i18n.translate('xpack.streams.streamsTreeTable.retentionCellAriaLabel', {
-                defaultMessage: 'Retention policy for {name}',
-                values: { name: item.stream.name },
-              })}
-              dataTestSubj={`retentionColumn-${item.stream.name}`}
-            />
-          ),
+          render: (_: unknown, item: TableRow) => {
+            if (isQueryOrDraft(item)) return null;
+            return (
+              <RetentionColumn
+                lifecycle={item.effective_lifecycle!}
+                streamName={item.stream.name}
+                dataStream={item.data_stream}
+                dataTestSubj={`retentionColumn-${item.stream.name}`}
+              />
+            );
+          },
         },
         {
           field: 'definition',
@@ -615,49 +913,17 @@ export function StreamsTreeTable({
         onChange: handleQueryChange,
         box: {
           incremental: true,
+          compressed: true,
           'aria-label': STREAMS_TABLE_SEARCH_ARIA_LABEL,
         },
         toolsRight: (
-          <div className={datePickerStyle}>
-            <StreamsAppSearchBar showDatePicker />
-          </div>
+          <EuiFlexGroup gutterSize="xs" alignItems="center" responsive wrap>
+            <EuiFlexItem grow={false}>{filterBar}</EuiFlexItem>
+            <EuiFlexItem grow={false}>
+              <StreamsAppSearchBar showDatePicker />
+            </EuiFlexItem>
+          </EuiFlexGroup>
         ),
-        filters:
-          qualityLoaded && canReadFailureStore
-            ? [
-                {
-                  type: 'field_value_selection',
-                  name: i18n.translate('xpack.streams.streamsTreeTable.dataQualityFilter.label', {
-                    defaultMessage: 'Data quality',
-                  }),
-                  field: 'dataQuality',
-                  multiSelect: 'or',
-                  options: [
-                    {
-                      value: 'good',
-                      name: i18n.translate(
-                        'xpack.streams.streamsTreeTable.dataQualityFilter.goodLabel',
-                        { defaultMessage: 'Good' }
-                      ),
-                    },
-                    {
-                      value: 'degraded',
-                      name: i18n.translate(
-                        'xpack.streams.streamsTreeTable.dataQualityFilter.degradedLabel',
-                        { defaultMessage: 'Degraded' }
-                      ),
-                    },
-                    {
-                      value: 'poor',
-                      name: i18n.translate(
-                        'xpack.streams.streamsTreeTable.dataQualityFilter.poorLabel',
-                        { defaultMessage: 'Poor' }
-                      ),
-                    },
-                  ],
-                },
-              ]
-            : [],
       }}
       tableCaption={STREAMS_TABLE_CAPTION_ARIA_LABEL}
     />
