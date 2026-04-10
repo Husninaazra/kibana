@@ -13,6 +13,7 @@ import type { CloudStart } from '@kbn/cloud-plugin/public';
 import type { ServerlessPluginStart } from '@kbn/serverless/public';
 import type { SharePluginStart } from '@kbn/share-plugin/public';
 import type { AgentBuilderPluginStart } from '@kbn/agent-builder-plugin/public';
+import type { LicensingPluginStart } from '@kbn/licensing-plugin/public';
 
 // eslint-disable-next-line @typescript-eslint/no-empty-interface
 export interface SearchGettingStartedPluginSetup {}
@@ -27,6 +28,7 @@ export interface SearchGettingStartedAppPluginStartDependencies {
   searchNavigation?: SearchNavigationPluginStart;
   serverless?: ServerlessPluginStart;
   share: SharePluginStart;
+  licensing: LicensingPluginStart;
 }
 
 export type SearchGettingStartedServicesContextDeps =

@@ -14,6 +14,7 @@ class ESDocLinks {
   public elasticTraining: string = '';
   public serverlessReleaseNotes: string = '';
   public hostedCloudReleaseNotes: string = '';
+  public askAnExpert: string = '';
 
   constructor() {}
 
@@ -24,6 +25,7 @@ class ESDocLinks {
     this.elasticTraining = newDocLinks.searchGettingStarted.elasticTraining;
     this.serverlessReleaseNotes = newDocLinks.serverlessReleaseNotes;
     this.hostedCloudReleaseNotes = newDocLinks.hostedCloudReleaseNotes;
+    this.askAnExpert = newDocLinks.searchHomepage.customerEngineerRequestForm;
   }
 }
 
