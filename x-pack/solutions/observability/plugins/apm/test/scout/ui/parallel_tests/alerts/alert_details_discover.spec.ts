@@ -23,7 +23,7 @@ const RULE_TYPE_ID = 'apm.transaction_duration';
 function createAlertDetailsDiscoverTest(alertIndex: string) {
   return async ({
     page,
-    pageObjects: { alertDetailsPage },
+    pageObjects: { alertDetailsPage, discover },
     apiServices,
     esClient,
   }: ExtendedScoutTestFixtures & ObltWorkerFixtures) => {
@@ -54,6 +54,7 @@ function createAlertDetailsDiscoverTest(alertIndex: string) {
     await test.step('index alert document', async () => {
       await esClient.index({
         index: alertIndex,
+        id: alertUuid,
         refresh: 'wait_for',
         document: createApmAlertDocument({
           alertUuid,
@@ -83,20 +84,28 @@ function createAlertDetailsDiscoverTest(alertIndex: string) {
       }).toPass({ timeout: 60_000, intervals: [2_000] });
     });
 
-    await test.step('verify "Traces in Discover" action has href with service name', async () => {
+    await test.step('verify "Traces in Discover" action has a valid redirect href', async () => {
       await expect(alertDetailsPage.tracesInDiscoverAction).toBeVisible();
 
-      const href = await alertDetailsPage.getTracesInDiscoverHref();
-      expect(href).toBeTruthy();
-      expect(decodeURIComponent(href!)).toContain(SERVICE_NAME);
+      const discoverHref = await alertDetailsPage.getTracesInDiscoverHref();
+      expect(discoverHref).toBeTruthy();
+      expect(discoverHref).toContain('DISCOVER_APP_LOCATOR');
     });
 
-    await test.step('click "Traces in Discover" and verify Discover loads', async () => {
+    await test.step('click "Traces in Discover" and verify ESQL query loads', async () => {
       await alertDetailsPage.clickTracesInDiscover();
 
       await expect(async () => {
         await expect(page.testSubj.locator('dscPage')).toBeVisible();
       }).toPass({ timeout: 60_000, intervals: [2_000] });
+
+      // verify the ESQL query is loaded correctly
+      // because we can't test for the table content as we don't have access to mocked traces data
+      const esqlQuery = await discover.getEsqlQueryValue();
+      expect(esqlQuery).toContain(SERVICE_NAME);
+      expect(esqlQuery).toContain(ENVIRONMENT);
+      expect(esqlQuery).toContain(TRANSACTION_TYPE);
+      expect(esqlQuery).toContain('SORT @timestamp DESC');
     });
   };
 }
