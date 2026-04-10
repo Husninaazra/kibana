@@ -36,6 +36,16 @@ export type {
   ConvertUiamAPIKeysResponse,
 } from './api_keys';
 
+export type {
+  UiamOAuthType,
+  UiamOAuthClientResponse,
+  UiamOAuthClientLogo,
+  UiamOAuthClientType,
+  UiamOAuthConnectionResponse,
+  CreateUiamOAuthClientParams,
+  UpdateUiamOAuthClientParams,
+} from './oauth';
+
 export { HTTPAuthorizationHeader } from './http_authentication';
 export {
   isCreateRestAPIKeyParams,
