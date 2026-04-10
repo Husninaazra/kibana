@@ -98,6 +98,9 @@ stack: ga 9.4
 `xpack.securitySolution.maxEndpointScriptFileSize`
 :    The maximum file size in bytes for scripts uploaded to the Elastic Defend script library. Default is `26214400` (25MB).
 
+`xpack.reporting.email.maxAttachmentSize`
+:    The maximum [byte size](elasticsearch://reference/elasticsearch/rest-apis/api-conventions.md#byte-units) of a report that can be sent as an email attachment for scheduled reports. Reports exceeding this size aren't attached, and a warning is logged. Defaults to `10mb`.
+
 ### Version 9.3+ [ec_version_9_3]
 ```{applies_to}
 stack: ga 9.3
