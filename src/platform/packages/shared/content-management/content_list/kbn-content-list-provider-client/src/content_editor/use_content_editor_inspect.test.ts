@@ -8,11 +8,14 @@
  */
 
 import { renderHook, act } from '@testing-library/react';
+import type { OpenContentEditorParams } from '@kbn/content-management-content-editor';
 import { contentListQueryClient } from '@kbn/content-list-provider';
 import { useContentEditorInspect } from './use_content_editor_inspect';
 import type { ContentEditorConfig } from './types';
 
-const mockOpenContentEditor = jest.fn(() => jest.fn());
+const mockOpenContentEditor = jest.fn((_params: OpenContentEditorParams): (() => void) =>
+  jest.fn()
+);
 const mockOnSave = jest.fn(async () => {});
 
 jest.mock('@kbn/content-list-provider', () => {
@@ -125,7 +128,7 @@ describe('useContentEditorInspect', () => {
     expect(callArgs.onSave).toBeDefined();
 
     await act(async () => {
-      await callArgs.onSave({ id: '1', title: 'Updated', tags: ['tag-1'] });
+      await callArgs.onSave!({ id: '1', title: 'Updated', tags: ['tag-1'] });
     });
 
     expect(mockOnSave).toHaveBeenCalledWith({ id: '1', title: 'Updated', tags: ['tag-1'] });
