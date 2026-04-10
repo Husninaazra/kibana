@@ -77,4 +77,4 @@ export type {
 } from './src/datasource';
 
 // Utilities.
-export { contentListKeys } from './src/query';
+export { contentListKeys, contentListQueryClient } from './src/query';

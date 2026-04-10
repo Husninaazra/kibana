@@ -116,6 +116,17 @@ const sortItems = (
 };
 
 /**
+ * Extract tag IDs from a `references` array.
+ *
+ * Filters references by `type === 'tag'` and returns an array of IDs,
+ * or `undefined` when no tags are present.
+ */
+const extractTagIds = (references: UserContentCommonSchema['references']): string[] | undefined => {
+  const tagIds = references?.filter((ref) => ref.type === 'tag').map((ref) => ref.id);
+  return tagIds && tagIds.length > 0 ? tagIds : undefined;
+};
+
+/**
  * Transforms a `UserContentCommonSchema` item to `ContentListItem`.
  *
  * This is applied only to paginated results for performance.
@@ -127,6 +138,11 @@ const transformItem = (item: UserContentCommonSchema): ContentListItem => ({
   description: item.attributes?.description,
   type: item.type,
   updatedAt: item.updatedAt ? new Date(item.updatedAt) : undefined,
+  tags: extractTagIds(item.references),
+  createdAt: item.createdAt,
+  createdBy: item.createdBy,
+  updatedBy: item.updatedBy,
+  managed: item.managed,
 });
 
 /**
