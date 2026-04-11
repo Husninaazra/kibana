@@ -31,15 +31,17 @@ if ! "$NODE" --version >/dev/null 2>&1; then
 fi
 {{/linux}}
 {{#serverless}}
-if [ "$KBN_ENABLE_POINTER_COMPRESSION" = 'true' ]; then
+if [ 'true' = 'true' ]; then
   NODE="${DIR}/node/pointer-compression/bin/node"
+  echo "pointer compression enabled"
 fi
-if [ "$KBN_ENABLE_JEMALLOC" = 'true' ]; then
+if [ 'true' = 'true' ]; then
   export LD_PRELOAD='/usr/lib/libjemalloc.so.2'
   if [ ! -f "$LD_PRELOAD" ]; then
     echo "unable to find jemalloc at $LD_PRELOAD"
     exit 1
   fi
+  echo "jemalloc enabled"
 fi
 if [ "$KBN_ENABLE_MIMALLOC" = 'true' ]; then
   export LD_PRELOAD='/usr/lib/libmimalloc-secure.so.2'
