@@ -26,10 +26,12 @@ import type {
 import {
   PREFERRED_AI_ASSISTANT_TYPE_SETTING_KEY,
   PREFERRED_CHAT_EXPERIENCE_SETTING_KEY,
+  PREFERRED_SECURITY_CHAT_EXPERIENCE_SETTING_KEY,
 } from '../common/ui_setting_keys';
 import { classicSetting } from './src/settings/classic_setting';
 import { AIAssistantType } from '../common/ai_assistant_type';
 import { chatExperienceSetting } from './src/settings/chat_experience_setting';
+import { securityChatExperienceSetting } from './src/settings/security_chat_experience_setting';
 
 export class AIAssistantManagementSelectionPlugin
   implements
@@ -82,7 +84,8 @@ export class AIAssistantManagementSelectionPlugin
 
     // Register chat experience setting for both stateful and serverless (except workplaceai)
     if (serverlessProjectType !== 'workplaceai') {
-      // Default Agent for Elasticsearch solution view, Classic for all other cases
+      // Agent is the default global chat experience for Elasticsearch spaces only.
+      // Observability, Security, and other solution spaces use Classic unless overridden in config.
       core.uiSettings.register({
         [PREFERRED_CHAT_EXPERIENCE_SETTING_KEY]: {
           ...chatExperienceSetting,
@@ -94,16 +97,30 @@ export class AIAssistantManagementSelectionPlugin
                 const activeSpace = await startServices.spaces.spacesService.getActiveSpace(
                   request
                 );
-                if (activeSpace?.solution === 'es') {
+                const solution = activeSpace?.solution;
+                if (solution === 'es') {
                   return AIChatExperience.Agent;
+                }
+                if (solution != null) {
+                  return AIChatExperience.Classic;
                 }
               }
             } catch (e) {
               this.logger.error('Error getting active space:');
               this.logger.error(e);
             }
-            return this.config.preferredChatExperience ?? AIChatExperience.Classic;
+            return this.config.preferredChatExperience ?? AIChatExperience.Agent;
           },
+        },
+      });
+
+      // Register the security-scoped chat experience setting. This controls the chat experience
+      // only within Security pages and takes precedence over the global chat experience setting.
+      // Defaults to Agent regardless of space solution.
+      core.uiSettings.register({
+        [PREFERRED_SECURITY_CHAT_EXPERIENCE_SETTING_KEY]: {
+          ...securityChatExperienceSetting,
+          value: AIChatExperience.Agent,
         },
       });
     }

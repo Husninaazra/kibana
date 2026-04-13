@@ -7,7 +7,7 @@
 
 import { expect } from '@kbn/scout/ui';
 import { AIChatExperience } from '@kbn/ai-assistant-common';
-import { AI_CHAT_EXPERIENCE_TYPE } from '@kbn/management-settings-ids';
+import { SECURITY_AI_CHAT_EXPERIENCE_TYPE } from '@kbn/management-settings-ids';
 import { tags } from '@kbn/scout';
 import { spaceTest } from '../fixtures';
 
@@ -26,13 +26,57 @@ spaceTest.describe(
 
     spaceTest.afterAll(async ({ scoutSpace }) => {
       await scoutSpace.setSolutionView('classic');
-      await scoutSpace.uiSettings.unset(AI_CHAT_EXPERIENCE_TYPE);
+      await scoutSpace.uiSettings.unset(SECURITY_AI_CHAT_EXPERIENCE_TYPE);
     });
 
-    spaceTest('should change Chat Experience to Agent', async ({ pageObjects }) => {
-      await spaceTest.step('verify Chat Experience is set to Classic mode by default', async () => {
-        const chatExperienceField = pageObjects.genAiSettings.getChatExperienceField();
-        await expect(chatExperienceField).toHaveValue(AIChatExperience.Classic);
+    spaceTest('should show Agent as default and display Agent UI', async ({ pageObjects }) => {
+      await spaceTest.step(
+        'verify Agent is the default Security Chat Experience for Security space',
+        async () => {
+          const securityChatExperienceField =
+            pageObjects.genAiSettings.getSecurityChatExperienceField();
+          await expect(securityChatExperienceField).toHaveValue(AIChatExperience.Agent);
+        }
+      );
+
+      await spaceTest.step('verify Agent side nav button is shown', async () => {
+        const agentSideNavButton = pageObjects.genAiSettings.getAgentSideNavButton();
+        await pageObjects.genAiSettings.getMoreMenuButton().click();
+        await expect(agentSideNavButton).toBeVisible();
+      });
+
+      await spaceTest.step('verify AI Assistants side nav setting is hidden', async () => {
+        const aiAssistantSideNavSetting = pageObjects.genAiSettings.getAIAssistantSideNavSetting();
+        await expect(aiAssistantSideNavSetting).toBeHidden();
+      });
+
+      await spaceTest.step('verify AI Agent nav button is visible', async () => {
+        const aiAgentNavButton = pageObjects.genAiSettings.getAIAgentNavButton();
+        await expect(aiAgentNavButton).toBeVisible();
+      });
+    });
+
+    spaceTest('should switch to Classic mode from Agent default', async ({ pageObjects }) => {
+      await spaceTest.step(
+        'verify Agent is the default Security Chat Experience for Security space',
+        async () => {
+          const securityChatExperienceField =
+            pageObjects.genAiSettings.getSecurityChatExperienceField();
+          await expect(securityChatExperienceField).toHaveValue(AIChatExperience.Agent);
+        }
+      );
+
+      await spaceTest.step('switch to Classic mode', async () => {
+        const securityChatExperienceField =
+          pageObjects.genAiSettings.getSecurityChatExperienceField();
+        await securityChatExperienceField.selectOption({ value: AIChatExperience.Classic });
+      });
+
+      await spaceTest.step('save settings and wait for reload', async () => {
+        const bottomBar = pageObjects.genAiSettings.getSaveButtonBottomBar();
+        await pageObjects.genAiSettings.getSaveButton().click();
+        await expect(bottomBar).toBeHidden();
+        await pageObjects.genAiSettings.waitForPageToLoad();
       });
 
       await spaceTest.step('verify AI Assistant nav button is visible', async () => {
@@ -49,35 +93,6 @@ spaceTest.describe(
         const agentSideNavButton = pageObjects.genAiSettings.getAgentSideNavButton();
         await pageObjects.genAiSettings.getMoreMenuButton().click();
         await expect(agentSideNavButton).toBeHidden();
-      });
-
-      await spaceTest.step('switch to Agent mode', async () => {
-        const chatExperienceField = pageObjects.genAiSettings.getChatExperienceField();
-        await chatExperienceField.selectOption({ value: AIChatExperience.Agent });
-        await pageObjects.genAiSettings.getConfirmModalConfirmButton().click();
-      });
-
-      await spaceTest.step('save settings and wait for reload', async () => {
-        const bottomBar = pageObjects.genAiSettings.getSaveButtonBottomBar();
-        await pageObjects.genAiSettings.getSaveButton().click();
-        await expect(bottomBar).toBeHidden();
-        await pageObjects.genAiSettings.waitForPageToLoad();
-      });
-
-      await spaceTest.step('verify Agent side nav button is shown', async () => {
-        const agentSideNavButton = pageObjects.genAiSettings.getAgentSideNavButton();
-        await pageObjects.genAiSettings.getMoreMenuButton().click();
-        await expect(agentSideNavButton).toBeVisible();
-      });
-
-      await spaceTest.step('verify AI Assistants side nav setting is hidden', async () => {
-        const aiAssistantSideNavSetting = pageObjects.genAiSettings.getAIAssistantSideNavSetting();
-        await expect(aiAssistantSideNavSetting).toBeHidden();
-      });
-
-      await spaceTest.step('verify AI Agent nav button is visible', async () => {
-        const aiAgentNavButton = pageObjects.genAiSettings.getAIAgentNavButton();
-        await expect(aiAgentNavButton).toBeVisible();
       });
     });
   }
