@@ -9,9 +9,13 @@ import {
   externalReferenceAttachmentESAttributes,
   externalReferenceAttachmentSOAttributes,
   externalReferenceAttachmentSOAttributesWithoutRefs,
+  createUnifiedAttachmentTypeRegistryMock,
+  createUnifiedAttachmentTypeRegistryWithTestTypeMock,
   createPersistableStateAttachmentTypeRegistryMock,
   persistableStateAttachmentAttributes,
   persistableStateAttachmentAttributesWithoutInjectedId,
+  unifiedTestValueAttachmentAttributes,
+  unifiedTestValueAttachmentAttributesAfterExtract,
 } from '../attachment_framework/mocks';
 import {
   extractAttachmentSORefsFromAttributes,
@@ -22,6 +26,7 @@ import {
 
 describe('so_references', () => {
   const persistableStateAttachmentTypeRegistry = createPersistableStateAttachmentTypeRegistryMock();
+  const unifiedAttachmentTypeRegistry = createUnifiedAttachmentTypeRegistryMock();
   const references = [
     {
       id: 'testRef',
@@ -72,7 +77,8 @@ describe('so_references', () => {
 
       const res = injectAttachmentSOAttributesFromRefs(
         savedObject,
-        persistableStateAttachmentTypeRegistry
+        persistableStateAttachmentTypeRegistry,
+        unifiedAttachmentTypeRegistry
       );
 
       expect(res).toEqual({
@@ -92,7 +98,8 @@ describe('so_references', () => {
 
       const res = injectAttachmentSOAttributesFromRefs(
         savedObject,
-        persistableStateAttachmentTypeRegistry
+        persistableStateAttachmentTypeRegistry,
+        unifiedAttachmentTypeRegistry
       );
 
       expect(res).toEqual({
@@ -112,7 +119,8 @@ describe('so_references', () => {
 
       const res = injectAttachmentSOAttributesFromRefs(
         savedObject,
-        persistableStateAttachmentTypeRegistry
+        persistableStateAttachmentTypeRegistry,
+        unifiedAttachmentTypeRegistry
       );
 
       expect(res).toEqual({
@@ -135,7 +143,8 @@ describe('so_references', () => {
       const res = injectAttachmentSOAttributesFromRefsForPatch(
         persistableStateAttachmentAttributes,
         savedObject,
-        persistableStateAttachmentTypeRegistry
+        persistableStateAttachmentTypeRegistry,
+        unifiedAttachmentTypeRegistry
       );
 
       expect(res).toEqual({
@@ -156,7 +165,8 @@ describe('so_references', () => {
       const res = injectAttachmentSOAttributesFromRefsForPatch(
         externalReferenceAttachmentSOAttributes,
         savedObject,
-        persistableStateAttachmentTypeRegistry
+        persistableStateAttachmentTypeRegistry,
+        unifiedAttachmentTypeRegistry
       );
 
       expect(res).toEqual({
@@ -177,7 +187,8 @@ describe('so_references', () => {
       const res = injectAttachmentSOAttributesFromRefsForPatch(
         externalReferenceAttachmentESAttributes,
         savedObject,
-        persistableStateAttachmentTypeRegistry
+        persistableStateAttachmentTypeRegistry,
+        unifiedAttachmentTypeRegistry
       );
 
       expect(res).toEqual({
@@ -192,7 +203,8 @@ describe('so_references', () => {
       const res = extractAttachmentSORefsFromAttributes(
         persistableStateAttachmentAttributes,
         [],
-        persistableStateAttachmentTypeRegistry
+        persistableStateAttachmentTypeRegistry,
+        unifiedAttachmentTypeRegistry
       );
 
       expect(res).toEqual({
@@ -214,7 +226,8 @@ describe('so_references', () => {
       const res = extractAttachmentSORefsFromAttributes(
         externalReferenceAttachmentSOAttributes,
         [],
-        persistableStateAttachmentTypeRegistry
+        persistableStateAttachmentTypeRegistry,
+        unifiedAttachmentTypeRegistry
       );
 
       expect(res).toEqual({
@@ -236,12 +249,35 @@ describe('so_references', () => {
       const res = extractAttachmentSORefsFromAttributes(
         externalReferenceAttachmentESAttributes,
         [],
-        persistableStateAttachmentTypeRegistry
+        persistableStateAttachmentTypeRegistry,
+        unifiedAttachmentTypeRegistry
       );
 
       expect(res).toEqual({
         attributes: externalReferenceAttachmentESAttributes,
         references: [],
+        didDeleteOperation: false,
+      });
+    });
+
+    it('should extract unified attachment references alongside SO field extraction', () => {
+      const registryWithUnifiedTestType = createUnifiedAttachmentTypeRegistryWithTestTypeMock();
+      const res = extractAttachmentSORefsFromAttributes(
+        unifiedTestValueAttachmentAttributes,
+        [],
+        persistableStateAttachmentTypeRegistry,
+        registryWithUnifiedTestType
+      );
+
+      expect(res).toEqual({
+        attributes: unifiedTestValueAttachmentAttributesAfterExtract,
+        references: [
+          {
+            id: 'unified-extract-ref-id',
+            name: 'unifiedTestRef',
+            type: 'unified-test-so',
+          },
+        ],
         didDeleteOperation: false,
       });
     });

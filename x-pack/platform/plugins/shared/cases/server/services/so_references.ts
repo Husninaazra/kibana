@@ -13,27 +13,28 @@ import type {
 import { isEqual, uniqWith } from 'lodash';
 import type {
   AttachmentAttributesV2,
-  AttachmentAttributesNoSO,
   AttachmentPatchAttributesV2,
 } from '../../common/types/domain';
 import type { PersistableStateAttachmentTypeRegistry } from '../attachment_framework/persistable_state_registry';
+import type { UnifiedAttachmentTypeRegistry } from '../attachment_framework/unified_attachment_registry';
 import {
-  injectPersistableReferencesToSO,
-  extractPersistableStateReferencesFromSO,
+  injectReferencesIntoAttributes,
+  extractReferencesFromAttributes,
+  type AttachmentReferenceSourceAttributes,
 } from '../attachment_framework/so_references';
 import { EXTERNAL_REFERENCE_REF_NAME } from '../common/constants';
 import type {
   AttachmentPersistedAttributes,
   AttachmentRequestAttributes,
-  AttachmentTransformedAttributes,
-  AttachmentSavedObjectTransformed,
 } from '../common/types/attachments_v1';
 import { isCommentRequestTypeExternalReferenceSO } from './type_guards';
 import { SOReferenceExtractor } from './so_reference_extractor';
 import type { OptionalAttributes } from './types';
 
+type InjectAttachmentAttributes = AttachmentAttributesV2 | AttachmentPersistedAttributes;
+
 export const getAttachmentSOExtractor = (
-  attachment: Partial<AttachmentRequestAttributes>
+  attachment: Partial<AttachmentAttributesV2 | AttachmentRequestAttributes>
 ): SOReferenceExtractor => {
   const fieldsToExtract = [];
 
@@ -54,16 +55,21 @@ export const getAttachmentSOExtractor = (
  * then the error field will be set and attributes will be undefined.
  */
 export const injectAttachmentAttributesAndHandleErrors = (
-  savedObject: OptionalAttributes<AttachmentPersistedAttributes>,
-  persistableStateAttachmentTypeRegistry: PersistableStateAttachmentTypeRegistry
-): OptionalAttributes<AttachmentTransformedAttributes> => {
+  savedObject: OptionalAttributes<InjectAttachmentAttributes>,
+  persistableStateAttachmentTypeRegistry: PersistableStateAttachmentTypeRegistry,
+  unifiedAttachmentTypeRegistry: UnifiedAttachmentTypeRegistry
+): OptionalAttributes<InjectAttachmentAttributes> => {
   if (!hasAttributes(savedObject)) {
     // we don't actually have an attributes field here so the type doesn't matter, this cast is to get the types to stop
     // complaining though
-    return savedObject as OptionalAttributes<AttachmentTransformedAttributes>;
+    return savedObject as OptionalAttributes<InjectAttachmentAttributes>;
   }
 
-  return injectAttachmentSOAttributesFromRefs(savedObject, persistableStateAttachmentTypeRegistry);
+  return injectAttachmentSOAttributesFromRefs(
+    savedObject,
+    persistableStateAttachmentTypeRegistry,
+    unifiedAttachmentTypeRegistry
+  );
 };
 
 const hasAttributes = <T>(savedObject: OptionalAttributes<T>): savedObject is SavedObject<T> => {
@@ -71,13 +77,15 @@ const hasAttributes = <T>(savedObject: OptionalAttributes<T>): savedObject is Sa
 };
 
 export const injectAttachmentSOAttributesFromRefs = (
-  savedObject: SavedObject<AttachmentPersistedAttributes>,
-  persistableStateAttachmentTypeRegistry: PersistableStateAttachmentTypeRegistry
-): AttachmentSavedObjectTransformed => {
+  savedObject: SavedObject<InjectAttachmentAttributes>,
+  persistableStateAttachmentTypeRegistry: PersistableStateAttachmentTypeRegistry,
+  unifiedAttachmentTypeRegistry: UnifiedAttachmentTypeRegistry
+): SavedObject<InjectAttachmentAttributes> => {
   const soExtractor = getAttachmentSOExtractor(savedObject.attributes);
-  const so = soExtractor.populateFieldsFromReferences<AttachmentTransformedAttributes>(savedObject);
-  const injectedAttributes = injectPersistableReferencesToSO(so.attributes, so.references, {
+  const so = soExtractor.populateFieldsFromReferences<InjectAttachmentAttributes>(savedObject);
+  const injectedAttributes = injectReferencesIntoAttributes(so.attributes, so.references, {
     persistableStateAttachmentTypeRegistry,
+    unifiedAttachmentTypeRegistry,
   });
 
   return { ...so, attributes: { ...so.attributes, ...injectedAttributes } };
@@ -85,11 +93,12 @@ export const injectAttachmentSOAttributesFromRefs = (
 
 export const injectAttachmentSOAttributesFromRefsForPatch = (
   updatedAttributes: AttachmentPatchAttributesV2,
-  savedObject: SavedObjectsUpdateResponse<AttachmentPersistedAttributes>,
-  persistableStateAttachmentTypeRegistry: PersistableStateAttachmentTypeRegistry
-): SavedObjectsUpdateResponse<AttachmentTransformedAttributes> => {
+  savedObject: SavedObjectsUpdateResponse<InjectAttachmentAttributes>,
+  persistableStateAttachmentTypeRegistry: PersistableStateAttachmentTypeRegistry,
+  unifiedAttachmentTypeRegistry: UnifiedAttachmentTypeRegistry
+): SavedObjectsUpdateResponse<InjectAttachmentAttributes> => {
   const soExtractor = getAttachmentSOExtractor(savedObject.attributes);
-  const so = soExtractor.populateFieldsFromReferencesForPatch<AttachmentTransformedAttributes>({
+  const so = soExtractor.populateFieldsFromReferencesForPatch<InjectAttachmentAttributes>({
     dataBeforeRequest: updatedAttributes,
     dataReturnedFromRequest: savedObject,
   });
@@ -98,18 +107,23 @@ export const injectAttachmentSOAttributesFromRefsForPatch = (
    *  We don't allow partial updates of attachments attributes.
    * Consumers will always get state of the attachment.
    */
-  const injectedAttributes = injectPersistableReferencesToSO(so.attributes, so.references ?? [], {
-    persistableStateAttachmentTypeRegistry,
-  });
+  const injectedAttributes = injectReferencesIntoAttributes(
+    so.attributes as AttachmentReferenceSourceAttributes,
+    so.references ?? [],
+    {
+      persistableStateAttachmentTypeRegistry,
+      unifiedAttachmentTypeRegistry,
+    }
+  );
 
   return {
     ...so,
     attributes: { ...so.attributes, ...injectedAttributes },
-  } as SavedObjectsUpdateResponse<AttachmentTransformedAttributes>;
+  } as SavedObjectsUpdateResponse<InjectAttachmentAttributes>;
 };
 
 interface ExtractionResults {
-  attributes: AttachmentPersistedAttributes;
+  attributes: AttachmentAttributesV2;
   references: SavedObjectReference[];
   didDeleteOperation: boolean;
 }
@@ -117,7 +131,8 @@ interface ExtractionResults {
 export const extractAttachmentSORefsFromAttributes = (
   attributes: AttachmentAttributesV2 | AttachmentPatchAttributesV2,
   references: SavedObjectReference[],
-  persistableStateAttachmentTypeRegistry: PersistableStateAttachmentTypeRegistry
+  persistableStateAttachmentTypeRegistry: PersistableStateAttachmentTypeRegistry,
+  unifiedAttachmentTypeRegistry: UnifiedAttachmentTypeRegistry
 ): ExtractionResults => {
   const soExtractor = getAttachmentSOExtractor(attributes);
 
@@ -125,14 +140,15 @@ export const extractAttachmentSORefsFromAttributes = (
     transformedFields,
     references: refsWithExternalRefId,
     didDeleteOperation,
-  } = soExtractor.extractFieldsToReferences<AttachmentAttributesNoSO>({
+  } = soExtractor.extractFieldsToReferences<AttachmentAttributesV2>({
     data: attributes,
     existingReferences: references,
   });
 
   const { attributes: extractedAttributes, references: extractedReferences } =
-    extractPersistableStateReferencesFromSO(transformedFields, {
+    extractReferencesFromAttributes(transformedFields, {
       persistableStateAttachmentTypeRegistry,
+      unifiedAttachmentTypeRegistry,
     });
 
   return {

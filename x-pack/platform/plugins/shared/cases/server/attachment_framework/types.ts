@@ -41,7 +41,7 @@ export interface ExternalReferenceAttachmentType {
  * Unified attachment state for server-side persistence
  * Can be either reference-based (has attachmentId) or value-based (has data)
  */
-export type UnifiedAttachmentState = Pick<UnifiedAttachmentPayload, 'type' | 'metadata'> &
+export type UnifiedAttachmentState = Pick<UnifiedAttachmentPayload, 'type' | 'data' | 'metadata'> &
   (
     | Pick<UnifiedReferenceAttachmentPayload, 'attachmentId'>
     | Pick<UnifiedValueAttachmentPayload, 'data'>

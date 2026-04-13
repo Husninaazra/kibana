@@ -61,6 +61,7 @@ import {
   CaseTransformedAttributesRt,
 } from '../../common/types/case';
 import type { ConfigType } from '../../config';
+import { UnifiedAttachmentTypeRegistry } from '../../attachment_framework/unified_attachment_registry';
 
 const createUpdateSOResponse = ({
   connector,
@@ -169,9 +170,11 @@ describe('CasesService', () => {
   const unsecuredSavedObjectsClient = savedObjectsClientMock.create();
   const mockLogger = loggerMock.create();
   const persistableStateAttachmentTypeRegistry = new PersistableStateAttachmentTypeRegistry();
+  const unifiedAttachmentTypeRegistry = new UnifiedAttachmentTypeRegistry();
   const attachmentService = new AttachmentService({
     log: mockLogger,
     persistableStateAttachmentTypeRegistry,
+    unifiedAttachmentTypeRegistry,
     unsecuredSavedObjectsClient,
     config: {} as ConfigType,
   });

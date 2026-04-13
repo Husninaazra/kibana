@@ -27,6 +27,7 @@ import type { UnifiedAttachmentAttributes } from '../../common/types/attachments
 import type { PartialField } from '../../types';
 import type { IndexRefresh } from '../types';
 import type { ConfigType } from '../../config';
+import type { UnifiedAttachmentTypeRegistry } from '../../attachment_framework/unified_attachment_registry';
 
 export type MixSavedObjectResponse =
   | SavedObject<AttachmentPersistedAttributes>
@@ -36,6 +37,7 @@ export type MixSavedObjectResponse =
 export interface ServiceContext {
   log: Logger;
   persistableStateAttachmentTypeRegistry: PersistableStateAttachmentTypeRegistry;
+  unifiedAttachmentTypeRegistry: UnifiedAttachmentTypeRegistry;
   unsecuredSavedObjectsClient: SavedObjectsClientContract;
   config: ConfigType;
 }

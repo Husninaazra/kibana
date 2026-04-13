@@ -49,12 +49,14 @@ import {
   getExtendedFieldsUserActions,
 } from '../mocks';
 import { AttachmentType, UserActionTypes } from '../../../../common/types/domain';
+import { createUnifiedAttachmentTypeRegistryMock } from '../../../attachment_framework/mocks';
 
 describe('UserActionPersister', () => {
   const unsecuredSavedObjectsClient = savedObjectsClientMock.create();
   const mockLogger = loggerMock.create();
   const auditMockLocker = auditLoggerMock.create();
   const persistableStateAttachmentTypeRegistry = new PersistableStateAttachmentTypeRegistry();
+  const unifiedAttachmentTypeRegistry = createUnifiedAttachmentTypeRegistryMock();
   const savedObjectsSerializer = createSavedObjectsSerializerMock();
 
   let persister: UserActionPersister;
@@ -70,6 +72,7 @@ describe('UserActionPersister', () => {
       log: mockLogger,
       unsecuredSavedObjectsClient,
       persistableStateAttachmentTypeRegistry,
+      unifiedAttachmentTypeRegistry,
       savedObjectsSerializer,
       auditLogger: auditMockLocker,
     });

@@ -21,13 +21,17 @@ import {
   createExternalReferenceUserAction,
   testConnectorId,
 } from './test_utils';
-import { createPersistableStateAttachmentTypeRegistryMock } from '../../attachment_framework/mocks';
+import {
+  createPersistableStateAttachmentTypeRegistryMock,
+  createUnifiedAttachmentTypeRegistryMock,
+} from '../../attachment_framework/mocks';
 import type { SavedObjectsFindResponse } from '@kbn/core-saved-objects-api-server';
 import type { ConnectorUserAction } from '../../../common/types/domain';
 import { UserActionActions } from '../../../common/types/domain';
 
 describe('transform', () => {
   const persistableStateAttachmentTypeRegistry = createPersistableStateAttachmentTypeRegistryMock();
+  const unifiedAttachmentTypeRegistry = createUnifiedAttachmentTypeRegistryMock();
 
   describe('action_id', () => {
     it('legacyTransformFindResponseToExternalModel sets action_id correctly to the saved object id', () => {
@@ -37,7 +41,8 @@ describe('transform', () => {
 
       const transformed = legacyTransformFindResponseToExternalModel(
         createSOFindResponse([createUserActionFindSO(userAction)]),
-        persistableStateAttachmentTypeRegistry
+        persistableStateAttachmentTypeRegistry,
+        unifiedAttachmentTypeRegistry
       );
 
       expect(transformed.saved_objects[0].attributes.action_id).toEqual('100');
@@ -50,7 +55,8 @@ describe('transform', () => {
 
       const transformed = transformFindResponseToExternalModel(
         createSOFindResponse([createUserActionFindSO(userAction)]),
-        persistableStateAttachmentTypeRegistry
+        persistableStateAttachmentTypeRegistry,
+        unifiedAttachmentTypeRegistry
       );
 
       expect(transformed.saved_objects[0].attributes).not.toHaveProperty('action_id');
@@ -64,7 +70,8 @@ describe('transform', () => {
 
         const transformed = legacyTransformFindResponseToExternalModel(
           createSOFindResponse([createUserActionFindSO(userAction)]),
-          persistableStateAttachmentTypeRegistry
+          persistableStateAttachmentTypeRegistry,
+          unifiedAttachmentTypeRegistry
         );
 
         expect(transformed.saved_objects[0].attributes.case_id).toEqual('1');
@@ -77,7 +84,8 @@ describe('transform', () => {
         };
         const transformed = legacyTransformFindResponseToExternalModel(
           createSOFindResponse([createUserActionFindSO(userAction)]),
-          persistableStateAttachmentTypeRegistry
+          persistableStateAttachmentTypeRegistry,
+          unifiedAttachmentTypeRegistry
         );
 
         expect(transformed.saved_objects[0].attributes.case_id).toEqual('');
@@ -90,7 +98,8 @@ describe('transform', () => {
 
         const transformed = transformFindResponseToExternalModel(
           createSOFindResponse([createUserActionFindSO(userAction)]),
-          persistableStateAttachmentTypeRegistry
+          persistableStateAttachmentTypeRegistry,
+          unifiedAttachmentTypeRegistry
         );
 
         expect(transformed.saved_objects[0].attributes).not.toHaveProperty('case_id');
@@ -104,7 +113,8 @@ describe('transform', () => {
 
         const transformed = transformFindResponseToExternalModel(
           createSOFindResponse([createUserActionFindSO(userAction)]),
-          persistableStateAttachmentTypeRegistry
+          persistableStateAttachmentTypeRegistry,
+          unifiedAttachmentTypeRegistry
         );
 
         expect(transformed.saved_objects[0].attributes).not.toHaveProperty('case_id');
@@ -117,8 +127,13 @@ describe('transform', () => {
     [legacyTransformFindResponseToExternalModel.name, legacyTransformFindResponseToExternalModel],
   ])('%s', (functionName, transformer) => {
     it('does not populate the ids when the response is an empty array', () => {
-      expect(transformer(createSOFindResponse([]), persistableStateAttachmentTypeRegistry))
-        .toMatchInlineSnapshot(`
+      expect(
+        transformer(
+          createSOFindResponse([]),
+          persistableStateAttachmentTypeRegistry,
+          unifiedAttachmentTypeRegistry
+        )
+      ).toMatchInlineSnapshot(`
         Object {
           "page": 1,
           "per_page": 0,
@@ -131,7 +146,8 @@ describe('transform', () => {
     it('preserves the saved object fields and attributes when inject the ids', () => {
       const transformed = transformer(
         createSOFindResponse([createUserActionFindSO(createConnectorUserAction())]),
-        persistableStateAttachmentTypeRegistry
+        persistableStateAttachmentTypeRegistry,
+        unifiedAttachmentTypeRegistry
       );
 
       expect(transformed).toMatchSnapshot();
@@ -143,7 +159,8 @@ describe('transform', () => {
           createUserActionFindSO(createConnectorUserAction()),
           createUserActionFindSO(createConnectorUserAction()),
         ]),
-        persistableStateAttachmentTypeRegistry
+        persistableStateAttachmentTypeRegistry,
+        unifiedAttachmentTypeRegistry
       ) as SavedObjectsFindResponse<ConnectorUserAction>;
 
       expect(transformed.saved_objects[0].attributes.payload.connector.id).toEqual('1');
@@ -158,7 +175,8 @@ describe('transform', () => {
         };
         const transformed = transformer(
           createSOFindResponse([createUserActionFindSO(userAction)]),
-          persistableStateAttachmentTypeRegistry
+          persistableStateAttachmentTypeRegistry,
+          unifiedAttachmentTypeRegistry
         );
 
         expect(transformed.saved_objects[0].attributes.comment_id).toBeNull();
@@ -172,7 +190,8 @@ describe('transform', () => {
 
         const transformed = transformer(
           createSOFindResponse([createUserActionFindSO(userAction)]),
-          persistableStateAttachmentTypeRegistry
+          persistableStateAttachmentTypeRegistry,
+          unifiedAttachmentTypeRegistry
         );
 
         expect(transformed.saved_objects[0].attributes.comment_id).toEqual('5');
@@ -181,34 +200,51 @@ describe('transform', () => {
 
     describe('create connector', () => {
       const userAction = createConnectorUserAction();
-      testConnectorId(persistableStateAttachmentTypeRegistry, userAction, 'connector.id');
+      testConnectorId({
+        persistableStateAttachmentTypeRegistry,
+        unifiedAttachmentTypeRegistry,
+        userAction,
+        path: 'connector.id',
+      });
     });
 
     describe('update connector', () => {
       const userAction = updateConnectorUserAction();
-      testConnectorId(persistableStateAttachmentTypeRegistry, userAction, 'connector.id');
+      testConnectorId({
+        persistableStateAttachmentTypeRegistry,
+        unifiedAttachmentTypeRegistry,
+        userAction,
+        path: 'connector.id',
+      });
     });
 
     describe('push connector', () => {
       const userAction = pushConnectorUserAction();
-      testConnectorId(
+      testConnectorId({
         persistableStateAttachmentTypeRegistry,
+        unifiedAttachmentTypeRegistry,
         userAction,
-        'externalService.connector_id',
-        '100'
-      );
+        path: 'externalService.connector_id',
+        expectedConnectorId: '100',
+      });
     });
 
     describe('create case', () => {
       const userAction = createCaseUserAction();
-      testConnectorId(persistableStateAttachmentTypeRegistry, userAction, 'connector.id');
+      testConnectorId({
+        persistableStateAttachmentTypeRegistry,
+        unifiedAttachmentTypeRegistry,
+        userAction,
+        path: 'connector.id',
+      });
     });
 
     describe('persistable state attachments', () => {
       it('populates the persistable state', () => {
         const transformed = transformer(
           createSOFindResponse([createUserActionFindSO(createPersistableStateUserAction())]),
-          persistableStateAttachmentTypeRegistry
+          persistableStateAttachmentTypeRegistry,
+          unifiedAttachmentTypeRegistry
         ) as SavedObjectsFindResponse<ConnectorUserAction>;
 
         expect(transformed).toMatchSnapshot();
@@ -219,7 +255,8 @@ describe('transform', () => {
       it('populates the external references attributes', () => {
         const transformed = transformer(
           createSOFindResponse([createUserActionFindSO(createExternalReferenceUserAction())]),
-          persistableStateAttachmentTypeRegistry
+          persistableStateAttachmentTypeRegistry,
+          unifiedAttachmentTypeRegistry
         ) as SavedObjectsFindResponse<ConnectorUserAction>;
 
         expect(transformed).toMatchSnapshot();

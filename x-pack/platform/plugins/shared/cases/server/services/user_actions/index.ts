@@ -220,7 +220,8 @@ export class CaseUserActionService {
 
         const res = transformToExternalModel(
           doc,
-          this.context.persistableStateAttachmentTypeRegistry
+          this.context.persistableStateAttachmentTypeRegistry,
+          this.context.unifiedAttachmentTypeRegistry
         );
 
         const decodeRes = decodeOrThrow(UserActionTransformedAttributesRt)(res.attributes);
@@ -284,7 +285,8 @@ export class CaseUserActionService {
 
       const res = transformToExternalModel(
         userActions.saved_objects[0],
-        this.context.persistableStateAttachmentTypeRegistry
+        this.context.persistableStateAttachmentTypeRegistry,
+        this.context.unifiedAttachmentTypeRegistry
       );
 
       const decodeRes = decodeOrThrow(UserActionTransformedAttributesRt)(res.attributes);
@@ -367,7 +369,8 @@ export class CaseUserActionService {
 
         const res = transformToExternalModel(
           doc,
-          this.context.persistableStateAttachmentTypeRegistry
+          this.context.persistableStateAttachmentTypeRegistry,
+          this.context.unifiedAttachmentTypeRegistry
         );
 
         const decodeRes = decodeOrThrow(UserActionTransformedAttributesRt)(res.attributes);
@@ -414,7 +417,8 @@ export class CaseUserActionService {
 
       const res = transformToExternalModel(
         doc,
-        this.context.persistableStateAttachmentTypeRegistry
+        this.context.persistableStateAttachmentTypeRegistry,
+        this.context.unifiedAttachmentTypeRegistry
       );
 
       const decodeRes = decodeOrThrow(UserActionTransformedAttributesRt)(res.attributes);
@@ -534,7 +538,8 @@ export class CaseUserActionService {
 
       const transformedUserActions = legacyTransformFindResponseToExternalModel(
         userActions,
-        this.context.persistableStateAttachmentTypeRegistry
+        this.context.persistableStateAttachmentTypeRegistry,
+        this.context.unifiedAttachmentTypeRegistry
       );
 
       const validatedUserActions: Array<SavedObjectsFindResult<CaseUserActionDeprecatedResponse>> =

@@ -8,18 +8,25 @@
 import { AttachmentType, SECURITY_SOLUTION_OWNER } from '../../common';
 import {
   createPersistableStateAttachmentTypeRegistryMock,
+  createUnifiedAttachmentTypeRegistryMock,
+  createUnifiedAttachmentTypeRegistryWithTestTypeMock,
   persistableStateAttachment,
   persistableStateAttachmentAttributes,
+  unifiedTestValueAttachmentAttributes,
+  unifiedTestValueAttachmentAttributesAfterExtract,
 } from './mocks';
 import {
+  extractReferencesFromAttributes,
   extractPersistableStateReferences,
-  extractPersistableStateReferencesFromSO,
+  extractUnifiedAttachmentReferences,
+  injectReferencesIntoAttributes,
   injectPersistableReferences,
-  injectPersistableReferencesToSO,
+  injectUnifiedAttachmentReferences,
 } from './so_references';
 
 describe('Persistable state SO references', () => {
   const persistableStateAttachmentTypeRegistry = createPersistableStateAttachmentTypeRegistryMock();
+  const unifiedAttachmentTypeRegistry = createUnifiedAttachmentTypeRegistryMock();
   const references = [
     {
       id: 'testRef',
@@ -32,6 +39,7 @@ describe('Persistable state SO references', () => {
     it('extracts references from a persistable state attachment correctly', async () => {
       const res = extractPersistableStateReferences(persistableStateAttachment, {
         persistableStateAttachmentTypeRegistry,
+        unifiedAttachmentTypeRegistry,
       });
 
       expect(res).toEqual({
@@ -52,6 +60,7 @@ describe('Persistable state SO references', () => {
         { ...persistableStateAttachment, persistableStateAttachmentTypeId: 'not-exists' },
         {
           persistableStateAttachmentTypeRegistry,
+          unifiedAttachmentTypeRegistry,
         }
       );
 
@@ -76,6 +85,7 @@ describe('Persistable state SO references', () => {
         { state: persistableStateAttachment, references },
         {
           persistableStateAttachmentTypeRegistry,
+          unifiedAttachmentTypeRegistry,
         }
       );
 
@@ -102,6 +112,7 @@ describe('Persistable state SO references', () => {
         },
         {
           persistableStateAttachmentTypeRegistry,
+          unifiedAttachmentTypeRegistry,
         }
       );
 
@@ -116,10 +127,74 @@ describe('Persistable state SO references', () => {
     });
   });
 
-  describe('extractPersistableStateReferencesFromSO', () => {
-    it('extracts references from a persistable state attachment correctly', async () => {
-      const res = extractPersistableStateReferencesFromSO(persistableStateAttachmentAttributes, {
+  describe('extractUnifiedAttachmentReferences', () => {
+    it('extracts references when the unified type is registered', () => {
+      const registryWithTestType = createUnifiedAttachmentTypeRegistryWithTestTypeMock();
+      const res = extractUnifiedAttachmentReferences(unifiedTestValueAttachmentAttributes, {
         persistableStateAttachmentTypeRegistry,
+        unifiedAttachmentTypeRegistry: registryWithTestType,
+      });
+
+      expect(res).toEqual({
+        state: unifiedTestValueAttachmentAttributesAfterExtract,
+        references: [
+          {
+            id: 'unified-extract-ref-id',
+            name: 'unifiedTestRef',
+            type: 'unified-test-so',
+          },
+        ],
+      });
+    });
+
+    it('returns empty references when the unified type is not registered', () => {
+      const res = extractUnifiedAttachmentReferences(unifiedTestValueAttachmentAttributes, {
+        persistableStateAttachmentTypeRegistry,
+        unifiedAttachmentTypeRegistry,
+      });
+
+      expect(res).toEqual({
+        state: unifiedTestValueAttachmentAttributes,
+        references: [],
+      });
+    });
+  });
+
+  describe('injectUnifiedAttachmentReferences', () => {
+    it('injects references when the unified type is registered', () => {
+      const registryWithTestType = createUnifiedAttachmentTypeRegistryWithTestTypeMock();
+      const res = injectUnifiedAttachmentReferences(
+        {
+          state: unifiedTestValueAttachmentAttributesAfterExtract,
+          references: [
+            {
+              id: 'injected-from-so',
+              name: 'unifiedTestRef',
+              type: 'unified-test-so',
+            },
+          ],
+        },
+        {
+          persistableStateAttachmentTypeRegistry,
+          unifiedAttachmentTypeRegistry: registryWithTestType,
+        }
+      );
+
+      expect(res).toEqual({
+        ...unifiedTestValueAttachmentAttributesAfterExtract,
+        data: {
+          ...unifiedTestValueAttachmentAttributesAfterExtract.data,
+          unifiedInjectedId: 'injected-from-so',
+        },
+      });
+    });
+  });
+
+  describe('extractReferencesFromAttributes', () => {
+    it('extracts references from a persistable state attachment correctly', async () => {
+      const res = extractReferencesFromAttributes(persistableStateAttachmentAttributes, {
+        persistableStateAttachmentTypeRegistry,
+        unifiedAttachmentTypeRegistry,
       });
 
       expect(res).toEqual({
@@ -146,8 +221,9 @@ describe('Persistable state SO references', () => {
         owner: SECURITY_SOLUTION_OWNER,
       };
 
-      const res = extractPersistableStateReferencesFromSO(comment, {
+      const res = extractReferencesFromAttributes(comment, {
         persistableStateAttachmentTypeRegistry,
+        unifiedAttachmentTypeRegistry,
       });
 
       expect(res).toEqual({
@@ -155,17 +231,33 @@ describe('Persistable state SO references', () => {
         attributes: comment,
       });
     });
+
+    it('extracts unified attachment references when the type is registered', () => {
+      const registryWithTestType = createUnifiedAttachmentTypeRegistryWithTestTypeMock();
+      const res = extractReferencesFromAttributes(unifiedTestValueAttachmentAttributes, {
+        persistableStateAttachmentTypeRegistry,
+        unifiedAttachmentTypeRegistry: registryWithTestType,
+      });
+
+      expect(res).toEqual({
+        references: [
+          {
+            id: 'unified-extract-ref-id',
+            name: 'unifiedTestRef',
+            type: 'unified-test-so',
+          },
+        ],
+        attributes: unifiedTestValueAttachmentAttributesAfterExtract,
+      });
+    });
   });
 
-  describe('injectPersistableReferencesToSO', () => {
+  describe('injectReferencesIntoAttributes', () => {
     it('injects references to a persistable state attachment correctly', async () => {
-      const res = injectPersistableReferencesToSO(
-        persistableStateAttachmentAttributes,
-        references,
-        {
-          persistableStateAttachmentTypeRegistry,
-        }
-      );
+      const res = injectReferencesIntoAttributes(persistableStateAttachmentAttributes, references, {
+        persistableStateAttachmentTypeRegistry,
+        unifiedAttachmentTypeRegistry,
+      });
 
       expect(res).toEqual({
         ...persistableStateAttachmentAttributes,
@@ -183,11 +275,38 @@ describe('Persistable state SO references', () => {
         owner: SECURITY_SOLUTION_OWNER,
       };
 
-      const res = injectPersistableReferencesToSO(comment, references, {
+      const res = injectReferencesIntoAttributes(comment, references, {
         persistableStateAttachmentTypeRegistry,
+        unifiedAttachmentTypeRegistry,
       });
 
       expect(res).toEqual(comment);
+    });
+
+    it('injects unified attachment references when the type is registered', () => {
+      const registryWithTestType = createUnifiedAttachmentTypeRegistryWithTestTypeMock();
+      const res = injectReferencesIntoAttributes(
+        unifiedTestValueAttachmentAttributesAfterExtract,
+        [
+          {
+            id: 'injected-from-so',
+            name: 'unifiedTestRef',
+            type: 'unified-test-so',
+          },
+        ],
+        {
+          persistableStateAttachmentTypeRegistry,
+          unifiedAttachmentTypeRegistry: registryWithTestType,
+        }
+      );
+
+      expect(res).toEqual({
+        ...unifiedTestValueAttachmentAttributesAfterExtract,
+        data: {
+          ...unifiedTestValueAttachmentAttributesAfterExtract.data,
+          unifiedInjectedId: 'injected-from-so',
+        },
+      });
     });
   });
 });

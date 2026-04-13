@@ -219,6 +219,7 @@ export class CasesClientFactory {
     const attachmentService = new AttachmentService({
       log: this.logger,
       persistableStateAttachmentTypeRegistry: this.options.persistableStateAttachmentTypeRegistry,
+      unifiedAttachmentTypeRegistry: this.options.unifiedAttachmentTypeRegistry,
       unsecuredSavedObjectsClient,
       config: this.options.config,
     });
@@ -268,6 +269,7 @@ export class CasesClientFactory {
       userActionService: new CaseUserActionService({
         log: this.logger,
         persistableStateAttachmentTypeRegistry: this.options.persistableStateAttachmentTypeRegistry,
+        unifiedAttachmentTypeRegistry: this.options.unifiedAttachmentTypeRegistry,
         unsecuredSavedObjectsClient,
         savedObjectsSerializer,
         auditLogger,

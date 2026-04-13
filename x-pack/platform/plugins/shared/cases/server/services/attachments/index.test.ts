@@ -20,6 +20,7 @@ import {
   persistableStateAttachment,
   persistableStateAttachmentAttributes,
   persistableStateAttachmentAttributesWithoutInjectedId,
+  createUnifiedAttachmentTypeRegistryMock,
 } from '../../attachment_framework/mocks';
 import { createAlertAttachment, createUserAttachment } from './test_utils';
 import { createErrorSO, createSOFindResponse } from '../test_utils';
@@ -37,6 +38,7 @@ describe('AttachmentService', () => {
   const unsecuredSavedObjectsClient = savedObjectsClientMock.create();
   const mockLogger = loggerMock.create();
   const persistableStateAttachmentTypeRegistry = createPersistableStateAttachmentTypeRegistryMock();
+  const unifiedAttachmentTypeRegistry = createUnifiedAttachmentTypeRegistryMock();
   let service: AttachmentService;
 
   beforeEach(() => {
@@ -44,6 +46,7 @@ describe('AttachmentService', () => {
     service = new AttachmentService({
       log: mockLogger,
       persistableStateAttachmentTypeRegistry,
+      unifiedAttachmentTypeRegistry,
       unsecuredSavedObjectsClient,
       config: createAttachmentServiceConfig(),
     });
@@ -236,6 +239,7 @@ describe('AttachmentService', () => {
       const serviceWithFlagOn = new AttachmentService({
         log: mockLogger,
         persistableStateAttachmentTypeRegistry,
+        unifiedAttachmentTypeRegistry,
         unsecuredSavedObjectsClient,
         config: createAttachmentServiceConfig(true),
       });
@@ -290,6 +294,7 @@ describe('AttachmentService', () => {
       const serviceWithFlagOn = new AttachmentService({
         log: mockLogger,
         persistableStateAttachmentTypeRegistry,
+        unifiedAttachmentTypeRegistry,
         unsecuredSavedObjectsClient,
         config: createAttachmentServiceConfig(true),
       });
@@ -666,6 +671,7 @@ describe('AttachmentService', () => {
       const serviceWithFlagOn = new AttachmentService({
         log: mockLogger,
         persistableStateAttachmentTypeRegistry,
+        unifiedAttachmentTypeRegistry,
         unsecuredSavedObjectsClient,
         config: createAttachmentServiceConfig(true),
       });
@@ -709,6 +715,7 @@ describe('AttachmentService', () => {
       const serviceWithFlagOn = new AttachmentService({
         log: mockLogger,
         persistableStateAttachmentTypeRegistry,
+        unifiedAttachmentTypeRegistry,
         unsecuredSavedObjectsClient,
         config: createAttachmentServiceConfig(true),
       });
@@ -729,6 +736,7 @@ describe('AttachmentService', () => {
       const serviceWithFlagOn = new AttachmentService({
         log: mockLogger,
         persistableStateAttachmentTypeRegistry,
+        unifiedAttachmentTypeRegistry,
         unsecuredSavedObjectsClient,
         config: createAttachmentServiceConfig(true),
       });

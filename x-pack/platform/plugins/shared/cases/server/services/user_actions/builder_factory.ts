@@ -18,6 +18,7 @@ import { SettingsUserActionBuilder } from './builders/settings';
 import type { UserActionBuilder } from './abstract_builder';
 import { SeverityUserActionBuilder } from './builders/severity';
 import type { PersistableStateAttachmentTypeRegistry } from '../../attachment_framework/persistable_state_registry';
+import type { UnifiedAttachmentTypeRegistry } from '../../attachment_framework/unified_attachment_registry';
 import type { BuilderDeps } from './types';
 import { AssigneesUserActionBuilder } from './builders/assignees';
 import { NoopUserActionBuilder } from './builders/noop';
@@ -47,14 +48,17 @@ const builderMap = {
 
 export class BuilderFactory {
   private readonly persistableStateAttachmentTypeRegistry: PersistableStateAttachmentTypeRegistry;
+  private readonly unifiedAttachmentTypeRegistry: UnifiedAttachmentTypeRegistry;
 
   constructor(deps: BuilderDeps) {
     this.persistableStateAttachmentTypeRegistry = deps.persistableStateAttachmentTypeRegistry;
+    this.unifiedAttachmentTypeRegistry = deps.unifiedAttachmentTypeRegistry;
   }
 
   getBuilder<T extends UserActionType>(type: T): UserActionBuilder | undefined {
     return new builderMap[type]({
       persistableStateAttachmentTypeRegistry: this.persistableStateAttachmentTypeRegistry,
+      unifiedAttachmentTypeRegistry: this.unifiedAttachmentTypeRegistry,
     });
   }
 }

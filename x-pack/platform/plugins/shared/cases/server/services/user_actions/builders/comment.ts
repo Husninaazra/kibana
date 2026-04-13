@@ -7,7 +7,7 @@
 
 import { uniqBy } from 'lodash';
 import { CASE_COMMENT_SAVED_OBJECT } from '../../../../common/constants';
-import { extractPersistableStateReferencesFromSO } from '../../../attachment_framework/so_references';
+import { extractReferencesFromAttributes } from '../../../attachment_framework/so_references';
 import type { CommentUserAction } from '../../../../common/types/domain';
 import { UserActionActions, UserActionTypes } from '../../../../common/types/domain';
 import { UserActionBuilder } from '../abstract_builder';
@@ -24,8 +24,9 @@ export class CommentUserActionBuilder extends UserActionBuilder {
       });
 
     const { attributes: extractedAttributes, references: extractedReferences } =
-      extractPersistableStateReferencesFromSO(transformedFields, {
+      extractReferencesFromAttributes(transformedFields, {
         persistableStateAttachmentTypeRegistry: this.persistableStateAttachmentTypeRegistry,
+        unifiedAttachmentTypeRegistry: this.unifiedAttachmentTypeRegistry,
       });
 
     const action = args.action ?? UserActionActions.update;

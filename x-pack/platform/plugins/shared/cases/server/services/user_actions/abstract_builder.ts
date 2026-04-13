@@ -29,12 +29,15 @@ import type {
   UserActionEvent,
 } from './types';
 import type { PersistableStateAttachmentTypeRegistry } from '../../attachment_framework/persistable_state_registry';
+import type { UnifiedAttachmentTypeRegistry } from '../../attachment_framework/unified_attachment_registry';
 
 export abstract class UserActionBuilder {
   protected readonly persistableStateAttachmentTypeRegistry: PersistableStateAttachmentTypeRegistry;
+  protected readonly unifiedAttachmentTypeRegistry: UnifiedAttachmentTypeRegistry;
 
   constructor(deps: BuilderDeps) {
     this.persistableStateAttachmentTypeRegistry = deps.persistableStateAttachmentTypeRegistry;
+    this.unifiedAttachmentTypeRegistry = deps.unifiedAttachmentTypeRegistry;
   }
 
   protected getCommonUserActionAttributes({ user, owner }: { user: User; owner: string }) {

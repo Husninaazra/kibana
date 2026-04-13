@@ -42,7 +42,10 @@ import {
   getBothSettingsUserActions,
 } from './mocks';
 import { CaseUserActionService } from '.';
-import { createPersistableStateAttachmentTypeRegistryMock } from '../../attachment_framework/mocks';
+import {
+  createPersistableStateAttachmentTypeRegistryMock,
+  createUnifiedAttachmentTypeRegistryMock,
+} from '../../attachment_framework/mocks';
 import { serializerMock } from '@kbn/core-saved-objects-base-server-mocks';
 import {
   createUserActionFindSO,
@@ -60,6 +63,7 @@ import {
 
 describe('CaseUserActionService', () => {
   const persistableStateAttachmentTypeRegistry = createPersistableStateAttachmentTypeRegistryMock();
+  const unifiedAttachmentTypeRegistry = createUnifiedAttachmentTypeRegistryMock();
 
   beforeAll(() => {
     jest.useFakeTimers();
@@ -105,6 +109,7 @@ describe('CaseUserActionService', () => {
         unsecuredSavedObjectsClient,
         log: mockLogger,
         persistableStateAttachmentTypeRegistry,
+        unifiedAttachmentTypeRegistry,
         auditLogger: mockAuditLogger,
         savedObjectsSerializer: soSerializerMock,
       });
@@ -214,6 +219,7 @@ describe('CaseUserActionService', () => {
           unsecuredSavedObjectsClient,
           log: mockLogger,
           persistableStateAttachmentTypeRegistry,
+          unifiedAttachmentTypeRegistry,
           auditLogger: mockAuditLogger,
           savedObjectsSerializer: soSerializerMock,
           isCasesAttachmentsEnabled: true,

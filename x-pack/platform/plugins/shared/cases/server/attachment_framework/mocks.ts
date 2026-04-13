@@ -20,11 +20,13 @@ import {
 import { ExternalReferenceAttachmentTypeRegistry } from './external_reference_registry';
 import { PersistableStateAttachmentTypeRegistry } from './persistable_state_registry';
 import type {
-  PersistableStateAttachmentTypeSetup,
-  PersistableStateAttachmentState,
   ExternalReferenceAttachmentType,
+  PersistableStateAttachmentState,
+  PersistableStateAttachmentTypeSetup,
+  UnifiedAttachmentTypeSetup,
 } from './types';
 import { UnifiedAttachmentTypeRegistry } from './unified_attachment_registry';
+import type { UnifiedAttachmentAttributes } from '../../common/types/domain/attachment/v2';
 
 export const getPersistableAttachment = (): PersistableStateAttachmentTypeSetup => ({
   id: '.test',
@@ -157,3 +159,56 @@ export const createUnifiedAttachmentTypeRegistryMock = (): UnifiedAttachmentType
   const unifiedAttachmentTypeRegistry = new UnifiedAttachmentTypeRegistry();
   return unifiedAttachmentTypeRegistry;
 };
+
+const TEST_UNIFIED_VALUE_TYPE_ID = 'test-unified-value';
+
+export const getTestUnifiedAttachmentTypeSetup = (): UnifiedAttachmentTypeSetup => ({
+  id: TEST_UNIFIED_VALUE_TYPE_ID,
+  extract: (state) => {
+    return {
+      state: {
+        ...state,
+        data: { ...state.data },
+      },
+      references: [
+        {
+          id: 'unified-extract-ref-id',
+          name: 'unifiedTestRef',
+          type: 'unified-test-so',
+        },
+      ],
+    };
+  },
+  inject: (state, references) => ({
+    ...state,
+    data: { ...state.data, unifiedInjectedId: references[0].id },
+  }),
+});
+
+export const unifiedTestValueAttachmentAttributes: UnifiedAttachmentAttributes = {
+  type: TEST_UNIFIED_VALUE_TYPE_ID,
+  owner: SECURITY_SOLUTION_OWNER,
+  data: { body: 'unified test content' },
+  created_at: '2019-11-25T22:32:30.608Z',
+  created_by: {
+    full_name: 'elastic',
+    email: 'testemail@elastic.co',
+    username: 'elastic',
+  },
+  updated_at: null,
+  updated_by: null,
+  pushed_at: null,
+  pushed_by: null,
+};
+
+export const unifiedTestValueAttachmentAttributesAfterExtract: UnifiedAttachmentAttributes = {
+  ...unifiedTestValueAttachmentAttributes,
+  data: { ...unifiedTestValueAttachmentAttributes.data },
+};
+
+export const createUnifiedAttachmentTypeRegistryWithTestTypeMock =
+  (): UnifiedAttachmentTypeRegistry => {
+    const unifiedAttachmentTypeRegistry = new UnifiedAttachmentTypeRegistry();
+    unifiedAttachmentTypeRegistry.register(getTestUnifiedAttachmentTypeSetup());
+    return unifiedAttachmentTypeRegistry;
+  };

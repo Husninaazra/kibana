@@ -65,7 +65,8 @@ export class UserActionFinder {
 
       const res = transformFindResponseToExternalModel(
         userActions,
-        this.context.persistableStateAttachmentTypeRegistry
+        this.context.persistableStateAttachmentTypeRegistry,
+        this.context.unifiedAttachmentTypeRegistry
       );
 
       const decodeRes = bulkDecodeSOAttributes(
@@ -234,7 +235,8 @@ export class UserActionFinder {
           findResults.saved_objects.map((so) => {
             const res = transformToExternalModel(
               so,
-              this.context.persistableStateAttachmentTypeRegistry
+              this.context.persistableStateAttachmentTypeRegistry,
+              this.context.unifiedAttachmentTypeRegistry
             );
 
             const decodeRes = decodeOrThrow(UserActionTransformedAttributesRt)(res.attributes);
