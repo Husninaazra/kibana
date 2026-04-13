@@ -16,6 +16,8 @@ import type {
 import { ContentListProvider } from '@kbn/content-list-provider';
 import type { TableListViewFindItemsFn } from './types';
 import { createFindItemsFn } from './strategy';
+import type { ContentEditorConfig } from './content_editor';
+import { useContentEditorInspect } from './content_editor';
 
 /**
  * Props for the Client provider.
@@ -33,6 +35,15 @@ export type ContentListClientProviderProps = ContentListCoreConfig & {
    * Feature configuration for enabling/customizing capabilities.
    */
   features?: ContentListFeatures;
+  /**
+   * Content editor (metadata editing flyout) configuration.
+   *
+   * When provided, creates an `onInspect` callback on the item config that opens
+   * the Kibana content editor flyout. The consumer must wrap their component tree
+   * with `ContentEditorKibanaProvider` (from `@kbn/content-management-content-editor`)
+   * above this provider.
+   */
+  contentEditor?: ContentEditorConfig;
 };
 
 /**
@@ -52,10 +63,26 @@ export type ContentListClientProviderProps = ContentListCoreConfig & {
  *   <MyContentList />
  * </ContentListClientProvider>
  * ```
+ *
+ * @example With content editor
+ * ```tsx
+ * const openContentEditor = useOpenContentEditor();
+ *
+ * <ContentListClientProvider
+ *   id="my-dashboards"
+ *   labels={{ entity: 'dashboard', entityPlural: 'dashboards' }}
+ *   findItems={myExistingFindItems}
+ *   contentEditor={{ openContentEditor, onSave: handleSave }}
+ * >
+ *   <MyContentList />
+ * </ContentListClientProvider>
+ * ```
  */
 export const ContentListClientProvider = ({
   children,
   findItems: tableListViewFindItems,
+  contentEditor,
+  item: itemConfigProp,
   ...rest
 }: ContentListClientProviderProps): JSX.Element => {
   // Create the adapted findItems function (includes transformation).
@@ -67,8 +94,28 @@ export const ContentListClientProvider = ({
   // Build the dataSource config. No transform needed - strategy handles it.
   const dataSource: DataSourceConfig = useMemo(() => ({ findItems }), [findItems]);
 
+  // Derive queryKeyScope the same way the base provider does.
+  const queryKeyScope = rest.queryKeyScope ?? `${rest.id}-listing`;
+
+  // Create the onInspect callback from the content editor config.
+  const onInspect = useContentEditorInspect({
+    contentEditor,
+    entityName: rest.labels.entity,
+    isReadOnly: rest.isReadOnly,
+    queryKeyScope,
+  });
+
+  // Merge onInspect into the item config.
+  const itemConfig = useMemo(
+    () => ({
+      ...itemConfigProp,
+      ...(onInspect && { onInspect }),
+    }),
+    [itemConfigProp, onInspect]
+  );
+
   return (
-    <ContentListProvider dataSource={dataSource} {...rest}>
+    <ContentListProvider dataSource={dataSource} item={itemConfig} {...rest}>
       {children}
     </ContentListProvider>
   );

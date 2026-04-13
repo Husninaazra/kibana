@@ -61,12 +61,13 @@ export interface ActionProps {
  * Namespace interface for `Action` sub-components.
  *
  * The base `Action` accepts {@link ActionProps}; pre-built actions
- * are properties (e.g., `Action.Edit`, `Action.Delete`).
+ * are properties (e.g., `Action.Edit`, `Action.Delete`, `Action.Inspect`).
  */
 export interface ActionNamespace {
   (props: ActionProps): ReactNode;
   Edit: (props: EditActionProps) => ReactNode;
   Delete: (props: DeleteActionProps) => ReactNode;
+  Inspect: (props: InspectActionProps) => ReactNode;
 }
 
 /**
@@ -83,4 +84,12 @@ export interface EditActionProps {
 export interface DeleteActionProps {
   /** Custom label for the delete action. Defaults to `'Delete'`. */
   label?: string;
+}
+
+/**
+ * Props for the `Action.Inspect` preset component.
+ */
+export interface InspectActionProps {
+  /** Custom label for the inspect action. Defaults to `'View {itemTitle} details'`. */
+  label?: string | ((item: ContentListItem) => ReactNode);
 }
