@@ -233,7 +233,7 @@ export const fetchRules = async ({
 
 /**
  * Fetches all rules from the Detection Engine API with the option to include aggregations
- * and deep pagination via `search_after` (Elasticsearch-style).
+ * and deep pagination via `search_after`.
  *
  * @param filter structured KQL filter
  * @param search free-text search (e.g. `{ term, mode }`)

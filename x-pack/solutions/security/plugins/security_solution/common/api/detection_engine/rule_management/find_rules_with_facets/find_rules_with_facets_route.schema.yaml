@@ -10,18 +10,9 @@ paths:
       operationId: FindRulesWithFacets
       summary: List detection rules with KQL filter, facet counts, and search_after pagination (internal)
       description: |
-        **Internal Kibana API** — not part of the public REST surface yet; called only from
-        first-party Security Solution UI with an internal-origin request. Subject to change
-        before promotion to `access: public`.
-
-        Paginated listing of installed detection rules using a JSON body: KQL `filter` (field paths
-        under `alert.attributes.*`, see `FindRulesWithFacetsKqlFilterField` for common first
-        segments), optional `search` (`term` + `mode`), `aggregations.counts` for facet buckets,
-        and optional Elasticsearch-style `search_after` for deep pagination (same `sort_field` /
-        `sort_order` on each request; `page` is ignored when `search_after` is set).
-
-        Sorting uses optional `sort_field` and `sort_order` (same as classic `_find`): `sort_order` is `asc` or `desc`;
-        `sort_field` is a supported rule sort field (see `FindRulesSortField`). Both must be set together or omitted.
+        Paginated listing of installed detection rules using a JSON body: KQL `filter`, optional `search` (`term` + `mode`), 
+        `aggregations.counts` for facet buckets, and optional `search_after` for deep pagination (same `sort_field` /
+        `sort_order` on each request. `Page` is ignored when `search_after` is set).
       tags:
         - Rules API
       requestBody:
@@ -57,9 +48,8 @@ paths:
                     type: array
                     description: |
                       Sort values of the last hit on this page, for use as `search_after` on the next
-                      request (Elasticsearch-style). Only included when deep pagination applies (offset
-                      at or past the default 10,000-result window) or the request used `search_after`,
-                      and the same `sort_field` / `sort_order` are in effect.
+                      request. Only included when deep pagination applies (offset
+                      at or past the default 10,000-result window) or the request used `search_after`.
                     items:
                       $ref: '#/components/schemas/FindRulesWithFacetsSearchAfterItem'
                   counts:
@@ -73,7 +63,7 @@ components:
   schemas:
     FindRulesWithFacetsSearchAfterItem:
       description: |
-        One value in an Elasticsearch `search_after` array (string, number, boolean).
+        One value in a `search_after` array (string, number, boolean).
       oneOf:
         - type: string
         - type: number
@@ -85,16 +75,13 @@ components:
       properties:
         fields:
           type: array
-          description: Subset of rule fields to return (same semantics as classic `_find`).
+          description: Subset of rule fields to return.
           items:
             type: string
         filter:
           type: string
           description: |
-            KQL filter using saved-object field paths, typically prefixed with `alert.attributes.`
-            (same semantics as classic `_find`). The `FindRulesWithFacetsKqlFilterField` schema
-            lists common **first segments** after `alert.attributes.`; use dotted paths for nested
-            fields (e.g. `alert.attributes.schedule.interval`, `alert.attributes.mapped_params.severity`).
+            KQL filter string.
         aggregations:
           $ref: '../granular_rules_contract.schema.yaml#/components/schemas/FindRulesWithFacetsAggregations'
         search:

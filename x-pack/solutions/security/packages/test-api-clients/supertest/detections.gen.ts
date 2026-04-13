@@ -267,18 +267,9 @@ finalize it.
       .query(props.query);
   },
   /**
-      * **Internal Kibana API** — not part of the public REST surface yet; called only from
-first-party Security Solution UI with an internal-origin request. Subject to change
-before promotion to `access: public`.
-
-Paginated listing of installed detection rules using a JSON body: KQL `filter` (field paths
-under `alert.attributes.*`, see `FindRulesWithFacetsKqlFilterField` for common first
-segments), optional `search` (`term` + `mode`), `aggregations.counts` for facet buckets,
-and optional Elasticsearch-style `search_after` for deep pagination (same `sort_field` /
-`sort_order` on each request; `page` is ignored when `search_after` is set).
-
-Sorting uses optional `sort_field` and `sort_order` (same as classic `_find`): `sort_order` is `asc` or `desc`;
-`sort_field` is a supported rule sort field (see `FindRulesSortField`). Both must be set together or omitted.
+      * Paginated listing of installed detection rules using a JSON body: KQL `filter`, optional `search` (`term` + `mode`), 
+`aggregations.counts` for facet buckets, and optional `search_after` for deep pagination (same `sort_field` /
+`sort_order` on each request. `Page` is ignored when `search_after` is set).
 
       */
   findRulesWithFacets(props: FindRulesWithFacetsProps, kibanaSpace: string = 'default') {

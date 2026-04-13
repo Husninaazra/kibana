@@ -13,7 +13,4 @@ export const RULES_FILTER_NAME_TO_ATTRIBUTE: Record<GranularRulesFacetCategory, 
   risk_score: 'alert.attributes.mapped_params.risk_score',
   type: 'alert.attributes.alertTypeId',
   enabled: 'alert.attributes.enabled',
-  customization_status: 'alert.attributes.params.ruleSource.isCustomized',
-  execution_status: 'alert.attributes.lastRun.outcome',
-  name: 'alert.attributes.name.keyword',
 };

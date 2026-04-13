@@ -27,7 +27,7 @@ import { FindRulesSortField } from '../find_rules/find_rules_route.gen';
 import { SortOrder } from '../../model/sorting.gen';
 
 /**
-  * One value in an Elasticsearch `search_after` array (string, number, boolean).
+  * One value in a `search_after` array (string, number, boolean).
 
   */
 export const FindRulesWithFacetsSearchAfterItemInternal = z.union([
@@ -46,14 +46,11 @@ export type FindRulesWithFacetsRequestBody = z.infer<typeof FindRulesWithFacetsR
 export const FindRulesWithFacetsRequestBody = z
   .object({
     /**
-     * Subset of rule fields to return (same semantics as classic `_find`).
+     * Subset of rule fields to return.
      */
     fields: z.array(z.string()).optional(),
     /**
-      * KQL filter using saved-object field paths, typically prefixed with `alert.attributes.`
-(same semantics as classic `_find`). The `FindRulesWithFacetsKqlFilterField` schema
-lists common **first segments** after `alert.attributes.`; use dotted paths for nested
-fields (e.g. `alert.attributes.schedule.interval`, `alert.attributes.mapped_params.severity`).
+      * KQL filter string.
 
       */
     filter: z.string().optional(),
@@ -92,9 +89,8 @@ export const FindRulesWithFacetsResponse = z
     warnings: z.array(WarningSchema).optional(),
     /**
       * Sort values of the last hit on this page, for use as `search_after` on the next
-request (Elasticsearch-style). Only included when deep pagination applies (offset
-at or past the default 10,000-result window) or the request used `search_after`,
-and the same `sort_field` / `sort_order` are in effect.
+request. Only included when deep pagination applies (offset
+at or past the default 10,000-result window) or the request used `search_after`.
 
       */
     search_after: z.array(FindRulesWithFacetsSearchAfterItem).optional(),
