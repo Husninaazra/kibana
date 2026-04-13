@@ -1,0 +1,15 @@
+# Salesforce supports oauth_authorization_code and oauth_client_credentials.
+# Using oauth_client_credentials since we have client creds in vault.
+# TODO: switch to oauth_authorization_code once auth code flow creds are in vault.
+spec_id: .salesforce
+name: "Salesforce (testing)"
+auth_type: oauth_client_credentials
+secrets:
+  tokenUrl:
+    value: "https://elastic--wpsearch.sandbox.my.salesforce.com/services/oauth2/token"
+  clientId:
+    vault: secret/ent-search-team/connectors-sources/salesforce
+    field: client-id
+  clientSecret:
+    vault: secret/ent-search-team/connectors-sources/salesforce
+    field: client-secret

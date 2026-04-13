@@ -1,0 +1,14 @@
+# TODO: Sean to set up test infra and store OAuth creds in vault (search-team#13913)
+enabled: false
+spec_id: .microsoft-teams
+name: "Microsoft Teams (testing)"
+auth_type: oauth_client_credentials
+secrets:
+  tokenUrl:
+    value: "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+  clientId:
+    vault: secret/ent-search-team/connectors-sources/microsoft-teams
+    field: client-id
+  clientSecret:
+    vault: secret/ent-search-team/connectors-sources/microsoft-teams
+    field: client-secret

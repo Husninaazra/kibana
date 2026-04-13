@@ -1,0 +1,9 @@
+# TODO: Sean to store API key in vault (search-team#13913)
+enabled: false
+spec_id: .abuseipdb
+name: "AbuseIPDB (testing)"
+auth_type: api_key_header
+secrets:
+  Key:
+    vault: secret/ent-search-team/connectors-sources/abuseipdb
+    field: api-key

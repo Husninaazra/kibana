@@ -1,0 +1,14 @@
+# TODO: Sean to store creds and confirm site URL in vault (search-team#13913)
+enabled: false
+spec_id: .sharepoint-server
+name: "SharePoint Server (testing)"
+auth_type: basic
+config:
+  siteUrl: ""
+secrets:
+  username:
+    vault: secret/ent-search-team/connectors-sources/sharepoint-server
+    field: username
+  password:
+    vault: secret/ent-search-team/connectors-sources/sharepoint-server
+    field: password
