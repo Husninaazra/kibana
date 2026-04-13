@@ -13,7 +13,6 @@ import { RULES_API_READ } from '@kbn/security-solution-features/constants';
 import { MAX_RESULTS_WINDOW } from '../../../../../../usage/constants';
 import { DETECTION_ENGINE_RULES_URL_FIND_WITH_FACETS } from '../../../../../../../common/constants';
 import type { FindRulesWithFacetsResponse } from '../../../../../../../common/api/detection_engine/rule_management';
-import type { WarningSchema } from '../../../../../../../common/api/detection_engine';
 import {
   FindRulesWithFacetsRequestBody,
   validateFindRulesWithFacetsRequestBody,
@@ -86,9 +85,6 @@ export const findRulesWithFacetsRoute = (router: SecuritySolutionPluginRouter, l
               ? ([...searchAfterInput] as SortResults)
               : undefined;
 
-          let ruleIds: string[] | undefined;
-          let warnings: WarningSchema[] | undefined;
-
           const categoryCounts = aggregations?.counts ?? [];
 
           const aggs =
@@ -108,7 +104,6 @@ export const findRulesWithFacetsRoute = (router: SecuritySolutionPluginRouter, l
             sortOrder,
             filter: enrichedFilter,
             fields,
-            ruleIds,
             searchAfter,
             aggregations: aggs,
           });
@@ -117,7 +112,7 @@ export const findRulesWithFacetsRoute = (router: SecuritySolutionPluginRouter, l
             ? expandRawAggregationResult(rules.aggregations, categoryCounts)
             : undefined;
 
-          const base = transformFindAlerts(rules, warnings);
+          const base = transformFindAlerts(rules);
 
           const shouldReturnSearchAfter =
             sortField != null &&

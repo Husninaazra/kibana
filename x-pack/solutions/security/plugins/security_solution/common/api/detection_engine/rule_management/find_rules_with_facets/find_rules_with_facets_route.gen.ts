@@ -16,15 +16,15 @@
 
 import { z } from '@kbn/zod/v4';
 
-import { RuleResponse } from '../../model/rule_schema/rule_schemas.gen';
-import { WarningSchema } from '../../model/warning_schema.gen';
 import {
-  FacetCounts,
   FindRulesWithFacetsAggregations,
   GranularRulesSearch,
+  FacetCounts,
 } from '../granular_rules_contract.gen';
 import { FindRulesSortField } from '../find_rules/find_rules_route.gen';
 import { SortOrder } from '../../model/sorting.gen';
+import { RuleResponse } from '../../model/rule_schema/rule_schemas.gen';
+import { WarningSchema } from '../../model/warning_schema.gen';
 
 /**
   * One value in a `search_after` array (string, number, boolean).
@@ -74,9 +74,6 @@ export const FindRulesWithFacetsRequestBody = z
     search_after: z.array(FindRulesWithFacetsSearchAfterItem).min(1).optional(),
   })
   .strict();
-
-export type FindRulesWithFacetsRequestBody = z.infer<typeof FindRulesWithFacetsRequestBody>;
-export const FindRulesWithFacetsRequestBody = FindRulesWithFacetsRequestBody;
 export type FindRulesWithFacetsRequestBodyInput = z.input<typeof FindRulesWithFacetsRequestBody>;
 
 export type FindRulesWithFacetsResponse = z.infer<typeof FindRulesWithFacetsResponse>;
