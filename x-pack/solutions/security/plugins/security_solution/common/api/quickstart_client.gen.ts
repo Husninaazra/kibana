@@ -1693,13 +1693,14 @@ finalize it.
 first-party Security Solution UI with an internal-origin request. Subject to change
 before promotion to `access: public`.
 
-Paginated listing of installed detection rules using a JSON body: KQL `filter`, optional
-`search` (`term` + `mode`), `aggregations.counts`, multi-sort, and opaque cursor pagination.
+Paginated listing of installed detection rules using a JSON body: KQL `filter` (field paths
+under `alert.attributes.*`, see `FindRulesWithFacetsKqlFilterField` for common first
+segments), optional `search` (`term` + `mode`), `aggregations.counts` for facet buckets,
+and optional Elasticsearch-style `search_after` for deep pagination (same `sort_field` /
+`sort_order` on each request; `page` is ignored when `search_after` is set).
 
-When `search.mode` is `legacy` and `search.term` is set, the server ANDs the filter KQL
-with a KQL fragment derived from `term` (same semantics as legacy rule management search).
-
-Sorting uses `sort_field` and `sort_order` (same as classic rule `_find`).
+Sorting uses optional `sort_field` and `sort_order` (same as classic `_find`): `sort_order` is `asc` or `desc`;
+`sort_field` is a supported rule sort field (see `FindRulesSortField`). Both must be set together or omitted.
 
     */
   async findRulesWithFacets(props: FindRulesWithFacetsProps) {

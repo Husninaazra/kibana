@@ -26,8 +26,9 @@ export const GranularRulesSearchMode = z.literal('legacy').default('legacy');
 
 /**
   * Optional free-text search combined with the KQL `filter` on `_find_with_facets`.
-When `mode` is `legacy` and `term` is set, the server ANDs the filter KQL with a KQL
-fragment derived from `term` (same semantics as legacy rule management search).
+When `mode` is `legacy`, the server ANDs the filter KQL with a KQL fragment derived from
+`term` (same semantics as legacy rule management search). An empty string means no
+free-text constraint.
 
   */
 export type GranularRulesSearch = z.infer<typeof GranularRulesSearch>;

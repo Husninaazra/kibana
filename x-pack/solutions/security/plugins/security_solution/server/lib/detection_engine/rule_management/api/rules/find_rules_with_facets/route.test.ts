@@ -8,10 +8,7 @@
 import { loggingSystemMock } from '@kbn/core/server/mocks';
 
 import { DETECTION_ENGINE_RULES_URL_FIND_WITH_FACETS } from '../../../../../../../common/constants';
-import {
-  decodeFindRulesWithFacetsCursor,
-  encodeFindRulesWithFacetsCursor,
-} from '../../../../../../../common/api/detection_engine/rule_management';
+import { MAX_RESULTS_WINDOW } from '../../../../../../usage/constants';
 import { requestContextMock, requestMock, serverMock } from '../../../../routes/__mocks__';
 import {
   getEmptyFindResult,
@@ -51,21 +48,16 @@ describe('Find rules with facets route', () => {
     jest.restoreAllMocks();
   });
 
-  describe('cursor-based pagination', () => {
-    it('passes searchAfter from decoded cursor to rulesClient.find', async () => {
+  describe('search_after pagination', () => {
+    it('passes search_after from the request body to rulesClient.find', async () => {
       const searchAfter = [1_234_567_890, 'rule-cursor-id'] as const;
-      const cursor = encodeFindRulesWithFacetsCursor({
-        searchAfter: [...searchAfter],
-        sortField: 'name',
-        sortOrder: 'asc',
-      });
 
       const request = requestMock.create({
         method: 'post',
         path: DETECTION_ENGINE_RULES_URL_FIND_WITH_FACETS,
         body: {
           ...baseFacetsBody(),
-          cursor,
+          search_after: [...searchAfter],
         },
       });
 
@@ -84,7 +76,7 @@ describe('Find rules with facets route', () => {
       );
     });
 
-    it('omits searchAfter when no cursor is provided', async () => {
+    it('omits searchAfter when search_after is absent', async () => {
       const request = requestMock.create({
         method: 'post',
         path: DETECTION_ENGINE_RULES_URL_FIND_WITH_FACETS,
@@ -101,7 +93,7 @@ describe('Find rules with facets route', () => {
       expect(options.searchAfter).toBeUndefined();
     });
 
-    it('passes request page to rulesClient.find when cursor is absent', async () => {
+    it('passes request page to rulesClient.find when search_after is absent', async () => {
       const request = requestMock.create({
         method: 'post',
         path: DETECTION_ENGINE_RULES_URL_FIND_WITH_FACETS,
@@ -117,20 +109,14 @@ describe('Find rules with facets route', () => {
       );
     });
 
-    it('omits page for rulesClient.find when cursor is present (search_after pagination)', async () => {
-      const cursor = encodeFindRulesWithFacetsCursor({
-        searchAfter: ['x'],
-        sortField: 'name',
-        sortOrder: 'asc',
-      });
-
+    it('omits page for rulesClient.find when search_after is present', async () => {
       const request = requestMock.create({
         method: 'post',
         path: DETECTION_ENGINE_RULES_URL_FIND_WITH_FACETS,
         body: {
           ...baseFacetsBody(),
           page: 7,
-          cursor,
+          search_after: ['x'],
         },
       });
 
@@ -143,36 +129,14 @@ describe('Find rules with facets route', () => {
       );
     });
 
-    it('returns 400 when cursor is not decodable (invalid payload)', async () => {
-      const request = requestMock.create({
-        method: 'post',
-        path: DETECTION_ENGINE_RULES_URL_FIND_WITH_FACETS,
-        body: {
-          ...baseFacetsBody(),
-          cursor: Buffer.from('not-json').toString('base64'),
-        },
-      });
-
-      const response = await server.inject(request, requestContextMock.convertContext(context));
-
-      expect(response.status).toEqual(400);
-      expect(response.body.message).toContain('cursor payload is not valid JSON');
-    });
-
-    it('returns 400 when cursor is present but sort_field and sort_order are missing', async () => {
-      const cursor = encodeFindRulesWithFacetsCursor({
-        searchAfter: ['a'],
-        sortField: 'name',
-        sortOrder: 'asc',
-      });
-
+    it('returns 400 when search_after is present but sort_field and sort_order are missing', async () => {
       const request = requestMock.create({
         method: 'post',
         path: DETECTION_ENGINE_RULES_URL_FIND_WITH_FACETS,
         body: {
           per_page: 20,
           page: 1,
-          cursor,
+          search_after: ['a'],
         },
       });
 
@@ -180,30 +144,10 @@ describe('Find rules with facets route', () => {
 
       expect(response.status).toEqual(400);
       expect(response.body.message).toEqual(
-        expect.arrayContaining(['when cursor is provided, sort_field and sort_order must be set'])
+        expect.arrayContaining([
+          'when search_after is provided, sort_field and sort_order must be set',
+        ])
       );
-    });
-
-    it('returns 400 when cursor sort does not match request', async () => {
-      const cursor = encodeFindRulesWithFacetsCursor({
-        searchAfter: ['x'],
-        sortField: 'name',
-        sortOrder: 'desc',
-      });
-
-      const request = requestMock.create({
-        method: 'post',
-        path: DETECTION_ENGINE_RULES_URL_FIND_WITH_FACETS,
-        body: {
-          ...baseFacetsBody(),
-          cursor,
-        },
-      });
-
-      const response = await server.inject(request, requestContextMock.convertContext(context));
-
-      expect(response.status).toEqual(400);
-      expect(response.body.message).toContain('sort does not match');
     });
 
     it('returns 400 when only sort_field is set without sort_order', async () => {
@@ -227,7 +171,7 @@ describe('Find rules with facets route', () => {
       );
     });
 
-    it('does not set next_cursor when results are empty', async () => {
+    it('does not set response search_after when results are empty', async () => {
       clients.rulesClient.find.mockResolvedValue(getEmptyFindResult());
 
       const request = requestMock.create({
@@ -241,10 +185,10 @@ describe('Find rules with facets route', () => {
       expect(response.status).toEqual(200);
       expect(response.body.total).toEqual(0);
       expect(response.body.data).toEqual([]);
-      expect(response.body.next_cursor).toBeUndefined();
+      expect(response.body.search_after).toBeUndefined();
     });
 
-    it('does not set next_cursor when request has no sort_field / sort_order (no deep pagination)', async () => {
+    it('does not set response search_after under max result window without request search_after', async () => {
       const request = requestMock.create({
         method: 'post',
         path: DETECTION_ENGINE_RULES_URL_FIND_WITH_FACETS,
@@ -254,45 +198,37 @@ describe('Find rules with facets route', () => {
       const response = await server.inject(request, requestContextMock.convertContext(context));
 
       expect(response.status).toEqual(200);
-      expect(response.body.next_cursor).toBeUndefined();
+      expect(response.body.search_after).toBeUndefined();
     });
 
-    it('sets next_cursor when rulesClient returns searchAfter and request has sort_field and sort_order', async () => {
+    it('sets response search_after when offset reaches the max result window', async () => {
       clients.rulesClient.find.mockResolvedValue({
         ...getFindResultWithSingleHit(),
         searchAfter: ['opaque-sort', 'rule-id'],
       });
 
+      const page = Math.ceil(MAX_RESULTS_WINDOW / 20);
+
       const request = requestMock.create({
         method: 'post',
         path: DETECTION_ENGINE_RULES_URL_FIND_WITH_FACETS,
-        body: baseFacetsBody(),
+        body: {
+          ...baseFacetsBody(),
+          page,
+          per_page: 20,
+        },
       });
 
       const response = await server.inject(request, requestContextMock.convertContext(context));
 
       expect(response.status).toEqual(200);
-      expect(typeof response.body.next_cursor).toBe('string');
-
-      const decoded = decodeFindRulesWithFacetsCursor(response.body.next_cursor);
-      expect(decoded.ok).toBe(true);
-      if (decoded.ok) {
-        expect(decoded.value.sortField).toEqual('name');
-        expect(decoded.value.sortOrder).toEqual('asc');
-        expect(decoded.value.searchAfter).toEqual(['opaque-sort', 'rule-id']);
-      }
+      expect(response.body.search_after).toEqual(['opaque-sort', 'rule-id']);
     });
 
-    it('returns next_cursor using searchAfter after a follow-up request with cursor', async () => {
+    it('sets response search_after when the request used search_after', async () => {
       clients.rulesClient.find.mockResolvedValue({
         ...getFindResultWithSingleHit(),
         searchAfter: ['s'],
-      });
-
-      const incoming = encodeFindRulesWithFacetsCursor({
-        searchAfter: ['prev'],
-        sortField: 'name',
-        sortOrder: 'asc',
       });
 
       const request = requestMock.create({
@@ -300,20 +236,14 @@ describe('Find rules with facets route', () => {
         path: DETECTION_ENGINE_RULES_URL_FIND_WITH_FACETS,
         body: {
           ...baseFacetsBody(),
-          cursor: incoming,
+          search_after: ['prev'],
         },
       });
 
       const response = await server.inject(request, requestContextMock.convertContext(context));
 
       expect(response.status).toEqual(200);
-      const decoded = decodeFindRulesWithFacetsCursor(response.body.next_cursor);
-      expect(decoded.ok).toBe(true);
-      if (decoded.ok) {
-        expect(decoded.value.sortField).toEqual('name');
-        expect(decoded.value.sortOrder).toEqual('asc');
-        expect(decoded.value.searchAfter).toEqual(['s']);
-      }
+      expect(response.body.search_after).toEqual(['s']);
     });
   });
 

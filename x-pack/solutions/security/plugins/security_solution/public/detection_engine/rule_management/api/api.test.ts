@@ -564,11 +564,11 @@ describe('Detections Rules API', () => {
       );
     });
 
-    test('passes cursor in the body when provided', async () => {
-      await fetchRulesWithFacets({ cursor: 'opaque-cursor' });
+    test('passes search_after in the body when provided', async () => {
+      await fetchRulesWithFacets({ search_after: [42, 'rule-id'] });
       const [, options] = fetchMock.mock.calls[0];
       expect(JSON.parse(options.body as string)).toEqual(
-        expect.objectContaining({ cursor: 'opaque-cursor' })
+        expect.objectContaining({ search_after: [42, 'rule-id'] })
       );
     });
   });

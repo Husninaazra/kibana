@@ -8,7 +8,7 @@ paths:
       x-labels: [ess, serverless]
       x-codegen-enabled: true
       operationId: FindRulesWithFacets
-      summary: List detection rules with KQL filter, facet counts, and cursor pagination (internal)
+      summary: List detection rules with KQL filter, facet counts, and search_after pagination (internal)
       description: |
         **Internal Kibana API** — not part of the public REST surface yet; called only from
         first-party Security Solution UI with an internal-origin request. Subject to change
@@ -17,8 +17,8 @@ paths:
         Paginated listing of installed detection rules using a JSON body: KQL `filter` (field paths
         under `alert.attributes.*`, see `FindRulesWithFacetsKqlFilterField` for common first
         segments), optional `search` (`term` + `mode`), `aggregations.counts` for facet buckets,
-        optional opaque `cursor` pagination once past Elasticsearch's default
-        10,000-result offset window (or when continuing a cursor chain).
+        and optional Elasticsearch-style `search_after` for deep pagination (same `sort_field` /
+        `sort_order` on each request; `page` is ignored when `search_after` is set).
 
         Sorting uses optional `sort_field` and `sort_order` (same as classic `_find`): `sort_order` is `asc` or `desc`;
         `sort_field` is a supported rule sort field (see `FindRulesSortField`). Both must be set together or omitted.
@@ -53,13 +53,15 @@ paths:
                     type: array
                     items:
                       $ref: '../../model/warning_schema.schema.yaml#/components/schemas/WarningSchema'
-                  next_cursor:
-                    type: string
+                  search_after:
+                    type: array
                     description: |
-                      Opaque continuation token. Only returned when there are more hits **and** the next
-                      fetch cannot rely on `page` alone (offset at/ past the default 10,000-result window),
-                      or when already continuing via `cursor` / PIT. Pass as `cursor` on the next request;
-                      when `cursor` is set, `page` is ignored.
+                      Sort values of the last hit on this page, for use as `search_after` on the next
+                      request (Elasticsearch-style). Only included when deep pagination applies (offset
+                      at or past the default 10,000-result window) or the request used `search_after`,
+                      and the same `sort_field` / `sort_order` are in effect.
+                    items:
+                      $ref: '#/components/schemas/FindRulesWithFacetsSearchAfterItem'
                   counts:
                     $ref: '../granular_rules_contract.schema.yaml#/components/schemas/FacetCounts'
                 required:
@@ -69,6 +71,14 @@ paths:
                   - data
 components:
   schemas:
+    FindRulesWithFacetsSearchAfterItem:
+      description: |
+        One value in an Elasticsearch `search_after` array (string, number, boolean).
+      oneOf:
+        - type: string
+        - type: number
+        - type: boolean
+
     FindRulesWithFacetsRequestBody:
       type: object
       additionalProperties: false
@@ -97,13 +107,18 @@ components:
           type: integer
           minimum: 1
           default: 1
-          description: Page number (1-based). Ignored when `cursor` is provided.
+          description: Page number (1-based). Ignored when `search_after` is provided.
         per_page:
           type: integer
           minimum: 0
           maximum: 10000
           default: 20
           description: Page size.
-        cursor:
-          type: string
-          description: Opaque cursor from a previous response's `next_cursor`.
+        search_after:
+          type: array
+          minItems: 1
+          description: |
+            Elasticsearch-style `search_after` tiebreaker values. Requires `sort_field` and
+            `sort_order`. When set, `page` is ignored.
+          items:
+            $ref: '#/components/schemas/FindRulesWithFacetsSearchAfterItem'

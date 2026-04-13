@@ -233,7 +233,7 @@ export const fetchRules = async ({
 
 /**
  * Fetches all rules from the Detection Engine API with the option to include aggregations
- * and deep pagination via cursor.
+ * and deep pagination via `search_after` (Elasticsearch-style).
  *
  * @param filter structured KQL filter
  * @param search free-text search (e.g. `{ term, mode }`)
@@ -241,7 +241,7 @@ export const fetchRules = async ({
  * @param sort_order sort order (e.g. `asc` or `desc`)
  * @param aggregations aggregations to include (e.g. `{ counts: ['tags', 'enabled'] }`)
  * @param pagination pagination options (e.g. `{ page, perPage }`)
- * @param cursor cursor for deep pagination
+ * @param search_after tiebreaker values for the next page (requires sort_field + sort_order)
  * @param signal to cancel request
  *
  * @throws An error if response is not OK
@@ -257,7 +257,7 @@ export const fetchRulesWithFacets = async ({
   },
   signal,
   aggregations,
-  cursor,
+  search_after,
 }: FetchRulesWithFacetsProps): Promise<FetchRulesWithFacetsResponse> => {
   const body = {
     page: pagination.page,
@@ -267,7 +267,7 @@ export const fetchRulesWithFacets = async ({
     ...(filter.trim() !== '' ? { filter: filter.trim() } : {}),
     ...(search != null ? { search } : {}),
     ...(aggregations != null ? { aggregations } : {}),
-    ...(cursor ? { cursor } : {}),
+    ...(search_after?.length ? { search_after } : {}),
   };
 
   return KibanaServices.get().http.fetch<FetchRulesWithFacetsResponse>(

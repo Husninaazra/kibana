@@ -15,6 +15,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { RULES_TABLE_WITH_FACETS_INCLUDE_COUNTS } from '../../../../rule_management/api/rules_table_with_facets_include_counts';
 import { useFetchRulesSnoozeSettingsQuery } from '../../../../rule_management/api/hooks/use_fetch_rules_snooze_settings_query';
 import { useGetGapsSummaryByRuleIds } from '../../../../rule_gaps/api/hooks/use_get_gaps_summary_by_rule_id';
 import { useGapAutoFillSchedulerContext } from '../../../../rule_gaps/context/gap_auto_fill_scheduler_context';
@@ -254,6 +255,7 @@ export const RulesTableContextProvider = ({ children }: RulesTableContextProvide
       sort_field: sortingOptions.field,
       sort_order: sortingOptions.order,
       pagination,
+      aggregations: { counts: RULES_TABLE_WITH_FACETS_INCLUDE_COUNTS },
       ...(searchTerm !== '' ? { search: { term: searchTerm, mode: 'legacy' as const } } : {}),
     };
   }, [filterOptions, sortingOptions, pagination]);

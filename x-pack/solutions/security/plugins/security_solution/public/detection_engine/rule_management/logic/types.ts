@@ -27,6 +27,7 @@ import type {
   CoverageOverviewFilter,
   FindRulesWithFacetsAggregations,
   FindRulesWithFacetsResponse,
+  FindRulesWithFacetsSearchAfterItem,
   GranularRulesSearch,
   PatchRuleRequestBody,
 } from '../../../../common/api/detection_engine/rule_management';
@@ -125,7 +126,8 @@ export interface FetchRulesWithFacetsProps {
   sort_field?: z.infer<typeof FindRulesSortField>;
   sort_order?: z.infer<typeof SortOrder>;
   aggregations?: FindRulesWithFacetsAggregations;
-  cursor?: string;
+  /** Elasticsearch-style `search_after` (same `sort_field` / `sort_order` on each request). */
+  search_after?: FindRulesWithFacetsSearchAfterItem[];
   signal?: AbortSignal;
 }
 

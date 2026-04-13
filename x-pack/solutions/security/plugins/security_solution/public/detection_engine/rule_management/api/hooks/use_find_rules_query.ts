@@ -13,6 +13,7 @@ import type { SortOrder } from '../../../../../common/api/detection_engine/model
 import type {
   FindRulesSortField,
   FindRulesWithFacetsAggregations,
+  FindRulesWithFacetsSearchAfterItem,
   GranularRulesSearch,
 } from '../../../../../common/api/detection_engine/rule_management';
 import { DETECTION_ENGINE_RULES_URL_FIND_WITH_FACETS } from '../../../../../common/constants';
@@ -27,6 +28,7 @@ export interface FindRulesQueryArgs {
   sort_order?: SortOrder;
   pagination?: Pick<PaginationOptions, 'page' | 'perPage'>;
   aggregations?: FindRulesWithFacetsAggregations;
+  search_after?: FindRulesWithFacetsSearchAfterItem[];
 }
 
 const FIND_RULES_QUERY_KEY = ['POST', DETECTION_ENGINE_RULES_URL_FIND_WITH_FACETS];
@@ -66,10 +68,8 @@ export const useFindRulesQuery = (
         sort_order: queryArgs.sort_order,
         pagination: queryArgs.pagination,
         search: queryArgs.search,
-        aggregations: {
-          // queryArgs.aggregations, temporary for testing
-          counts: ['tags', 'enabled'],
-        },
+        aggregations: queryArgs.aggregations,
+        search_after: queryArgs.search_after,
       });
 
       return { rules: response.data, total: response.total, warnings: response.warnings };

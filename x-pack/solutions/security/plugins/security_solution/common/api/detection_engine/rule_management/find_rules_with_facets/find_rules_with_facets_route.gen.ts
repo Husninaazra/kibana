@@ -16,47 +16,53 @@
 
 import { z } from '@kbn/zod/v4';
 
+import { RuleResponse } from '../../model/rule_schema/rule_schemas.gen';
+import { WarningSchema } from '../../model/warning_schema.gen';
 import {
-  GranularRulesSearch,
-  FindRulesWithFacetsAggregations,
   FacetCounts,
+  FindRulesWithFacetsAggregations,
+  GranularRulesSearch,
 } from '../granular_rules_contract.gen';
 import { FindRulesSortField } from '../find_rules/find_rules_route.gen';
 import { SortOrder } from '../../model/sorting.gen';
-import { RuleResponse } from '../../model/rule_schema/rule_schemas.gen';
-import { WarningSchema } from '../../model/warning_schema.gen';
+
+/**
+  * One value in an Elasticsearch `search_after` array (string, number, boolean).
+
+  */
+export const FindRulesWithFacetsSearchAfterItemInternal = z.union([
+  z.string(),
+  z.number(),
+  z.boolean(),
+]);
+
+export type FindRulesWithFacetsSearchAfterItem = z.infer<
+  typeof FindRulesWithFacetsSearchAfterItemInternal
+>;
+export const FindRulesWithFacetsSearchAfterItem =
+  FindRulesWithFacetsSearchAfterItemInternal as z.ZodType<FindRulesWithFacetsSearchAfterItem>;
 
 export type FindRulesWithFacetsRequestBody = z.infer<typeof FindRulesWithFacetsRequestBody>;
 export const FindRulesWithFacetsRequestBody = z
   .object({
     /**
-     * Subset of rule fields to return.
+     * Subset of rule fields to return (same semantics as classic `_find`).
      */
     fields: z.array(z.string()).optional(),
     /**
-     * KQL filter using saved-object field paths, typically prefixed with `alert.attributes.`
-     * See `FindRulesWithFacetsKqlFilterField`.
-     */
+      * KQL filter using saved-object field paths, typically prefixed with `alert.attributes.`
+(same semantics as classic `_find`). The `FindRulesWithFacetsKqlFilterField` schema
+lists common **first segments** after `alert.attributes.`; use dotted paths for nested
+fields (e.g. `alert.attributes.schedule.interval`, `alert.attributes.mapped_params.severity`).
+
+      */
     filter: z.string().optional(),
-    /**
-     * Aggregation-related options. See `FindRulesWithFacetsAggregations`.
-     */
     aggregations: FindRulesWithFacetsAggregations.optional(),
-    /**
-     * Optional free-text search combined with the KQL `filter`.
-     * See `GranularRulesSearch`.
-     */
     search: GranularRulesSearch.optional(),
-    /**
-     * Field to sort by (same as classic `_find` `sort_field`). Must be set together with `sort_order`.
-     */
     sort_field: FindRulesSortField.optional(),
-    /**
-     * Sort order. Must be set together with `sort_field`.
-     */
     sort_order: SortOrder.optional(),
     /**
-     * Page number (1-based). Ignored when `cursor` is provided.
+     * Page number (1-based). Ignored when `search_after` is provided.
      */
     page: z.number().int().min(1).optional().default(1),
     /**
@@ -64,11 +70,16 @@ export const FindRulesWithFacetsRequestBody = z
      */
     per_page: z.number().int().min(0).max(10000).optional().default(20),
     /**
-     * Opaque cursor from a previous response's `next_cursor`.
-     */
-    cursor: z.string().optional(),
+      * Elasticsearch-style `search_after` tiebreaker values. Requires `sort_field` and
+`sort_order`. When set, `page` is ignored.
+
+      */
+    search_after: z.array(FindRulesWithFacetsSearchAfterItem).min(1).optional(),
   })
   .strict();
+
+export type FindRulesWithFacetsRequestBody = z.infer<typeof FindRulesWithFacetsRequestBody>;
+export const FindRulesWithFacetsRequestBody = FindRulesWithFacetsRequestBody;
 export type FindRulesWithFacetsRequestBodyInput = z.input<typeof FindRulesWithFacetsRequestBody>;
 
 export type FindRulesWithFacetsResponse = z.infer<typeof FindRulesWithFacetsResponse>;
@@ -80,11 +91,13 @@ export const FindRulesWithFacetsResponse = z
     data: z.array(RuleResponse),
     warnings: z.array(WarningSchema).optional(),
     /**
-     * Opaque continuation token. Only when more hits exist and the next request must use deep
-     * pagination (offset at/ past the default 10k window) or is already in a cursor chain.
-     * When set, resend as `cursor`; `page` is ignored while `cursor` is provided.
-     */
-    next_cursor: z.string().optional(),
+      * Sort values of the last hit on this page, for use as `search_after` on the next
+request (Elasticsearch-style). Only included when deep pagination applies (offset
+at or past the default 10,000-result window) or the request used `search_after`,
+and the same `sort_field` / `sort_order` are in effect.
+
+      */
+    search_after: z.array(FindRulesWithFacetsSearchAfterItem).optional(),
     counts: FacetCounts.optional(),
   })
   .strict();

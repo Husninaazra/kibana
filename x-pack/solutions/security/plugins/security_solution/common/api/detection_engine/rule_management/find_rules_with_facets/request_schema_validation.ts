@@ -33,13 +33,13 @@ export const validateFindRulesWithFacetsKqlFilter = (filter: string | undefined)
   }
 };
 
-const validateCursorRequiresSort = (body: FindRulesWithFacetsRequestBodyInput): string[] => {
-  const trimmedCursor = body.cursor?.trim() ?? '';
-  if (trimmedCursor.length === 0) {
+const validateSearchAfterRequiresSort = (body: FindRulesWithFacetsRequestBodyInput): string[] => {
+  const sa = body.search_after;
+  if (sa == null || sa.length === 0) {
     return [];
   }
   if (body.sort_field == null || body.sort_order == null) {
-    return ['when cursor is provided, sort_field and sort_order must be set'];
+    return ['when search_after is provided, sort_field and sort_order must be set'];
   }
   return [];
 };
@@ -62,15 +62,17 @@ export const validateFindRulesWithFacetsRequestBody = (
 ): string[] => {
   const errors = [...validateFindRulesRequestQuery(body as FindRulesRequestQueryInput)];
 
-  const searchTerm = body.search?.term;
-  if (searchTerm != null && searchTerm.length > MAX_FIND_RULES_WITH_FACETS_SEARCH_TERM_LENGTH) {
+  if (
+    body.search != null &&
+    body.search.term.length > MAX_FIND_RULES_WITH_FACETS_SEARCH_TERM_LENGTH
+  ) {
     errors.push(
       `search.term exceeds maximum length of ${MAX_FIND_RULES_WITH_FACETS_SEARCH_TERM_LENGTH}`
     );
   }
 
   errors.push(...validateFindRulesWithFacetsKqlFilter(body.filter));
-  errors.push(...validateCursorRequiresSort(body));
+  errors.push(...validateSearchAfterRequiresSort(body));
   errors.push(...validateAggregationsCountsUnique(body.aggregations));
 
   const searchMode = body.search?.mode;

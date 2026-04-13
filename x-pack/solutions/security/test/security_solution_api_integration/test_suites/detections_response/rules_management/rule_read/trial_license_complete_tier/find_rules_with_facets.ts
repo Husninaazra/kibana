@@ -12,10 +12,7 @@ import {
 } from '@kbn/core-http-common';
 import { createRule, deleteAllRules } from '@kbn/detections-response-ftr-services';
 import { DETECTION_ENGINE_RULES_URL_FIND_WITH_FACETS } from '@kbn/security-solution-plugin/common/constants';
-import {
-  encodeFindRulesWithFacetsCursor,
-  MAX_FIND_RULES_WITH_FACETS_SEARCH_TERM_LENGTH,
-} from '@kbn/security-solution-plugin/common/api/detection_engine/rule_management';
+import { MAX_FIND_RULES_WITH_FACETS_SEARCH_TERM_LENGTH } from '@kbn/security-solution-plugin/common/api/detection_engine/rule_management';
 import {
   getSimpleRule,
   getSimpleRuleOutput,
@@ -111,28 +108,15 @@ export default ({ getService }: FtrProviderContext): void => {
       expect(body.status_code).to.be(400);
     });
 
-    it('returns 400 when cursor cannot be decoded', async () => {
+    it('returns 400 when search_after is provided without sort_field and sort_order', async () => {
       const { body } = await findRulesWithFacets({
-        cursor: 'not-valid-cursor-payload',
-      }).expect(400);
-      expect(body.status_code).to.be(400);
-      expect(String(body.message).toLowerCase()).to.contain('cursor');
-    });
-
-    it('returns 400 when cursor is provided without sort_field and sort_order', async () => {
-      const cursor = encodeFindRulesWithFacetsCursor({
-        searchAfter: ['nonsense-sort-token'],
-        sortField: 'name',
-        sortOrder: 'asc',
-      });
-      const { body } = await findRulesWithFacets({
-        cursor,
+        search_after: ['nonsense-sort-token'],
       }).expect(400);
       expect(body.status_code).to.be(400);
       expect(String(body.message)).to.contain('sort_field and sort_order');
     });
 
-    it('paginates with page under the max result window without next_cursor', async () => {
+    it('paginates with page under the max result window without response search_after', async () => {
       await createRule(supertest, log, {
         ...getSimpleRule('cursor-rule-a'),
         name: 'Aaa facets cursor rule',
@@ -152,7 +136,7 @@ export default ({ getService }: FtrProviderContext): void => {
       expect(first.body.data).to.have.length(1);
       expect(first.body.total).to.be(2);
       expect(first.body.data[0].name).to.be('Aaa facets cursor rule');
-      expect(first.body.next_cursor).to.be(undefined);
+      expect(first.body.search_after).to.be(undefined);
 
       const second = await findRulesWithFacets({
         per_page: 1,
@@ -164,7 +148,7 @@ export default ({ getService }: FtrProviderContext): void => {
       expect(second.body.data).to.have.length(1);
       expect(second.body.total).to.be(2);
       expect(second.body.data[0].name).to.be('Zzz facets cursor rule');
-      expect(second.body.next_cursor).to.be(undefined);
+      expect(second.body.search_after).to.be(undefined);
     });
 
     it('returns 400 when search.term exceeds max length', async () => {

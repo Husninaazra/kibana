@@ -271,14 +271,14 @@ finalize it.
 first-party Security Solution UI with an internal-origin request. Subject to change
 before promotion to `access: public`.
 
-Paginated listing of installed detection rules using a KQL `filter` string (field paths
+Paginated listing of installed detection rules using a JSON body: KQL `filter` (field paths
 under `alert.attributes.*`, see `FindRulesWithFacetsKqlFilterField` for common first
-segments), optional legacy search, facet counts, multi-sort, and opaque cursor pagination.
+segments), optional `search` (`term` + `mode`), `aggregations.counts` for facet buckets,
+and optional Elasticsearch-style `search_after` for deep pagination (same `sort_field` /
+`sort_order` on each request; `page` is ignored when `search_after` is set).
 
-When `search.mode` is `legacy` and `search.term` is set, the server ANDs the filter KQL
-with a KQL fragment derived from `term` (same semantics as legacy rule management search).
-
-Sorting uses `sort_field` and `sort_order` (same as classic rule `_find`).
+Sorting uses optional `sort_field` and `sort_order` (same as classic `_find`): `sort_order` is `asc` or `desc`;
+`sort_field` is a supported rule sort field (see `FindRulesSortField`). Both must be set together or omitted.
 
       */
   findRulesWithFacets(props: FindRulesWithFacetsProps, kibanaSpace: string = 'default') {
@@ -287,7 +287,7 @@ Sorting uses `sort_field` and `sort_order` (same as classic rule `_find`).
       .set('kbn-xsrf', 'true')
       .set(ELASTIC_HTTP_VERSION_HEADER, '1')
       .set(X_ELASTIC_INTERNAL_ORIGIN_REQUEST, 'kibana')
-      .send(props.body);
+      .send(props.body as object);
   },
   getRuleExecutionEvents(props: GetRuleExecutionEventsProps, kibanaSpace: string = 'default') {
     return supertest

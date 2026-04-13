@@ -5,6 +5,7 @@
  * 2.0.
  */
 
+import type { SortResults } from '@elastic/elasticsearch/lib/api/types';
 import type { IKibanaResponse, Logger } from '@kbn/core/server';
 import { transformError } from '@kbn/securitysolution-es-utils';
 import { buildRouteValidationWithZod } from '@kbn/zod-helpers/v4';
@@ -19,13 +20,11 @@ import type { WarningSchema } from '../../../../../../../common/api/detection_en
 import {
   FindRulesWithFacetsRequestBody,
   validateFindRulesWithFacetsRequestBody,
-  encodeFindRulesWithFacetsCursor,
 } from '../../../../../../../common/api/detection_engine/rule_management';
 import type { SecuritySolutionPluginRouter } from '../../../../../../types';
 import { findRules } from '../../../logic/search/find_rules';
 import { buildGranularRulesKql } from '../../../logic/search/build_granular_rules_kql';
 import { computeGranularFacetCounts } from '../../../logic/search/compute_granular_facet_counts';
-import { resolveGranularFindCursor } from '../../../logic/search/resolve_granular_find_cursor';
 import { buildSiemResponse } from '../../../../routes/utils';
 import { transformFindAlerts } from '../../../utils/utils';
 
@@ -66,7 +65,7 @@ export const findRulesWithFacetsRoute = (router: SecuritySolutionPluginRouter, l
             search,
             sort_field: sortField,
             sort_order: sortOrder,
-            cursor,
+            search_after: searchAfterInput,
             page = 1,
             per_page,
             fields,
@@ -81,17 +80,10 @@ export const findRulesWithFacetsRoute = (router: SecuritySolutionPluginRouter, l
             search,
           });
 
-          const cursorResult = resolveGranularFindCursor({
-            cursor,
-            requestSortField: sortField,
-            requestSortOrder: sortOrder,
-          });
-
-          if (!cursorResult.ok) {
-            return siemResponse.error({ statusCode: 400, body: cursorResult.error });
-          }
-
-          const searchAfter = cursorResult.searchAfter;
+          const searchAfter: SortResults | undefined =
+            searchAfterInput != null && searchAfterInput.length > 0
+              ? ([...searchAfterInput] as SortResults)
+              : undefined;
 
           let ruleIds: string[] | undefined;
           let warnings: WarningSchema[] | undefined;
@@ -123,22 +115,22 @@ export const findRulesWithFacetsRoute = (router: SecuritySolutionPluginRouter, l
 
           const base = transformFindAlerts(rules, warnings);
 
-          const nextCursor =
+          const shouldReturnSearchAfter =
             sortField != null &&
             sortOrder != null &&
-            rules.searchAfter &&
-            (page * per_page >= MAX_RESULTS_WINDOW || searchAfter)
-              ? encodeFindRulesWithFacetsCursor({
-                  searchAfter: rules.searchAfter,
-                  sortField,
-                  sortOrder,
-                })
+            rules.searchAfter != null &&
+            rules.searchAfter.length > 0 &&
+            (page * per_page >= MAX_RESULTS_WINDOW || searchAfter != null);
+
+          const responseSearchAfter =
+            shouldReturnSearchAfter && rules.searchAfter != null
+              ? ([...rules.searchAfter] as FindRulesWithFacetsResponse['search_after'])
               : undefined;
 
           const responseBody: FindRulesWithFacetsResponse = {
             ...base,
             ...(counts !== undefined ? { counts } : {}),
-            ...(nextCursor ? { next_cursor: nextCursor } : {}),
+            ...(responseSearchAfter !== undefined ? { search_after: responseSearchAfter } : {}),
           };
 
           return response.ok({ body: responseBody });
