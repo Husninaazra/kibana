@@ -2,10 +2,18 @@
   "compilerOptions": {
     "strict": true,
     "module": "commonjs",
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
+    "esModuleInterop": true,
+    "allowJs": true,
     "resolveJsonModule": true,
     "noEmit": true,
-    "lib": ["es2020"]
+    "target": "es2021",
+    "lib": ["es2021"],
+    "types": ["node", "jest"],
+    "paths": {
+      "#pipeline-utils": ["./pipeline-utils/index.ts"],
+      "#pipeline-utils/*": ["./pipeline-utils/*"]
+    }
   },
   "include": ["src/**/*.test.ts"]
 }
