@@ -1,0 +1,15 @@
+{
+  "extends": "@kbn/tsconfig-base/tsconfig.json",
+  "compilerOptions": {
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "outDir": "target/types",
+    "strict": true,
+    "esModuleInterop": true,
+  },
+  "include": ["src"],
+  "exclude": [
+    "target/**/*"
+  ]
+}
