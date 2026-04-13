@@ -44,6 +44,8 @@ export async function search(
     page: searchParams.page,
     defaultSearchOperator: 'AND',
     ...tagsToFindOptions({ included: includedTags, excluded: excludedTags }),
+    sortField: 'updated_at',
+    sortOrder: 'desc',
   });
 
   return {
