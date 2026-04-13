@@ -10,17 +10,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { EntityAnalyticsHomePage } from './entity_analytics_home_page';
 import { TestProviders } from '../../common/mock';
-import { useSourcererDataView } from '../../sourcerer/containers';
-import { useIsExperimentalFeatureEnabled } from '../../common/hooks/use_experimental_features';
 import { useDataView } from '../../data_view_manager/hooks/use_data_view';
-
-jest.mock('../../sourcerer/containers', () => ({
-  useSourcererDataView: jest.fn(() => ({
-    indicesExist: true,
-    loading: false,
-    sourcererDataView: { id: 'test', matchedIndices: ['index-1'] },
-  })),
-}));
 
 jest.mock('../components/home/dynamic_risk_level_panel', () => ({
   DynamicRiskLevelPanel: () => (
@@ -102,24 +92,11 @@ jest.mock('@kbn/expandable-flyout', () => ({
   })),
 }));
 
-const mockUseSourcererDataView = useSourcererDataView as jest.Mock;
-const mockUseIsExperimentalFeatureEnabled = useIsExperimentalFeatureEnabled as jest.Mock;
 const mockUseDataView = useDataView as jest.Mock;
 
 describe('EntityAnalyticsHomePage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-
-    mockUseSourcererDataView.mockReturnValue({
-      indicesExist: true,
-      loading: false,
-      sourcererDataView: { id: 'test', matchedIndices: ['index-1'] },
-    });
-
-    mockUseIsExperimentalFeatureEnabled.mockImplementation((flag: string) => {
-      if (flag === 'newDataViewPickerEnabled') return false;
-      return false;
-    });
 
     mockUseDataView.mockReturnValue({
       dataView: { id: 'test', matchedIndices: ['index-1'] },
@@ -184,10 +161,9 @@ describe('EntityAnalyticsHomePage', () => {
   });
 
   it('renders loading spinner when sourcerer is loading', () => {
-    mockUseSourcererDataView.mockReturnValue({
-      indicesExist: true,
-      loading: true,
-      sourcererDataView: { id: 'test', matchedIndices: ['index-1'] },
+    mockUseDataView.mockReturnValue({
+      dataView: { id: 'test', matchedIndices: ['index-1'] },
+      status: 'loading',
     });
 
     render(
@@ -201,12 +177,6 @@ describe('EntityAnalyticsHomePage', () => {
   });
 
   it('renders empty prompt when indices do not exist', () => {
-    mockUseSourcererDataView.mockReturnValue({
-      indicesExist: false,
-      loading: false,
-      sourcererDataView: { id: 'test', matchedIndices: [] },
-    });
-
     mockUseDataView.mockReturnValue({
       dataView: { id: 'test', matchedIndices: [] },
       status: 'ready',

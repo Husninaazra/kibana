@@ -6,7 +6,7 @@
  */
 
 import React, { useCallback, useMemo, useState } from 'react';
-import { useLocation, useHistory } from 'react-router-dom';
+import { useHistory, useLocation } from 'react-router-dom';
 import {
   EuiFlexGroup,
   EuiFlexItem,
@@ -24,7 +24,6 @@ import { SiemSearchBar } from '../../common/components/search_bar';
 import { InputsModelId } from '../../common/store/inputs/constants';
 import { FiltersGlobal } from '../../common/components/filters_global';
 import { SpyRoute } from '../../common/utils/route/spy_routes';
-import { useSourcererDataView } from '../../sourcerer/containers';
 import { useDataView } from '../../data_view_manager/hooks/use_data_view';
 import { useIsExperimentalFeatureEnabled } from '../../common/hooks/use_experimental_features';
 import { PageLoader } from '../../common/components/page_loader';
@@ -38,11 +37,11 @@ import {
   ENTITY_ANALYTICS_LOCAL_STORAGE_PAGE_SIZE_KEY,
 } from '../components/home/constants';
 import {
-  EntitiesTableSection,
   DataViewContext,
-  useEntityURLState,
   type EntitiesBaseURLQuery,
+  EntitiesTableSection,
   type URLQuery,
+  useEntityURLState,
 } from '../components/home/entities_table';
 import { DynamicRiskLevelPanel } from '../components/home/dynamic_risk_level_panel';
 import { TopThreatHuntingLeads } from '../components/threat_hunting/top_threat_hunting_leads';
@@ -60,12 +59,6 @@ const getDefaultQuery = ({ query, filters }: EntitiesBaseURLQuery): URLQuery => 
 });
 
 export const EntityAnalyticsHomePage = () => {
-  const {
-    indicesExist: oldIndicesExist,
-    loading: oldIsSourcererLoading,
-    sourcererDataView: oldSourcererDataViewSpec,
-  } = useSourcererDataView();
-  const newDataViewPickerEnabled = useIsExperimentalFeatureEnabled('newDataViewPickerEnabled');
   const leadGenerationEnabled = useIsExperimentalFeatureEnabled('leadGenerationEnabled');
   const leadDetailsEnabled = useIsExperimentalFeatureEnabled('leadGenerationDetailsEnabled');
   const { dataView, status } = useDataView(PageScope.explore);
@@ -84,11 +77,6 @@ export const EntityAnalyticsHomePage = () => {
 
   const [isFlyoutOpen, setIsFlyoutOpen] = useState(false);
   const [provenanceLead, setProvenanceLead] = useState<HuntingLead | null>(null);
-
-  const isSourcererLoading = useMemo(
-    () => (newDataViewPickerEnabled ? status !== 'ready' : oldIsSourcererLoading),
-    [newDataViewPickerEnabled, oldIsSourcererLoading, status]
-  );
 
   const location = useLocation();
   const history = useHistory();
@@ -122,8 +110,8 @@ export const EntityAnalyticsHomePage = () => {
   );
 
   const indicesExist = useMemo(
-    () => (newDataViewPickerEnabled ? !!dataView?.matchedIndices?.length : oldIndicesExist),
-    [dataView?.matchedIndices?.length, newDataViewPickerEnabled, oldIndicesExist]
+    () => !!dataView?.matchedIndices?.length,
+    [dataView?.matchedIndices?.length]
   );
 
   const isXlScreen = useIsWithinBreakpoints(['l', 'xl']);
@@ -148,7 +136,7 @@ export const EntityAnalyticsHomePage = () => {
     }
   }, [leads, openAgentBuilderWithLead]);
 
-  if (newDataViewPickerEnabled && status === 'pristine') {
+  if (status === 'pristine') {
     return <PageLoader />;
   }
 
@@ -159,11 +147,7 @@ export const EntityAnalyticsHomePage = () => {
   return (
     <>
       <FiltersGlobal>
-        <SiemSearchBar
-          dataView={dataView}
-          id={InputsModelId.global}
-          sourcererDataViewSpec={oldSourcererDataViewSpec}
-        />
+        <SiemSearchBar dataView={dataView} id={InputsModelId.global} />
       </FiltersGlobal>
 
       <SecuritySolutionPageWrapper data-test-subj="entityAnalyticsHomePage">
@@ -182,7 +166,7 @@ export const EntityAnalyticsHomePage = () => {
           ]}
         />
 
-        {isSourcererLoading ? (
+        {status !== 'ready' ? (
           <EuiLoadingSpinner size="l" data-test-subj="entityAnalyticsHomePageLoader" />
         ) : (
           <EuiFlexGroup direction="column" gutterSize="l">
