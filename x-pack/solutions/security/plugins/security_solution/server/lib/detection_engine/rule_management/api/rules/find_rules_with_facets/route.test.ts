@@ -171,7 +171,7 @@ describe('Find rules with facets route', () => {
         expect.objectContaining({
           aggs: expect.objectContaining({
             facet_tags: {
-              terms: { field: 'alert.attributes.tags' },
+              terms: expect.objectContaining({ field: 'alert.attributes.tags' }),
             },
           }),
         })

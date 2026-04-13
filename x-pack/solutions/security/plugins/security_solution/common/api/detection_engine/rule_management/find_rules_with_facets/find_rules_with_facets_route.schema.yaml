@@ -1,6 +1,6 @@
 openapi: 3.0.0
 info:
-  title: Find detection rules (with facets, internal)
+  title: Find Rules With Facets API endpoint
   version: '1'
 paths:
   /api/detection_engine/rules/_find_with_facets:
