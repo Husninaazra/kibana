@@ -58,6 +58,7 @@ export function LatencyChart({
   kuery = '',
   filters,
   threshold,
+  ruleTypeId,
 }: {
   alert: TopAlert;
   transactionType: string;
@@ -78,6 +79,7 @@ export function LatencyChart({
   threshold?: ReactElement;
   kuery?: string;
   filters?: BoolQuery;
+  ruleTypeId?: string;
 }) {
   const preferred = usePreferredDataSourceAndBucketSize({
     start,
@@ -226,6 +228,7 @@ export function LatencyChart({
                     kuery,
                   }}
                   timeRange={{ from: start, to: end }}
+                  ruleTypeId={ruleTypeId}
                 />
               </EuiFlexItem>
             </EuiFlexGroup>

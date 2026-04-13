@@ -30,7 +30,6 @@ import {
   TRANSACTION_NAME,
   TRANSACTION_TYPE,
 } from '../../../../../common/es_fields/apm';
-import { ApmIndexSettingsContextProvider } from '../../../../context/apm_index_settings/apm_index_settings_context';
 import { ChartPointerEventContextProvider } from '../../../../context/chart_pointer_event/chart_pointer_event_context';
 import { TimeRangeMetadataContextProvider } from '../../../../context/time_range_metadata/time_range_metadata_context';
 import { getComparisonChartTheme } from '../../../shared/time_comparison/get_comparison_chart_theme';
@@ -155,27 +154,25 @@ export function AlertDetailsAppSection({ rule, alert, timeZone }: AlertDetailsAp
 
   return (
     <EuiFlexGroup direction="column" gutterSize="s">
-      <ApmIndexSettingsContextProvider>
-        <TimeRangeMetadataContextProvider
-          start={from}
-          end={to}
-          kuery=""
-          useSpanName={false}
-          uiSettings={services.uiSettings!}
-        >
-          <ChartPointerEventContextProvider>
-            <EuiFlexItem>
-              {primaryChart}
-              <EuiSpacer size="s" />
-              <EuiFlexGroup direction="row" gutterSize="s">
-                {secondaryCharts.map((chart, index) => (
-                  <React.Fragment key={index}>{chart}</React.Fragment>
-                ))}
-              </EuiFlexGroup>
-            </EuiFlexItem>
-          </ChartPointerEventContextProvider>
-        </TimeRangeMetadataContextProvider>
-      </ApmIndexSettingsContextProvider>
+      <TimeRangeMetadataContextProvider
+        start={from}
+        end={to}
+        kuery=""
+        useSpanName={false}
+        uiSettings={services.uiSettings!}
+      >
+        <ChartPointerEventContextProvider>
+          <EuiFlexItem>
+            {primaryChart}
+            <EuiSpacer size="s" />
+            <EuiFlexGroup direction="row" gutterSize="s">
+              {secondaryCharts.map((chart, index) => (
+                <React.Fragment key={index}>{chart}</React.Fragment>
+              ))}
+            </EuiFlexGroup>
+          </EuiFlexItem>
+        </ChartPointerEventContextProvider>
+      </TimeRangeMetadataContextProvider>
     </EuiFlexGroup>
   );
 }
