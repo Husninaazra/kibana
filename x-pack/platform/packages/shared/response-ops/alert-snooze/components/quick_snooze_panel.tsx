@@ -5,11 +5,12 @@
  * 2.0.
  */
 
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import moment from 'moment';
-import { EuiButton, EuiButtonGroup, EuiHorizontalRule, EuiSpacer, EuiText } from '@elastic/eui';
+import { EuiButtonGroup, EuiHorizontalRule, EuiSpacer, EuiText } from '@elastic/eui';
 import type { SnoozeUnit, QuickDurationId, CustomDurationState } from './types';
 import { SNOOZE_DATE_DISPLAY_FORMAT, SNOOZE_UNIT_OPTIONS } from './constants';
+import { validateDuration, computeEndDate } from '../utils/duration_validation';
 import * as i18n from './translations';
 import { SnoozeDurationPicker } from './snooze_duration_picker';
 
@@ -17,10 +18,11 @@ export type { SnoozeUnit, QuickDurationId, CustomSnoozeMode, CustomDurationState
 
 export interface QuickSnoozePanelProps {
   /**
-   * Called with the ISO end date when snoozing, or null for indefinite snooze.
+   * Called with the current snooze end date whenever the selection changes.
+   * `undefined` means the selection is invalid (button should be disabled).
+   * `null` means indefinite snooze.
    */
-  onSnooze: (endDate: string | null) => void;
-  isLoading?: boolean;
+  onScheduleChange: (endDate: string | null | undefined) => void;
 }
 
 // Character class built from SNOOZE_UNIT_OPTIONS so unit values have a single source of truth.
@@ -36,7 +38,7 @@ const SNOOZE_PRESET_OPTIONS: Array<{ id: QuickDurationId; label: string }> = [
   { id: 'custom', label: i18n.DURATION_CUSTOM },
 ];
 
-export const QuickSnoozePanel = ({ onSnooze, isLoading = false }: QuickSnoozePanelProps) => {
+export const QuickSnoozePanel = ({ onScheduleChange }: QuickSnoozePanelProps) => {
   const [selectedDuration, setSelectedDuration] = useState<QuickDurationId>('indefinitely');
   const [customDuration, setCustomDuration] = useState<CustomDurationState>({
     mode: 'duration',
@@ -45,15 +47,20 @@ export const QuickSnoozePanel = ({ onSnooze, isLoading = false }: QuickSnoozePan
     dateTime: null,
   });
 
+  const {
+    isDurationInvalid: isCustomDurationInvalid,
+    isPastDateTime,
+    isDateTimeMissing,
+  } = validateDuration(selectedDuration === 'custom' ? customDuration : null);
+  const isCustomInvalid = isCustomDurationInvalid || isPastDateTime || isDateTimeMissing;
+  const isSnoozeDisabled = selectedDuration === 'custom' && isCustomInvalid;
+
   const snoozeEndDate = useMemo<string | null>(() => {
     if (selectedDuration === 'indefinitely') return null;
 
     if (selectedDuration === 'custom') {
-      if (customDuration.mode === 'datetime') {
-        return customDuration.dateTime ? customDuration.dateTime.toISOString() : null;
-      }
-      if (customDuration.value < 1) return null;
-      return moment().add(customDuration.value, customDuration.unit).toISOString();
+      if (isCustomInvalid) return null;
+      return computeEndDate(customDuration);
     }
 
     const { value, unit } = selectedDuration.match(DURATION_ID_REGEX)?.groups ?? {};
@@ -62,22 +69,11 @@ export const QuickSnoozePanel = ({ onSnooze, isLoading = false }: QuickSnoozePan
           .add(Number(value), unit as SnoozeUnit)
           .toISOString()
       : null;
-  }, [selectedDuration, customDuration]);
+  }, [selectedDuration, customDuration, isCustomInvalid]);
 
-  const isPastDateTime =
-    customDuration.dateTime !== null && customDuration.dateTime.isBefore(moment());
-  const isCustomDurationInvalid =
-    selectedDuration === 'custom' &&
-    customDuration.mode === 'duration' &&
-    (customDuration.value < 1 || !Number.isInteger(customDuration.value));
-  const isSnoozeDisabled =
-    selectedDuration === 'custom' &&
-    ((customDuration.mode === 'duration' && isCustomDurationInvalid) ||
-      (customDuration.mode === 'datetime' && (customDuration.dateTime === null || isPastDateTime)));
-
-  const onClickSnooze = useCallback(async () => {
-    onSnooze(snoozeEndDate);
-  }, [onSnooze, snoozeEndDate]);
+  useEffect(() => {
+    onScheduleChange(isSnoozeDisabled ? undefined : snoozeEndDate);
+  }, [snoozeEndDate, isSnoozeDisabled, onScheduleChange]);
 
   const previewText = isCustomDurationInvalid
     ? null
@@ -124,18 +120,6 @@ export const QuickSnoozePanel = ({ onSnooze, isLoading = false }: QuickSnoozePan
       )}
 
       <EuiSpacer size="m" />
-
-      <EuiButton
-        fill
-        fullWidth
-        iconType="bellSlash"
-        isLoading={isLoading}
-        isDisabled={isSnoozeDisabled}
-        onClick={onClickSnooze}
-        data-test-subj="quickSnoozeApplyButton"
-      >
-        {i18n.SNOOZE_BUTTON}
-      </EuiButton>
     </>
   );
 };

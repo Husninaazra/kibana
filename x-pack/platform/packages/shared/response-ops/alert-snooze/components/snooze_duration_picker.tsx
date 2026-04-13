@@ -42,12 +42,7 @@ export const SnoozeDurationPicker = ({
         options={CUSTOM_MODE_BUTTONS}
         idSelected={mode}
         onChange={(id) => {
-          const customMode = id as CustomSnoozeMode;
-          onChange({
-            mode: customMode,
-            ...(customMode === 'datetime' &&
-              dateTime === null && { dateTime: moment().add(1, 'h') }),
-          });
+          onChange({ mode: id as CustomSnoozeMode });
         }}
         buttonSize="m"
         isFullWidth

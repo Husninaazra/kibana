@@ -38,25 +38,8 @@ describe('SnoozeDurationPicker', () => {
       expect(screen.queryByTestId('dateTimeInputs')).not.toBeInTheDocument();
     });
 
-    it('calls onChange with datetime mode and a default dateTime when Date & time button is clicked and dateTime is null', () => {
+    it('calls onChange with datetime mode when Date & time button is clicked', () => {
       render(<SnoozeDurationPicker value={defaultValue} onChange={onChangeMock} />, { wrapper });
-
-      fireEvent.click(screen.getByText('Date & time'));
-
-      const call = onChangeMock.mock.calls[0][0];
-      expect(call.mode).toBe('datetime');
-      expect(call.dateTime).toBeDefined();
-      expect(call.dateTime.isAfter(new Date())).toBe(true);
-    });
-
-    it('calls onChange with datetime mode only when Date & time button is clicked and dateTime is already set', () => {
-      render(
-        <SnoozeDurationPicker
-          value={{ ...defaultValue, mode: 'duration', dateTime: moment().add(2, 'h') }}
-          onChange={onChangeMock}
-        />,
-        { wrapper }
-      );
 
       fireEvent.click(screen.getByText('Date & time'));
 
