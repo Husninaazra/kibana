@@ -6,6 +6,7 @@
  */
 /* Error Rate */
 
+import type { ReactElement } from 'react';
 import React from 'react';
 import type { RecursivePartial } from '@elastic/eui';
 import {
@@ -67,8 +68,8 @@ export function FailedTransactionChart({
   timeZone,
   kuery = '',
   filters,
-  alertStart,
-  alertEnd,
+  alertEvalThreshold: alertEvalThresholdOverride,
+  threshold,
   ruleTypeId,
 }: {
   alert: TopAlert;
@@ -84,8 +85,8 @@ export function FailedTransactionChart({
   timeZone: string;
   kuery?: string;
   filters?: BoolQuery;
-  alertStart?: number;
-  alertEnd?: number;
+  alertEvalThreshold?: number;
+  threshold?: ReactElement;
   ruleTypeId?: string;
 }) {
   const { euiTheme } = useEuiTheme();
