@@ -43,21 +43,6 @@ interface RulesFilterOptions {
 }
 
 /**
- * Separates the free text search from the structured KQL filters. They are currently combined in the filterOptions object,
- * but we will separate them in a future release.
- */
-export function splitRuleFilterSearchFromStructuredKql(
-  filterOptions: Partial<RulesFilterOptions>
-): { structuredKql: string; searchTerm: string } {
-  const searchTerm = (filterOptions.filter ?? '').trim();
-  const structuredKql = convertRulesFilterToKQL({
-    ...filterOptions,
-    filter: '',
-  });
-  return { structuredKql, searchTerm };
-}
-
-/**
  * Convert rules filter options object to KQL query
  *
  * @param filterOptions desired filters (e.g. filter/sortField/sortOrder)
@@ -120,10 +105,11 @@ export function convertRulesFilterToKQL({
     kql.push(KQL_FILTER_NOT_CUSTOMIZED_RULES);
   }
 
-  // TODO: Add KQL for gapFillStatuses
-  // if (gapFillStatuses?.length) {
-  //   kql.push();
-  // }
+  if (gapFillStatuses?.length) {
+    kql.push(
+      `(${gapFillStatuses.map((status) => `kibana.alert.rule.gap.status: ${status}`).join(' OR ')})`
+    );
+  }
 
   return kql.join(' AND ');
 }

@@ -39,12 +39,22 @@ components:
         The server maps friendly names to underlying rule fields.
       enum:
         - tags
-        - severity
-        - risk_score
         - type
         - enabled
-        - customization_status
-        - execution_status
+        - gapFillStatuses
+        - updatedAt
+        - updatedBy
+        - createdAt
+        - createdBy
+        - lastRunOutcome
+        - lastRunDuration
+        - lastRunError
+        - lastRunWarning
+        - lastRunStatus
+        - lastRunStatusReason
+        - lastRunStatusReasonType
+        - lastRunStatusReasonMessage
+        - lastRunStatusReasonCode
         - name
 
     FindRulesWithFacetsKqlFilterField:

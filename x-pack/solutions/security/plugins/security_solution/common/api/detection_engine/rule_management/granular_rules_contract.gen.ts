@@ -48,12 +48,22 @@ The server maps friendly names to underlying rule fields.
 export type GranularRulesFacetCategory = z.infer<typeof GranularRulesFacetCategory>;
 export const GranularRulesFacetCategory = z.enum([
   'tags',
-  'severity',
-  'risk_score',
   'type',
   'enabled',
-  'customization_status',
-  'execution_status',
+  'gapFillStatuses',
+  'updatedAt',
+  'updatedBy',
+  'createdAt',
+  'createdBy',
+  'lastRunOutcome',
+  'lastRunDuration',
+  'lastRunError',
+  'lastRunWarning',
+  'lastRunStatus',
+  'lastRunStatusReason',
+  'lastRunStatusReasonType',
+  'lastRunStatusReasonMessage',
+  'lastRunStatusReasonCode',
   'name',
 ]);
 export type GranularRulesFacetCategoryEnum = typeof GranularRulesFacetCategory.enum;

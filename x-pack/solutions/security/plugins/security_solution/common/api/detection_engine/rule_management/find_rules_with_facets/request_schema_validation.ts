@@ -9,10 +9,10 @@ import { fromKueryExpression } from '@kbn/es-query';
 import type { FindRulesRequestQueryInput } from '../find_rules/find_rules_route.gen';
 import { validateFindRulesRequestQuery } from '../find_rules/request_schema_validation';
 import type { FindRulesWithFacetsRequestBodyInput } from './find_rules_with_facets_route.gen';
-import {
-  MAX_FIND_RULES_WITH_FACETS_FILTER_KQL_LENGTH,
-  MAX_FIND_RULES_WITH_FACETS_SEARCH_TERM_LENGTH,
-} from './find_rules_with_facets_limits';
+
+export const MAX_FIND_RULES_WITH_FACETS_SEARCH_TERM_LENGTH = 1000;
+
+export const MAX_FIND_RULES_WITH_FACETS_FILTER_KQL_LENGTH = 10_000;
 
 /**
  * Validates KQL syntax only (not field allow-lists). Empty or whitespace-only strings are accepted.

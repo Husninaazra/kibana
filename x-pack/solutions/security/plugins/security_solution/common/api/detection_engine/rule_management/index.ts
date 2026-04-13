@@ -23,7 +23,6 @@ export * from './find_rules/find_rules_route.gen';
 export * from './find_rules/request_schema_validation';
 export * from './find_rules_with_facets/find_rules_with_facets_route.gen';
 export * from './find_rules_with_facets/request_schema_validation';
-export * from './find_rules_with_facets/find_rules_with_facets_limits';
 export * from './granular_rules_contract.gen';
 export * from './granular_rules_facet_dimensions';
 export * from './get_rule_management_filters/get_rule_management_filters_route';
