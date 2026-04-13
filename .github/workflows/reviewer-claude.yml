@@ -1,0 +1,107 @@
+name: reviewer:claude
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  pull_request_review:
+    types: [submitted]
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+env:
+  CLAUDE_MODEL: llm-gateway/claude-opus-4-5
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.event.issue.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  mint-token:
+    if: >-
+      github.event.pull_request.user.type != 'Bot' &&
+      contains(fromJSON('["MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association) &&
+      !contains(github.event.pull_request.labels.*.name, 'reviewer:skip-ai') &&
+      contains(github.event.pull_request.labels.*.name, 'reviewer:claude')
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      api_key: ${{ steps.mint.outputs.api_key }}
+    steps:
+      - name: Mint LiteLLM token
+        id: mint
+        uses: elastic/github-actions/litellm-token@cd6ed0cb2ac3e8c6d84a5ffed58eda02f4165faa # v3.0.0
+        with:
+          base-url: ${{ secrets.LITELLM_BASE_URL }}
+          master-key: ${{ secrets.LITELLM_MASTER_API_KEY }}
+          models: ${{ env.CLAUDE_MODEL }}
+          key-ttl: 15m
+          max-budget: '5'
+
+  claude-review:
+    needs: mint-token
+    if: >-
+      github.event_name == 'pull_request_target'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # needed to checkout repo
+      issues: read # needed to read PR description, conversation, comments, and labels
+      pull-requests: write # needed to post review comments and inline comments on the diff
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Run Claude PR Review
+        uses: anthropics/claude-code-action@64c7a0ef71df67b14cb4471f4d9c8565c61042bf # v1.0.66
+        with:
+          anthropic_api_key: ${{ needs.mint-token.outputs.api_key }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: '/review'
+          claude_args: '--max-turns 5'
+        env:
+          ANTHROPIC_BASE_URL: ${{ secrets.LITELLM_BASE_URL }}
+          ANTHROPIC_MODEL: ${{ env.CLAUDE_MODEL }}
+
+  claude-review-comment:
+    needs: mint-token
+    if: >-
+      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
+      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
+      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Run Claude PR Review Comment
+        uses: anthropics/claude-code-action@64c7a0ef71df67b14cb4471f4d9c8565c61042bf # v1.0.66
+        with:
+          anthropic_api_key: ${{ needs.mint-token.outputs.api_key }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+        env:
+          ANTHROPIC_BASE_URL: ${{ secrets.LITELLM_BASE_URL }}
+          ANTHROPIC_MODEL: ${{ env.CLAUDE_MODEL }}
+
+  revoke-token:
+    if: ${{ always() }}
+    needs: [mint-token, claude-review, claude-review-comment]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Revoke LiteLLM token
+        id: revoke
+        uses: elastic/github-actions/litellm-token@cd6ed0cb2ac3e8c6d84a5ffed58eda02f4165faa # v3.0.0
+        with:
+          operation: revoke
+          base-url: ${{ secrets.LITELLM_BASE_URL }}
+          master-key: ${{ secrets.LITELLM_MASTER_API_KEY }}
+          api-key: ${{ needs.mint-token.outputs.api_key }}
