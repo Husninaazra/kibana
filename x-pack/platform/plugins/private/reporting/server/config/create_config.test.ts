@@ -79,6 +79,11 @@ describe('Reporting server createConfig', () => {
             "size": 500,
           },
         },
+        "email": Object {
+          "maxAttachmentSize": ByteSizeValue {
+            "valueInBytes": 10485760,
+          },
+        },
         "encryptionKey": "iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii",
         "export_types": Object {
           "csv": Object {
