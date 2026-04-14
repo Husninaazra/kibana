@@ -31,6 +31,7 @@ export const fetchDocuments = (
     searchSessionId,
     services,
     scopedProfilesManager,
+    executionContext: profileExecutionContext,
     getCurrentTab,
   }: CommonFetchParams
 ): Promise<RecordsFetchResponse> => {
@@ -50,6 +51,7 @@ export const fetchDocuments = (
   const isFetchingMore = Boolean(searchSource.getField('searchAfter'));
 
   const executionContext = {
+    ...profileExecutionContext,
     description: isFetchingMore ? 'fetch more documents' : 'fetch documents',
   };
 

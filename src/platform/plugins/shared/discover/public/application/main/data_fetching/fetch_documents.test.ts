@@ -130,4 +130,43 @@ describe('test fetchDocuments', () => {
       expect.objectContaining({ sessionId: undefined })
     );
   });
+
+  test('passes execution context page label when provided via params', async () => {
+    const deps = await getDeps();
+    const hits = [{ _id: '1', foo: 'bar' }] as unknown as EsHitRecord[];
+
+    const searchSource = createSearchSourceMock({ index: dataViewMock });
+    searchSource.fetch$ = <T>() =>
+      of({ rawResponse: { hits: { hits } } } as IKibanaSearchResponse<SearchResponse<T>>);
+    jest.spyOn(searchSource, 'fetch$');
+
+    await fetchDocuments(searchSource, {
+      ...deps,
+      executionContext: { page: 'metrics_fetch_documents' },
+    });
+
+    expect(searchSource.fetch$ as jest.Mock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        executionContext: expect.objectContaining({ page: 'metrics_fetch_documents' }),
+      })
+    );
+  });
+
+  test('does not include page label when no execution context provided', async () => {
+    const deps = await getDeps();
+    const hits = [{ _id: '1', foo: 'bar' }] as unknown as EsHitRecord[];
+
+    const searchSource = createSearchSourceMock({ index: dataViewMock });
+    searchSource.fetch$ = <T>() =>
+      of({ rawResponse: { hits: { hits } } } as IKibanaSearchResponse<SearchResponse<T>>);
+    jest.spyOn(searchSource, 'fetch$');
+
+    await fetchDocuments(searchSource, deps);
+
+    expect(searchSource.fetch$ as jest.Mock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        executionContext: { description: 'fetch documents' },
+      })
+    );
+  });
 });
