@@ -24,6 +24,10 @@ To check for security updates, go to [Security announcements for the Elastic sta
 % FEATURES, ENHANCEMENTS, FIXES
 % Paste in index.md
 
+:::{changelog} /releases/kibana
+:subsections:
+:::
+
 ## 9.3.3 [kibana-9.3.3-release-notes]
 
 % ::::{NOTE}
@@ -201,6 +205,7 @@ For the Elastic Security 9.3.1 release information, refer to [Elastic Security S
 **Workflows**:
 * Adds datemath support to the KQL evaluator [#252840]({{kib-pull}}252840).
 
+<!--
 ## 9.3.0 [kibana-9.3.0-release-notes]
 
 % ::::{NOTE}

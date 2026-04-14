@@ -1,0 +1,3271 @@
+﻿products:
+- product: kibana
+  target: 9.3.0
+  repo: kibana
+  owner: elastic
+entries:
+- file:
+    name: 238646.yaml
+    checksum: 3b60555a5de96246bde33dccc0b78252ac48e9d9
+  type: feature
+  title: Edit feature condition and add feature discover url
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/238646
+  issues:
+  - https://github.com/elastic/kibana/issues/238178
+- file:
+    name: 249302.yaml
+    checksum: 7d2a9b0ff581b237b9defd8b99ffb99e5f752b06
+  type: bug-fix
+  title: Fixes filtering out null values from the Discover histogram legend in ES|QL mode.
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/249302
+  issues:
+  - https://github.com/elastic/kibana/issues/246905
+- file:
+    name: 239450.yaml
+    checksum: 728ff6eb65f15378e361a0ee8c2f5aa01a545386
+  type: enhancement
+  title: Add kibana.alert.index_pattern to all alerts
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/239450
+- file:
+    name: 241227.yaml
+    checksum: 62496dc342db7b51be851c5e304c2ab306ea9187
+  type: feature
+  title: Support subqueries in AST
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/241227
+- file:
+    name: 247465.yaml
+    checksum: b5873ee80266eea0b819fe1ce883ba3c449bbf74
+  type: enhancement
+  title: Alert deletion feature is now GA.
+  products:
+  - product: kibana
+  areas:
+  - Alerting, connectors, and reporting
+  prs:
+  - https://github.com/elastic/kibana/pull/247465
+  issues:
+  - https://github.com/elastic/kibana/issues/247140
+- file:
+    name: 243826.yaml
+    checksum: 2e202506b9f388c539385ec046fc5c2b73b53442
+  type: bug-fix
+  title: "\U0001F30A [Streams] \U0001F41E Prevent retention page crash for certain ILM policies"
+  products:
+  - product: kibana
+    lifecycle: ga
+  description: Fixes a crash on UI Streams > retention page when a stream has defined an index lifecycle (ILM) policy that omits expected lifecycle phases or all of it phases starts at `0`.
+  prs:
+  - https://github.com/elastic/kibana/pull/243826
+  issues:
+  - https://github.com/elastic/kibana/issues/243688
+- file:
+    name: 250532.yaml
+    checksum: 959e0e17e5985faf56c1a3049e096e7ae8bf3c17
+  type: bug-fix
+  title: 'File upload: Fixes file preview occasional corruption'
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/250532
+- file:
+    name: 244967.yaml
+    checksum: da5b0eac7a7fa6b1123fc3b64d43d67eeaf3aaa4
+  type: bug-fix
+  title: Intersect allowed and authorized types
+  products:
+  - product: kibana
+  areas:
+  - Global experience
+  - Kibana security
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/244967
+- file:
+    name: 241266.yaml
+    checksum: 42b976f3c2ba44de067cc084b92e86b0ee07759c
+  type: bug-fix
+  title: Fix invalid state for wired streams toggle
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/241266
+  issues:
+  - https://github.com/elastic/kibana/issues/240450
+- file:
+    name: 236635.yaml
+    checksum: 697d25ef1741374220c5c3c535d6a9a73020418e
+  type: enhancement
+  title: Replace current doc count chart by RED metrics
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/236635
+  issues:
+  - https://github.com/elastic/kibana/issues/236002
+- file:
+    name: 242036.yaml
+    checksum: 002e380518aa3fbc4c633f516b8b2a0edc526e04
+  type: bug-fix
+  title: Fix deselecting (blank) option from options list
+  products:
+  - product: kibana
+  areas:
+  - Dashboards and Visualizations
+  prs:
+  - https://github.com/elastic/kibana/pull/242036
+  issues:
+  - https://github.com/elastic/kibana/issues/241750
+- file:
+    name: 247721.yaml
+    checksum: a0d8425df6f4ba66f3b10ed5e9243e73e1a47b42
+  type: bug-fix
+  title: Fix link's color contrast
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/247721
+  issues:
+  - https://github.com/elastic/kibana/issues/242181
+- file:
+    name: 249379.yaml
+    checksum: 6d813cb8b140add48659985f4430a45a0e55c462
+  type: enhancement
+  title: 'Preconfigured Connectors: adds new connectors'
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  - Data ingestion and Fleet
+  prs:
+  - https://github.com/elastic/kibana/pull/249379
+- file:
+    name: 245423.yaml
+    checksum: e257cf30af45a086062942b69bc70333de376b80
+  type: enhancement
+  title: Slack connector can be configured to send messages to any channel using channel names.
+  products:
+  - product: kibana
+  areas:
+  - Alerting, connectors, and reporting
+  prs:
+  - https://github.com/elastic/kibana/pull/245423
+- file:
+    name: 245248.yaml
+    checksum: e8277dbdf7ef1df8d2ba0101911399923f939927
+  type: enhancement
+  title: Improve attachment filters with multi-type selection, server-side filtering, and suggestions limit
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/245248
+  issues:
+  - https://github.com/elastic/kibana/issues/244883
+  - https://github.com/elastic/kibana/issues/243746
+- file:
+    name: 248495.yaml
+    checksum: dcc13b971f90f3a42ec5f3133d91ca340eb7de23
+  type: bug-fix
+  title: Fix "Search entire time range" for date nanos
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/248495
+  issues:
+  - https://github.com/elastic/kibana/issues/246006
+- file:
+    name: 241440.yaml
+    checksum: 341ecfc9b76740ee39f0f1f45ff37a71ae77b923
+  type: bug-fix
+  title: Fix truncation for longer text in table
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/241440
+  issues:
+  - https://github.com/elastic/kibana/issues/238831
+- file:
+    name: 241047.yaml
+    checksum: 00e7094ca83a0f4b632aa690a3fa0b0052e338d8
+  type: bug-fix
+  title: Simplify metrics profile resolution by removing index pattern and time series validation
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/241047
+  issues:
+  - https://github.com/elastic/kibana/issues/239752
+- file:
+    name: 243353.yaml
+    checksum: 707a37fdfbd7bcdddfea1ea36351e884f0b1acfe
+  type: enhancement
+  title: Added a warning when deleting API keys currently in use by alerting rules.
+  products:
+  - product: kibana
+  - product: observability
+  areas:
+  - Kibana security
+  - Global experience
+  prs:
+  - https://github.com/elastic/kibana/pull/243353
+- file:
+    name: 244183.yaml
+    checksum: e1db8c20f1319d57477782ade1d670ad727a2752
+  type: bug-fix
+  title: 'Anomaly Explorer: Do not clear cell selection after hiding the alerts table popover'
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/244183
+  issues:
+  - https://github.com/elastic/kibana/issues/243331
+- file:
+    name: 242954.yaml
+    checksum: 910698ad563e740e7478d3915e1cba415afd7263
+  type: bug-fix
+  title: Fix infinite loading of roles on edit spaces screen
+  products:
+  - product: kibana
+  areas:
+  - Kibana security
+  prs:
+  - https://github.com/elastic/kibana/pull/242954
+  issues:
+  - https://github.com/elastic/kibana/issues/242773
+- file:
+    name: 245792.yaml
+    checksum: 9aa82096c5f01a8ba60518f7aa2015a683657175
+  type: enhancement
+  title: Add example plugin tests
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/245792
+- file:
+    name: 244880.yaml
+    checksum: 61715114c1823fa5f4fbd1739e2022655129b176
+  type: enhancement
+  title: Improve attachments feature with details flyout and better UX
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/244880
+  issues:
+  - https://github.com/elastic/kibana/issues/243751
+- file:
+    name: 239626.yaml
+    checksum: cefcd6c0592c5a10548261d82cb07ffa8f7f3f8b
+  type: enhancement
+  title: Adds new temperature parameter to AI Connector config schema
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  - Data ingestion and Fleet
+  prs:
+  - https://github.com/elastic/kibana/pull/239626
+- file:
+    name: 244480.yaml
+    checksum: ff78f5cf55be3d1380dbf0089a227b544388e69e
+  type: enhancement
+  title: Lookup index editor - New layout and controls
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/244480
+- file:
+    name: 242780.yaml
+    checksum: 514f1d143d8aa4510e3e2f0286c121c7ec0c1bc3
+  type: bug-fix
+  title: Fix print mode regression in Dashboard
+  products:
+  - product: kibana
+  areas:
+  - Dashboards and Visualizations
+  prs:
+  - https://github.com/elastic/kibana/pull/242780
+  issues:
+  - https://github.com/elastic/kibana/issues/242741
+- file:
+    name: 241006.yaml
+    checksum: 12d7d9f051133a772c12ff255f00e64860735ba2
+  type: enhancement
+  title: 'Data Visualizer: Improves display of long fields values in top values list'
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/241006
+  issues:
+  - https://github.com/elastic/kibana/issues/213732
+- file:
+    name: 243312.yaml
+    checksum: 9c6e15d271d04683c8117bae9984f57702e8fed3
+  type: enhancement
+  title: Add context-aware suggestion ordering with categorization
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/243312
+- file:
+    name: 244228.yaml
+    checksum: 069faa8327256a571eff55035cf52cde44f6d017
+  type: enhancement
+  title: Disable conflicting actions in partitioning tab
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/244228
+  issues:
+  - https://github.com/elastic/kibana/issues/242257
+- file:
+    name: 245439.yaml
+    checksum: 1bd6ce470273c4735d939b60eae90e784e31d7aa
+  type: bug-fix
+  title: Manual ingest pipeline script validation
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/245439
+  issues:
+  - '# PRIVATE: https://github.com/elastic/observability-error-backlog/issues/314'
+  - '# PRIVATE: https://github.com/elastic/observability-error-backlog/issues/315'
+  - '# PRIVATE: https://github.com/elastic/observability-error-backlog/issues/317'
+  - '# PRIVATE: https://github.com/elastic/observability-error-backlog/issues/320'
+- file:
+    name: 239431.yaml
+    checksum: cb0f921dde43e0b2ae7f5b8b08794fe3f123c861
+  type: bug-fix
+  title: Fixes a bug in Lens that incorrectly assigned unsaved (ad-hoc) dataview references.
+  products:
+  - product: kibana
+  areas:
+  - Dashboards and Visualizations
+  prs:
+  - https://github.com/elastic/kibana/pull/239431
+  issues:
+  - https://github.com/elastic/kibana/issues/239430
+- file:
+    name: 235392.yaml
+    checksum: e32108244333ebaefd2644b6d925251e2cef6630
+  type: bug-fix
+  title: Fix dependencies / service map for `txn == exit-span` use cases
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/235392
+- file:
+    name: 239098.yaml
+    checksum: 2c8b1531f8d02315061c96684c24bc2d911cfce2
+  type: enhancement
+  title: Enhanced the error message to include detailed information about why the role is considered malformed.
+  products:
+  - product: kibana
+  areas:
+  - Kibana security
+  prs:
+  - https://github.com/elastic/kibana/pull/239098
+- file:
+    name: 240011.yaml
+    checksum: 9d06f052f97953618d1d7af5833bf35896c0445c
+  type: bug-fix
+  title: Add FORK with KEEP/STATS in the transformational commands
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/240011
+- file:
+    name: 245706.yaml
+    checksum: 07e9b555e15f88e855aeb5022b8c6de027754be7
+  type: bug-fix
+  title: Fix ECS-incompatible value in the logs
+  products:
+  - product: kibana
+  areas:
+  - Global experience
+  prs:
+  - https://github.com/elastic/kibana/pull/245706
+- file:
+    name: 243406.yaml
+    checksum: ead3f500d0bc45c1d97df2821786280c66575493
+  type: enhancement
+  title: Improve error messaging when expensive queries are disabled in Streams schema editor
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/243406
+  issues:
+  - https://github.com/elastic/kibana/issues/243161
+- file:
+    name: 242581.yaml
+    checksum: 844a6aa61f49f7d3582955bb5a7e7a9015b6c863
+  type: bug-fix
+  title: Child stream input validation
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/242581
+  issues:
+  - https://github.com/elastic/kibana/issues/243566
+  - '# PRIVATE: https://github.com/elastic/streams-program/issues/623'
+  - '# PRIVATE: https://github.com/elastic/observability-error-backlog/issues/318'
+  - '# PRIVATE: https://github.com/elastic/observability-error-backlog/issues/319'
+  - https://github.com/elastic/kibana/issues/242254
+- file:
+    name: 250047.yaml
+    checksum: dac868964ac6f67b08a4751beeab17b97e057456
+  type: bug-fix
+  title: Fix filtering by multiline string fields
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/250047
+  issues:
+  - https://github.com/elastic/kibana/issues/243347
+- file:
+    name: 239888.yaml
+    checksum: 3bc154d6e5f82fe9213db3795a277693f9a084a8
+  type: bug-fix
+  title: 'Reduce re-renders on resize and items change '
+  products:
+  - product: kibana
+  areas:
+  - Global experience
+  prs:
+  - https://github.com/elastic/kibana/pull/239888
+  issues:
+  - https://github.com/elastic/kibana/issues/239331
+- file:
+    name: 240913.yaml
+    checksum: 50588844802266e8997e86ed343b7915f85d923e
+  type: bug-fix
+  title: Ensures all auth fields show up correctly
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/240913
+- file:
+    name: 242187.yaml
+    checksum: 6e1c0dc84848f10d67b8b81471245455ce5e9ec5
+  type: enhancement
+  title: 'Inference endpoints creation: adds custom header support'
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/242187
+- file:
+    name: 240155.yaml
+    checksum: 510bba223a2eecfd78cbe76e589d64a09393900a
+  type: bug-fix
+  title: Improve all cases table loading to prevent flashing
+  products:
+  - product: kibana
+  - product: security
+  areas:
+  - Alerting, connectors, and reporting
+  - Investigations
+  prs:
+  - https://github.com/elastic/kibana/pull/240155
+- file:
+    name: 244550.yaml
+    checksum: 8ce1001ab0085db2b5786174d9fa9c51c645288a
+  type: enhancement
+  title: Redesign of the file upload section of the lookup join flyout
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/244550
+- file:
+    name: 241928.yaml
+    checksum: ecd68601a2e946fbb6700b4022e4627472e4c494
+  type: enhancement
+  title: Allow users to edit schedule config.
+  products:
+  - product: kibana
+  areas:
+  - Alerting, connectors, and reporting
+  prs:
+  - https://github.com/elastic/kibana/pull/241928
+  issues:
+  - '# PRIVATE: https://github.com/elastic/kibana-team/issues/2083'
+- file:
+    name: 245253.yaml
+    checksum: 65036cbf79676419e3847c77731147812bd99b94
+  type: bug-fix
+  title: Fixes an issue that caused the Security alerts table to not update columns correctly when switching view mode
+  products:
+  - product: kibana
+  areas:
+  - Alerting, connectors, and reporting
+  prs:
+  - https://github.com/elastic/kibana/pull/245253
+  issues:
+  - https://github.com/elastic/kibana/issues/245257
+- file:
+    name: 240728.yaml
+    checksum: 3975bfa38422b2050e03c4b612064e7abab6133c
+  type: bug-fix
+  title: Show labels after saving edits while staying on Vector tiles (…
+  products:
+  - product: kibana
+  description: '**Fix:** Labels in the **Create index** flow now render with the default **Use vector tiles** scaling as soon as label styling is applied (or after save), without requiring a scaling toggle.'
+  areas:
+  - Dashboards and Visualizations
+  prs:
+  - https://github.com/elastic/kibana/pull/240728
+  issues:
+  - https://github.com/elastic/kibana/issues/240727
+- file:
+    name: 240883.yaml
+    checksum: 258f7d96652407ba0bfdda4755c626baef570c5a
+  type: bug-fix
+  title: Fix wrapping issues in Processing and Streams partitions AI suggestions
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/240883
+  issues:
+  - https://github.com/elastic/kibana/issues/238630
+- file:
+    name: 242105.yaml
+    checksum: 1193e51536f0f06118084132a2b026b59f23dfa9
+  type: feature
+  title: Enable by default
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/242105
+  issues:
+  - https://github.com/elastic/kibana/issues/236543
+- file:
+    name: 246453.yaml
+    checksum: 3b3ebb654e043adb42429966e543dbd922e89d6c
+  type: bug-fix
+  title: Add max character validation to the email connector params and config
+  products:
+  - product: kibana
+  areas:
+  - Alerting, connectors, and reporting
+  prs:
+  - https://github.com/elastic/kibana/pull/246453
+- file:
+    name: 245506.yaml
+    checksum: fd6470de7e7423b05340ea34b17526a8c6ad1209
+  type: bug-fix
+  title: Disable geopoint mapping in the processing preview
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/245506
+- file:
+    name: 242369.yaml
+    checksum: c0f4571d031740436da8106a6400902399b4467a
+  type: enhancement
+  title: Wrap the fork subcommands inside the parens node
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/242369
+- file:
+    name: 243597.yaml
+    checksum: 0edf8ebe77678e4e9f555c729cf360b9e62fe45c
+  type: feature
+  title: Add Attachments API
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/243597
+  issues:
+  - https://github.com/elastic/kibana/issues/243472
+  - https://github.com/elastic/kibana/issues/243476
+- file:
+    name: 243217.yaml
+    checksum: 6b313afafb762c638ff82275b24ee54f61b265c6
+  type: bug-fix
+  title: Fix KPIs subtitle logic
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/243217
+- file:
+    name: 242847.yaml
+    checksum: 106795078076ed017ee5dc58cb9a276ff345618a
+  type: bug-fix
+  title: Verify the alert exists before muting
+  products:
+  - product: kibana
+  areas:
+  - Alerting, connectors, and reporting
+  prs:
+  - https://github.com/elastic/kibana/pull/242847
+  issues:
+  - '# PRIVATE: https://github.com/elastic/response-ops-team/issues/472'
+- file:
+    name: 246941.yaml
+    checksum: 649990c3b91801a8798e4449223ac00c43247e3e
+  type: bug-fix
+  title: Should be able to complete all quickly opened tabs
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/246941
+  issues:
+  - https://github.com/elastic/kibana/issues/246406
+- file:
+    name: 237382.yaml
+    checksum: 495a4155480893caf6a5d972cd2a5ed6557cbeaa
+  type: bug-fix
+  title: fix panels in sections from URL state are not transformed
+  products:
+  - product: kibana
+  areas:
+  - Dashboards and Visualizations
+  prs:
+  - https://github.com/elastic/kibana/pull/237382
+  issues:
+  - https://github.com/elastic/kibana/issues/237375
+- file:
+    name: 244356.yaml
+    checksum: 84aafafc08d6937f4731914008baa8024f6f79dc
+  type: enhancement
+  title: Add classic streams geo point field type support
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/244356
+- file:
+    name: 241912.yaml
+    checksum: bb99f9bb98aa71b37bc08140617223d832460784
+  type: enhancement
+  title: Subquery Autocomplete Support With Context Awareness And Nesting Restrictions
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/241912
+- file:
+    name: 248586.yaml
+    checksum: 2d275ea94a0ef48d3bef847a31ed7b1b793d58f1
+  type: bug-fix
+  title: Cloned managed ilm policies shouldn't be marked as managed
+  products:
+  - product: kibana
+  areas:
+  - Data management
+  prs:
+  - https://github.com/elastic/kibana/pull/248586
+  issues:
+  - https://github.com/elastic/kibana/issues/248524
+- file:
+    name: 242922.yaml
+    checksum: 7e7289023fae0509448bc0ad6c5ffd409cadec72
+  type: feature
+  title: Add email cc, bcc, subject and message fields to scheduled reports email
+  products:
+  - product: kibana
+  description: 'Adds new fields to the schedule export form email notification section:  cc and bcc recipients, subject and message with Mustache templating support'
+  areas:
+  - Alerting, connectors, and reporting
+  prs:
+  - https://github.com/elastic/kibana/pull/242922
+  issues:
+  - '# PRIVATE: https://github.com/elastic/kibana-team/issues/2084'
+- file:
+    name: 242467.yaml
+    checksum: 229d5aa26a318cb0522121ef96744e7d5ae2011d
+  type: enhancement
+  title: Add cross-tab syncing to PersistedLog
+  products:
+  - product: kibana
+  areas:
+  - Global experience
+  prs:
+  - https://github.com/elastic/kibana/pull/242467
+- file:
+    name: 237588.yaml
+    checksum: ae7591a87efc5fc13a8918b2bd942f42cc0044ea
+  type: bug-fix
+  title: Fix files management flyout crashing
+  products:
+  - product: kibana
+  areas:
+  - Global experience
+  prs:
+  - https://github.com/elastic/kibana/pull/237588
+- file:
+    name: 237072.yaml
+    checksum: 74cad3af0740a53c66a57b87eba180b66bce2f59
+  type: bug-fix
+  title: Improving trained models list performance
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/237072
+  issues:
+  - https://github.com/elastic/kibana/issues/235344
+- file:
+    name: 239596.yaml
+    checksum: 3efff32cbbde4183ee9ae4cfb199d5df42de368b
+  type: bug-fix
+  title: 'Pod datails: Fix cpu query by changing the gap policy to include zeros'
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/239596
+  issues:
+  - https://github.com/elastic/kibana/issues/239589
+- file:
+    name: 246664.yaml
+    checksum: cdf383a6c514c5256255510cb4da5f0dd73e37f4
+  type: bug-fix
+  title: Fix default app state handling when detecting unsaved changes
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/246664
+  issues:
+  - https://github.com/elastic/kibana/issues/246798
+- file:
+    name: 241908.yaml
+    checksum: 98cb12cb56d9d7323ab8834f1c50ea5800fbc188
+  type: enhancement
+  title: Make 'sampling_rate' agent central config options available to …
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/241908
+- file:
+    name: 239806.yaml
+    checksum: 887e94af38730deafffd8d731956293f4d687bda
+  type: enhancement
+  title: Adds new temperature parameter to AI Connector and OpenAI, Bedrock, Gemini connectors
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/239806
+- file:
+    name: 241637.yaml
+    checksum: dbdbf8ff88be24a22d41df18b51aadb3c6fd296c
+  type: enhancement
+  title: Index editor - Allow selecting column type
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/241637
+  issues:
+  - https://github.com/elastic/kibana/issues/240784
+- file:
+    name: 239555.yaml
+    checksum: 0900651199095caacdbd7c2af1822e3e06d42d80
+  type: bug-fix
+  title: 'GenAI Settings: Reflect selected `AI Assistants Visibility` value from header selector on the Settings page'
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/239555
+  issues:
+  - https://github.com/elastic/kibana/issues/236804
+- file:
+    name: 241119.yaml
+    checksum: 0af77ba295de9a13b59ea895fcfd672a67af1b9a
+  type: enhancement
+  title: "\U0001F30A [Streams]: Adding autocomplete for values"
+  products:
+  - product: kibana
+    lifecycle: ga
+  description: In Streams, value autocomplete is now available in the Partitioning and Processing tabs. This means when users are configuring stream partitions or processing rules, typing in a field value will trigger suggestions, helping them find matching values more quickly and with less manual lookup.
+  prs:
+  - https://github.com/elastic/kibana/pull/241119
+- file:
+    name: 243827.yaml
+    checksum: 033f05efd1fa7a8f3efe121b051826866c620ba2
+  type: enhancement
+  title: Removes median line length categorization check
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/243827
+  issues:
+  - https://github.com/elastic/kibana/issues/243822
+- file:
+    name: 239144.yaml
+    checksum: d70a740291e0e453f78d991f70aa07dbb7d3645b
+  type: enhancement
+  title: Removes `AI Assistants Settings` privilege
+  products:
+  - product: kibana
+  - product: observability
+  areas:
+  - Machine learning
+  - AI for observability
+  prs:
+  - https://github.com/elastic/kibana/pull/239144
+- file:
+    name: 239685.yaml
+    checksum: 3375766c7f64899c531c551aaa40f2c99d9229b7
+  type: enhancement
+  title: Applies the breakdown first and then the date_histogram
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/239685
+  issues:
+  - https://github.com/elastic/kibana/issues/239628
+- file:
+    name: 239113.yaml
+    checksum: 17e5441617c4278bf7dca7b70f02ff6ee783b621
+  type: bug-fix
+  title: Fixes layout of fields in Overview and Notifications pages
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/239113
+- file:
+    name: 239266.yaml
+    checksum: 887106bd3a06ee27c5fbe6a75d1ace4882648017
+  type: enhancement
+  title: Supports multi values variables in MV_CONTAINS
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/239266
+  issues:
+  - https://github.com/elastic/kibana/issues/237228
+- file:
+    name: 243656.yaml
+    checksum: 46ce5e47211b936e7aa042a0be7518d74cc5aed4
+  type: bug-fix
+  title: Remove mentions of template snippets (Mustache Templates) from descriptions.
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/243656
+- file:
+    name: 247615.yaml
+    checksum: 381c0b26d3e4d3be54e1c692ecd3e891341cbf9a
+  type: bug-fix
+  title: 'Data Visualizer: fixes display of map view for small screen sizes'
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/247615
+  issues:
+  - https://github.com/elastic/kibana/issues/242007
+- file:
+    name: 244202.yaml
+    checksum: 15ba3012589ec3f30dc2ab6a0c139e2f235c6a13
+  type: enhancement
+  title: Allow users to enable scheduled reports
+  products:
+  - product: kibana
+  areas:
+  - Alerting, connectors, and reporting
+  prs:
+  - https://github.com/elastic/kibana/pull/244202
+  issues:
+  - '# PRIVATE: https://github.com/elastic/kibana-team/issues/2082'
+- file:
+    name: 241779.yaml
+    checksum: baaa1d49d8eee88b78c8fdc773cbe6cde9f94731
+  type: enhancement
+  title: Improve layout for custom inference endpoint
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/241779
+- file:
+    name: 237055.yaml
+    checksum: 476f485889409b5473afce2ddbd7e7663e8db3c1
+  type: bug-fix
+  title: Fix privileges for reindexing indices
+  products:
+  - product: kibana
+  description: 'Fixes privilege requirements when reindexing indices via Upgrade Assistant. Previously, the "superuser" role was required. Now "cluster: manage" and "all" privileges for the relevant indices are sufficient.'
+  areas:
+  - Data management
+  prs:
+  - https://github.com/elastic/kibana/pull/237055
+- file:
+    name: 242207.yaml
+    checksum: adb961a7156e89a1f8a90c6784c1b49104fb9ad2
+  type: enhancement
+  title: Add rows per page selector to tools, agents, and agent tools selection
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/242207
+- file:
+    name: 247052.yaml
+    checksum: e2d3b52dae558cd5e98f069ee95afd9765588832
+  type: bug-fix
+  title: Error rate chart warning on first load
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/247052
+  issues:
+  - https://github.com/elastic/kibana/issues/243209
+- file:
+    name: 240778.yaml
+    checksum: 2073bb988bd2ee6ad5ce9740d1d760893dc1e0a4
+  type: enhancement
+  title: Provides a better message feedback into the collapsed Processors/Conditions for the user
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/240778
+  issues:
+  - https://github.com/elastic/kibana/issues/237454
+- file:
+    name: 243841.yaml
+    checksum: b4c05d9440d82ca0087dd2a05bddbc73654628b5
+  type: feature
+  title: Added the possibility to search scheduled reports by title and creator.
+  products:
+  - product: kibana
+  areas:
+  - Alerting, connectors, and reporting
+  prs:
+  - https://github.com/elastic/kibana/pull/243841
+  issues:
+  - '# PRIVATE: https://github.com/elastic/kibana-team/issues/2235'
+  - '# PRIVATE: https://github.com/elastic/kibana-team/issues/2234'
+- file:
+    name: 246069.yaml
+    checksum: 7b61fd51225462b61793749f3ca6786167ad2f18
+  type: bug-fix
+  title: Fix case sensitivity of fields in role page
+  products:
+  - product: kibana
+  description: Fixes an issue where fields were not case-sensitive in Kibana's user interface for creating and updating roles, though fields are case-sensitive in Elasticsearch.
+  areas:
+  - Kibana security
+  prs:
+  - https://github.com/elastic/kibana/pull/246069
+  issues:
+  - https://github.com/elastic/kibana/issues/244000
+- file:
+    name: 241313.yaml
+    checksum: 696533c08928298ba859dfd9dac031b33a290faa
+  type: bug-fix
+  title: "\U0001F30A Streams: Speed up field simulation"
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/241313
+- file:
+    name: 244280.yaml
+    checksum: 406fa6d6824fb661f9a5ecf8d8e03d170b33ea0a
+  type: enhancement
+  title: Precise validation and autocomplete for CASE
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/244280
+- file:
+    name: 240806.yaml
+    checksum: 94f3113469748dfab5776923310613ec8a7d6c16
+  type: bug-fix
+  title: 'Fix layout issues for markdown embeddables in small panels '
+  products:
+  - product: kibana
+  areas:
+  - Dashboards and Visualizations
+  prs:
+  - https://github.com/elastic/kibana/pull/240806
+- file:
+    name: 238355.yaml
+    checksum: 15b5dbb3083b72532ad29c2bd4b22b729b2f3dea
+  type: bug-fix
+  title: Improve list error handling
+  products:
+  - product: kibana
+  description: Fixes an error in the **Visualize Listing** page in which an error in the vis could cause the entire page to error. This improves the error handling to make it easier to identity which visualization is causing the problem in order to address it.
+  areas:
+  - Dashboards and Visualizations
+  prs:
+  - https://github.com/elastic/kibana/pull/238355
+  issues:
+  - https://github.com/elastic/kibana/issues/238351
+- file:
+    name: 242909.yaml
+    checksum: 8a8d0dcca17e7f37a357457af34b00fd29e2e71e
+  type: feature
+  title: Supports chain controls
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/242909
+  issues:
+  - https://github.com/elastic/kibana/issues/238473
+- file:
+    name: 249168.yaml
+    checksum: eb9a0a91f31a5e9618306e677e25002fa75fee06
+  type: bug-fix
+  title: Fix bug when adding to an index template
+  products:
+  - product: kibana
+  areas:
+  - Data management
+  prs:
+  - https://github.com/elastic/kibana/pull/249168
+- file:
+    name: 238197.yaml
+    checksum: d6852a743c8ffbb1f61e7e97c01d52197a42cd6c
+  type: feature
+  title: Added support for deleting export schedules
+  products:
+  - product: kibana
+  areas:
+  - Alerting, connectors, and reporting
+  prs:
+  - https://github.com/elastic/kibana/pull/238197
+- file:
+    name: 248939.yaml
+    checksum: 04e7b11c2b6ed411df4a87ac6b4acecfb11ef3dd
+  type: bug-fix
+  title: Fixes broken links from View In Context Modal to Discover which was not respecting the DateRange
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/248939
+- file:
+    name: 246024.yaml
+    checksum: 4da3da8fed77f1b1d96c0f031f535ebb6d5b5440
+  type: enhancement
+  title: Toggle Icon type for add/remove field column
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/246024
+  issues:
+  - https://github.com/elastic/kibana/issues/238802
+- file:
+    name: 236849.yaml
+    checksum: 68f1f8968cde193d33634b498840b15ad28af23f
+  type: feature
+  title: Adds Security ML modules for GCP Audit and Azure Activity Logs
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/236849
+- file:
+    name: 226849.yaml
+    checksum: c5d96bf5dce6cc7978cfb261826ac711c7fe05f1
+  type: bug-fix
+  title: 'Alerting: Escape URL-like string from being displayed as links'
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/226849
+  issues:
+  - https://github.com/elastic/kibana/issues/202507
+- file:
+    name: 239315.yaml
+    checksum: 48659156d55ec37455603320c379650efbbfdaf0
+  type: bug-fix
+  title: Displays the available options when editing an existing variable control
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/239315
+- file:
+    name: 246073.yaml
+    checksum: cd52fa65c59cb086c15eba910fe1018e5b40bc7a
+  type: feature
+  title: Set heap limit to min(60%, 4gb) for containers if unset
+  products:
+  - product: kibana
+  description: Containers now set the default Node.js heap to 75% of available memory up to a maximum of 4096mb.  Previously this was set to 50%.
+  areas:
+  - Global experience
+  prs:
+  - https://github.com/elastic/kibana/pull/246073
+- file:
+    name: 244808.yaml
+    checksum: c9f95a05092afca1e981c40f5f70e9f716cd64f2
+  type: enhancement
+  title: Add UI Streams Tour
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/244808
+- file:
+    name: 238945.yaml
+    checksum: ffd6265f69cd4dc24c5b66c41be61dd37eb644a2
+  type: bug-fix
+  title: Fix missing fields when using combined filters with `ignoreFilterIfFieldNotInIndex` UI setting
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/238945
+- file:
+    name: 238816.yaml
+    checksum: dcbc10de90506c869dbc33f04c420b0eeb38c839
+  type: bug-fix
+  title: Update `nodemailer`
+  products:
+  - product: kibana
+  areas:
+  - Alerting, connectors, and reporting
+  prs:
+  - https://github.com/elastic/kibana/pull/238816
+- file:
+    name: 248169.yaml
+    checksum: 18ee27ff9e77198beffb177e026abcf2cb2eb844
+  type: bug-fix
+  title: Fix timestamp override for ES|QL CSV scheduled reports with relative time ranges
+  products:
+  - product: kibana
+  areas:
+  - Alerting, connectors, and reporting
+  prs:
+  - https://github.com/elastic/kibana/pull/248169
+  issues:
+  - https://github.com/elastic/kibana/issues/245281
+- file:
+    name: 239883.yaml
+    checksum: 226193a245b6d0ba7c571adbc7f3d833db056529
+  type: enhancement
+  title: 'Anomaly Detection: Adds feedback button to the Anomaly Explorer and Single Metric Viewer'
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/239883
+- file:
+    name: 242134.yaml
+    checksum: 4623677a731329b70e2fbd9591dd6e825d20ebdd
+  type: feature
+  title: Show field data type in partitioning UI
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/242134
+- file:
+    name: 240735.yaml
+    checksum: 36dbe1061bad32382ea89c4788fdc0ec4774e9a0
+  type: enhancement
+  title: Support Expressions in Lookup Join Autocomplete
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/240735
+- file:
+    name: 249450.yaml
+    checksum: 4c98a9ba1ece218dbd3d16ae68c6183398d83fda
+  type: bug-fix
+  title: Replace custom header with lens highlight implementation
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/249450
+- file:
+    name: 248187.yaml
+    checksum: 62abf85945adf3167316da81987d6963c67f1d01
+  type: bug-fix
+  title: Fixes counter metric fields missing in Anomaly detection dropdown
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/248187
+- file:
+    name: 244665.yaml
+    checksum: 09f13c041f0b5c794a9214784955710c34b37c57
+  type: feature
+  title: New "Similar errors" section with Occurrences chart
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/244665
+- file:
+    name: 244059.yaml
+    checksum: fbd74e21d26b13b0423f9ae9bb428df3fe66bfd5
+  type: bug-fix
+  title: 'Inference/AI Connector and Inference endpoint creation:  ensures deleted text in form is not sent as empty string'
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/244059
+  issues:
+  - https://github.com/elastic/kibana/issues/242943
+- file:
+    name: 244389.yaml
+    checksum: ae4f67980896a810247289a822973b4362c5c2ff
+  type: enhancement
+  title: 'Add span links badge to Unified trace waterfall #244051 Open'
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/244389
+  issues:
+  - https://github.com/elastic/kibana/issues/244051
+- file:
+    name: 242748.yaml
+    checksum: 7055fafa141e3919e95c2348e9c32ee52704ad19
+  type: enhancement
+  title: Support new exponential_histogram ES Field type
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/242748
+- file:
+    name: 244366.yaml
+    checksum: f692f34a3c1d44beecec0dee7c125c493652b602
+  type: enhancement
+  title: Better handling of missing stream
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/244366
+  issues:
+  - https://github.com/elastic/kibana/issues/243344
+- file:
+    name: 241164.yaml
+    checksum: 2a5a922ff24c97475fd60c649dbc150f3f2ed98d
+  type: bug-fix
+  title: 'Fix: custom links clears filter values when new field is selected or deleted'
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/241164
+  issues:
+  - https://github.com/elastic/kibana/issues/237014
+- file:
+    name: 249016.yaml
+    checksum: 428f05f30442e964a2cc3331fc3954300d49ac85
+  type: bug-fix
+  title: Fix Stack Monitoring Recent Log Entries timestamps to respect Kibana's time zone setting (`dateFormat:tz`).
+  products:
+  - product: kibana
+  areas:
+  - Global experience
+  prs:
+  - https://github.com/elastic/kibana/pull/249016
+  issues:
+  - https://github.com/elastic/kibana/issues/120292
+- file:
+    name: 242123.yaml
+    checksum: 97bfc0334f3d01b6d56e7e0263a6cce071e3c113
+  type: enhancement
+  title: Simplified search visor
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/242123
+  issues:
+  - https://github.com/elastic/kibana/issues/220050
+- file:
+    name: 248943.yaml
+    checksum: 5b963ffe38568646d04de12fc3a8fb39995dc565
+  type: bug-fix
+  title: Fix EIS OpenAI GPT-OSS 120B reasoning error
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/248943
+  issues:
+  - '# PRIVATE: https://github.com/elastic/search-team/issues/12401'
+- file:
+    name: 243572.yaml
+    checksum: 2a2f7274702a4afe4db02de34531b47beb0df115
+  type: bug-fix
+  title: Use max_value instead of infinity
+  products:
+  - product: kibana
+  areas:
+  - Dashboards and Visualizations
+  prs:
+  - https://github.com/elastic/kibana/pull/243572
+  issues:
+  - https://github.com/elastic/kibana/issues/243364
+- file:
+    name: 243437.yaml
+    checksum: 2713541d3237ca55a8e9baf1d81d8e01a6aabb07
+  type: bug-fix
+  title: Show AI log assistant with fallback message fields
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/243437
+  issues:
+  - https://github.com/elastic/kibana/issues/243436
+- file:
+    name: 240132.yaml
+    checksum: f07795b9b013287e1bb77d54907e50d2ae61400e
+  type: bug-fix
+  title: A11y - Fix missing announcements in form row
+  products:
+  - product: kibana
+  - product: security
+  areas:
+  - Alerting, connectors, and reporting
+  - Investigations
+  prs:
+  - https://github.com/elastic/kibana/pull/240132
+- file:
+    name: 243134.yaml
+    checksum: 4115dc2e079a3fcda378d44e6d21a840423cdce2
+  type: bug-fix
+  title: fix Can not save Dashboard after switching a Dashboard Link to an External Link
+  products:
+  - product: kibana
+  areas:
+  - Dashboards and Visualizations
+  prs:
+  - https://github.com/elastic/kibana/pull/243134
+  issues:
+  - https://github.com/elastic/kibana/issues/242969
+- file:
+    name: 241109.yaml
+    checksum: 421ccf70c8b88f6c00373ac1a9c6d3d723aa5780
+  type: enhancement
+  title: Makes update space APIs public
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/241109
+- file:
+    name: 239791.yaml
+    checksum: fbd3407bf1bb948c147ea22d1e4b720af08c0249
+  type: bug-fix
+  title: Fix error when selecting "(blank)" value in options list
+  products:
+  - product: kibana
+  areas:
+  - Dashboards and Visualizations
+  prs:
+  - https://github.com/elastic/kibana/pull/239791
+  issues:
+  - https://github.com/elastic/kibana/issues/239735
+- file:
+    name: 239400.yaml
+    checksum: b340b5399af8506f81a7f89b8ce5e2c4b1cd6252
+  type: bug-fix
+  title: Add missing aria-label to BetaBadge component
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/239400
+  issues:
+  - https://github.com/elastic/kibana/issues/221525
+- file:
+    name: 244405.yaml
+    checksum: d54cb12cc9969205cccd57398c88d99d1b49d766
+  type: bug-fix
+  title: wrong time zone applied when CSV report has local date comparison
+  products:
+  - product: kibana
+  areas:
+  - Alerting, connectors, and reporting
+  prs:
+  - https://github.com/elastic/kibana/pull/244405
+  issues:
+  - https://github.com/elastic/kibana/issues/238152
+- file:
+    name: 239070.yaml
+    checksum: f6192309cff345235bd1575df2e9476d67665ada
+  type: enhancement
+  title: Generate significant events from Advanced tab and UI improvements
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/239070
+- file:
+    name: 247696.yaml
+    checksum: b44c14d172034ccb814a48f6eed9270a7ff3ad33
+  type: bug-fix
+  title: Improve anonymization error messages when NER model is not available
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/247696
+  issues:
+  - https://github.com/elastic/kibana/issues/229200
+- file:
+    name: 249108.yaml
+    checksum: 0005b6b22fab26c98c74d6fdeeeab4f2fa27af0a
+  type: bug-fix
+  title: Add maxQueue backpressure to anonymization regex worker pool
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/249108
+- file:
+    name: 243047.yaml
+    checksum: 28ebcb9652efb3c0874537c94da0e652be0ffb38
+  type: enhancement
+  title: Suggest adding curly braces after the WITH keyword for Rerank and Completion
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/243047
+- file:
+    name: 245890.yaml
+    checksum: 4549e008e1cafa87115474348eb82f5b6b8f03ee
+  type: enhancement
+  title: Show multi-fields in the DocViewer by default
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/245890
+  issues:
+  - https://github.com/elastic/kibana/issues/240103
+- file:
+    name: 241451.yaml
+    checksum: a1a0b919a66363dd1c3db58bb810368981c71241
+  type: feature
+  title: Add subqueries support for walker and visitor
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/241451
+- file:
+    name: 241369.yaml
+    checksum: 1be40a1a40375ce641cbe904b14848e9806795df
+  type: feature
+  title: Add timezone and locale parameters to Streamlang
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/241369
+  issues:
+  - '# PRIVATE: https://github.com/elastic/streams-program/issues/583'
+- file:
+    name: 237500.yaml
+    checksum: a53d44e6e59ecd078591c93e19b0c6458f5e1722
+  type: bug-fix
+  title: Update useAnyOfApmParams to include mobile services
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/237500
+  issues:
+  - https://github.com/elastic/kibana/issues/237281
+- file:
+    name: 241040.yaml
+    checksum: 7710a6b204a78a4a35bf1996799b897faa4b20ba
+  type: enhancement
+  title: remove workflow execution details from tool calls
+  products:
+  - product: kibana
+    lifecycle: ga
+  description: Changes the output of Agent Builder tools based on Workflows. This optimizes workflow output to consume fewer LLM tokens, and can improve your Agent performance and reliability.
+  prs:
+  - https://github.com/elastic/kibana/pull/241040
+- file:
+    name: 245238.yaml
+    checksum: 3b6d289c039214bb544e0547bf6ff9a991bfc573
+  type: bug-fix
+  title: 'fix(security,uiam): bump UIAM containers health check timeouts and populate UIAM shared secret for Elasticsearch'
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/245238
+- file:
+    name: 242791.yaml
+    checksum: 2784a1e753393c2671f276108433aa33cf7ec43e
+  type: enhancement
+  title: 'Preconfigured Connectors: adds new connectors and updates existing one'
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  - Data ingestion and Fleet
+  prs:
+  - https://github.com/elastic/kibana/pull/242791
+- file:
+    name: 240804.yaml
+    checksum: 9419caa33e557520cef742dfe1d1721db8294f10
+  type: enhancement
+  title: 'Use flyout toolbar for visualization configuration: appearance, titles and text, axis, and legend settings'
+  products:
+  - product: kibana
+  description: In **dashboard visualization in-line editing** and **Lens workspace**, the 'Appearance', 'Titles and text', 'Axis', and 'Legend' settings have been moved from a popover into a dedicated flyout panel.
+  areas:
+  - Dashboards and Visualizations
+  prs:
+  - https://github.com/elastic/kibana/pull/240804
+  issues:
+  - https://github.com/elastic/kibana/issues/238794
+- file:
+    name: 248167.yaml
+    checksum: e533806a77dc70ee026e5c5b417fe21d43dfd03c
+  type: bug-fix
+  title: Fixes broken Data Visualizer & AIOps navigation breadcrumbs / sidebar in solutions
+  products:
+  - product: kibana
+  - product: observability
+  areas:
+  - Machine learning
+  - Global experience
+  prs:
+  - https://github.com/elastic/kibana/pull/248167
+- file:
+    name: 245539.yaml
+    checksum: ec9fac9466630d591c513dfba376b488ef588686
+  type: bug-fix
+  title: Fix "now" and mixed format date handling in share modal
+  products:
+  - product: kibana
+  areas:
+  - Global experience
+  prs:
+  - https://github.com/elastic/kibana/pull/245539
+- file:
+    name: 240279.yaml
+    checksum: 4983878a4608163f588c9cadb9590ebf704ba576
+  type: bug-fix
+  title: Fix URL in Disk Usage alerting rule
+  products:
+  - product: kibana
+  areas:
+  - Global experience
+  prs:
+  - https://github.com/elastic/kibana/pull/240279
+- file:
+    name: 243906.yaml
+    checksum: 4d58b6002cc5a2191cb56dc8d8e499daafdd01f6
+  type: bug-fix
+  title: Account for max headroom setting when showing low watermark warning
+  products:
+  - product: kibana
+  description: Fixes case where upgrade assistant would incorrectly warn about node breaching low watermark despite max headroom setting.
+  areas:
+  - Data management
+  prs:
+  - https://github.com/elastic/kibana/pull/243906
+  issues:
+  - https://github.com/elastic/kibana/issues/240002
+- file:
+    name: 238731.yaml
+    checksum: 1134d2bd0f79448fb023833f8b49cdae8ee03416
+  type: bug-fix
+  title: fix Adhoc dataviews from ES|QL charts are being filtered out in the KQL search bar
+  products:
+  - product: kibana
+  areas:
+  - Dashboards and Visualizations
+  prs:
+  - https://github.com/elastic/kibana/pull/238731
+  issues:
+  - https://github.com/elastic/kibana/issues/236288
+- file:
+    name: 243855.yaml
+    checksum: 2fba2b213f97deb599e7382cb9c447b7326cec02
+  type: enhancement
+  title: Disable flapping per rule - schema only changes
+  products:
+  - product: kibana
+  areas:
+  - Alerting, connectors, and reporting
+  prs:
+  - https://github.com/elastic/kibana/pull/243855
+- file:
+    name: 237169.yaml
+    checksum: 7bbfc6e9adca06f034fc8769e432d234698b3c89
+  type: bug-fix
+  title: fixs controls cause double fetch
+  products:
+  - product: kibana
+  areas:
+  - Dashboards and Visualizations
+  prs:
+  - https://github.com/elastic/kibana/pull/237169
+  issues:
+  - https://github.com/elastic/kibana/issues/237147
+- file:
+    name: 242442.yaml
+    checksum: f07f79a3778882fe1bddf07bf413f995be54c19d
+  type: bug-fix
+  title: fix 'sync colors' and 'sync tooltips' must be ON by default
+  products:
+  - product: kibana
+  areas:
+  - Dashboards and Visualizations
+  prs:
+  - https://github.com/elastic/kibana/pull/242442
+  issues:
+  - https://github.com/elastic/kibana/issues/242373
+- file:
+    name: 224552.yaml
+    checksum: d4a112fce9ea269e9e1f45157e62eb10165cdfde
+  type: feature
+  title: 'Feature branch '
+  products:
+  - product: kibana
+    lifecycle: ga
+  description: Kibana Dashboards now support ownership and "write_restricted" mode. Users can now keep dashboards publicly editable or in a write-restricted state until they are ready to publish, giving them more control over who can edit their dashboards, regardless of broader space permissions.
+  prs:
+  - https://github.com/elastic/kibana/pull/224552
+  issues:
+  - '# PRIVATE: https://github.com/elastic/kibana-team/issues/808'
+- file:
+    name: 245554.yaml
+    checksum: 31f9ae2585ae9eed1569c3b21db2b4ba933f439d
+  type: enhancement
+  title: Supports filtering for multivalue fields
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/245554
+  issues:
+  - https://github.com/elastic/kibana/issues/195748
+- file:
+    name: 245329.yaml
+    checksum: e09a6f257f6a2323b224c12bb0d4f3a2c18415f1
+  type: feature
+  title: Introduces a connector for web search via Brave Search
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/245329
+- file:
+    name: 241297.yaml
+    checksum: e1186e2e3663f106d98ac864ca2920d1d1221ec5
+  type: enhancement
+  title: 'File upload: Adds ability to cancel file upload'
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/241297
+  issues:
+  - https://github.com/elastic/kibana/issues/238706
+- file:
+    name: 238072.yaml
+    checksum: 287299e4a8d4bae17e8f226654cd97187b352e36
+  type: enhancement
+  title: 'The webhook connector now allows the following HTTP request methods: POST(default), PUT, PATCH, GET, or DELETE.'
+  products:
+  - product: kibana
+  areas:
+  - Alerting, connectors, and reporting
+  prs:
+  - https://github.com/elastic/kibana/pull/238072
+  issues:
+  - https://github.com/elastic/kibana/issues/236398
+- file:
+    name: 241825.yaml
+    checksum: 98dd5be5a0f6669d1a68e416cbe2477e72eb751f
+  type: feature
+  title: Show field data types in Processing table and step editor
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/241825
+  issues:
+  - https://github.com/elastic/kibana/issues/240954
+- file:
+    name: 242136.yaml
+    checksum: 39a2bcf9a2133aaf5d076e5ee9eccf83b4d1c88a
+  type: bug-fix
+  title: Fixes public update space APIs
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/242136
+- file:
+    name: 238394.yaml
+    checksum: cb368a17ab5348fcf750b5e4df934cddd54f2ac7
+  type: bug-fix
+  title: Improve performance of clustering
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/238394
+- file:
+    name: 242161.yaml
+    checksum: df5f9bd8cd4f2412650024cdee99e0c61e5c42e4
+  type: feature
+  title: Add Drop processor
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/242161
+  issues:
+  - '# PRIVATE: https://github.com/elastic/streams-program/issues/497'
+- file:
+    name: 239993.yaml
+    checksum: 06f857c5db4dbdaf99c6c546a6864b808a0419af
+  type: enhancement
+  title: Add origin configuration to authc providers
+  products:
+  - product: kibana
+  description: Adds the ability to specify the origin(s) where an authentication provider will appear to users in the Login Selector UI.
+  areas:
+  - Kibana security
+  prs:
+  - https://github.com/elastic/kibana/pull/239993
+- file:
+    name: 239205.yaml
+    checksum: 75d56281c548647f07cbddf6e6c7cb44f06fffd7
+  type: bug-fix
+  title: removing unecessary _source from query as we use fields
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/239205
+- file:
+    name: 241921.yaml
+    checksum: b1b7fcb52e108705906411e245beb834041908fa
+  type: enhancement
+  title: Supports subqueries in our apps
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/241921
+  issues:
+  - https://github.com/elastic/kibana/issues/237401
+- file:
+    name: 248203.yaml
+    checksum: 1e00316393509f6f8232ee5f867134efb6f270db
+  type: bug-fix
+  title: Prevent loss of UI state in signal-specific Discover fly-out tabs when refreshing a query
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/248203
+  issues:
+  - https://github.com/elastic/kibana/issues/248047
+- file:
+    name: 241188.yaml
+    checksum: 90656128d91e5850e053bab22f40e0816807b5b7
+  type: bug-fix
+  title: 'Anthropic Connector: ensure max tokens parameter is passed as expected by service'
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/241188
+  issues:
+  - https://github.com/elastic/kibana/issues/241142
+- file:
+    name: 244109.yaml
+    checksum: 3904b098f361608d02dfb6ddd048a75fb5232aac
+  type: bug-fix
+  title: 'Log Rate Analysis: Optimizes & Re-enables text field analysis in contextual insights'
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/244109
+  issues:
+  - https://github.com/elastic/kibana/issues/235562
+- file:
+    name: 243766.yaml
+    checksum: 414a8624f5661cdcd9ca4c6403e0505a5b5eaf72
+  type: bug-fix
+  title: "\U0001F41E Fix Cell Actions populate undefined with empty cells"
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/243766
+  issues:
+  - https://github.com/elastic/kibana/issues/242695
+- file:
+    name: 246421.yaml
+    checksum: 9932cc614c8146efefed76a29bb3e1f9faeafbce
+  type: enhancement
+  title: Computed suggestions for expression
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/246421
+- file:
+    name: 245523.yaml
+    checksum: f4b4c2c64189bcd8bc0ddbfa2902f239c363aed0
+  type: enhancement
+  title: Don't make redundant requests when breakdown or chart interval changes
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/245523
+  issues:
+  - https://github.com/elastic/kibana/issues/211605
+- file:
+    name: 242788.yaml
+    checksum: 1c46a319ee24316e33d0fed7b10e2e269b056af9
+  type: bug-fix
+  title: Silence URL restore errors for Discover & Dashboards
+  products:
+  - product: kibana
+  areas:
+  - Dashboards and Visualizations
+  prs:
+  - https://github.com/elastic/kibana/pull/242788
+  issues:
+  - https://github.com/elastic/kibana/issues/242783
+- file:
+    name: 240023.yaml
+    checksum: 5935f7bd0afb6c449511dfc1bdaae788d91c21ba
+  type: feature
+  title: Support convert processor for stream data processing
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/240023
+  issues:
+  - '# PRIVATE: https://github.com/elastic/streams-program/issues/498'
+- file:
+    name: 240189.yaml
+    checksum: fb77fc6ca87dc8cb9884297f2700b4709b9ae6ab
+  type: bug-fix
+  title: 'Inference endpoints UI: Ensures list loads when provider is custom'
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/240189
+- file:
+    name: 246773.yaml
+    checksum: 05de655b08099da3934a2f8ae725ed1537627a41
+  type: bug-fix
+  title: Fix handling quote as dead key
+  products:
+  - product: kibana
+  areas:
+  - Dashboards and Visualizations
+  prs:
+  - https://github.com/elastic/kibana/pull/246773
+  issues:
+  - https://github.com/elastic/kibana/issues/136674
+- file:
+    name: 248917.yaml
+    checksum: 108841cc089e93624ee550652289361498df07dd
+  type: bug-fix
+  title: Add check to ensure ESQL is valid before matching Metrics profile
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/248917
+  issues:
+  - https://github.com/elastic/kibana/issues/248505
+- file:
+    name: 235162.yaml
+    checksum: 341e8b81ed3bcb4ed46e99e440a73e560894397b
+  type: enhancement
+  title: Displays inline suggestions
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/235162
+  issues:
+  - https://github.com/elastic/kibana/issues/199599
+- file:
+    name: 249644.yaml
+    checksum: 7813c52a76959e92e45a837776a1c32c4c224c6f
+  type: bug-fix
+  title: Fix Reporting
+  products:
+  - product: kibana
+  areas:
+  - Dashboards and Visualizations
+  prs:
+  - https://github.com/elastic/kibana/pull/249644
+  issues:
+  - https://github.com/elastic/kibana/issues/249613
+- file:
+    name: 241274.yaml
+    checksum: 90e313eea062ca051c073952dc7732bda45a7c41
+  type: enhancement
+  title: 'Anomaly Detection: Adds an action to create an anomaly detection alerting rule'
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/241274
+  issues:
+  - https://github.com/elastic/kibana/issues/239946
+- file:
+    name: 245261.yaml
+    checksum: 82ac178b3217f3698faffedfae98e6ee475bcbc9
+  type: enhancement
+  title: API Keys management page now defaults to showing personal API Keys only
+  products:
+  - product: kibana
+  areas:
+  - Kibana security
+  prs:
+  - https://github.com/elastic/kibana/pull/245261
+  issues:
+  - https://github.com/elastic/kibana/issues/245255
+- file:
+    name: 243423.yaml
+    checksum: f5d2be050d08eb36e8c40cb3ffafe5d46916a478
+  type: bug-fix
+  title: Add refusal field to assistant conversations
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/243423
+- file:
+    name: 242377.yaml
+    checksum: d465ba09ee013c8acfcd7cade30dff2c1fb58d0a
+  type: feature
+  title: "\U0001F30A Dissect suggestions"
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/242377
+- file:
+    name: 249311.yaml
+    checksum: f53507b0847ca504e222299278e857b7f508f57f
+  type: bug-fix
+  title: make static-lookup formatter work with aggregated boolean fields
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/249311
+  issues:
+  - https://github.com/elastic/kibana/issues/100832
+- file:
+    name: 247533.yaml
+    checksum: a263d03db015844d7fbed151feff6f00cf951fa6
+  type: bug-fix
+  title: 'unskip flaky test: retrieve_elastic_doc '
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/247533
+  issues:
+  - https://github.com/elastic/kibana/issues/246370
+  - https://github.com/elastic/kibana/issues/246371
+  - https://github.com/elastic/kibana/issues/246360
+  - https://github.com/elastic/kibana/issues/246824
+- file:
+    name: 238710.yaml
+    checksum: 6cac29c15f087b15a1f7ba4efb9de24956127e18
+  type: enhancement
+  title: Adds support for headers in the OpenAI integration
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/238710
+  issues:
+  - https://github.com/elastic/kibana/issues/235687
+- file:
+    name: 240472.yaml
+    checksum: 5d109c3bf4efba77e84f6e72ca5c8917b4904986
+  type: bug-fix
+  title: Fixed infinite loop bug in investigation guide editor
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/240472
+- file:
+    name: 244962.yaml
+    checksum: fbf04de981e435344f351a5c0a5d10f09fe5a3c8
+  type: enhancement
+  title: 'Inference/AI Connector and Inference endpoint creation providers: adds icon for Groq'
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/244962
+  issues:
+  - https://github.com/elastic/kibana/issues/243696
+- file:
+    name: 249716.yaml
+    checksum: 113e4d9e53c078e0bd823b6d4fe582a1aa7416a6
+  type: bug-fix
+  title: Prevent editing feature of significant event queries
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/249716
+- file:
+    name: 248804.yaml
+    checksum: b2ae4622edbbea3f1d976c5fdb9b00f0db0774c4
+  type: bug-fix
+  title: Fixes an issue with share modal where all time ranges were being shared as absolute.
+  products:
+  - product: kibana
+  areas:
+  - Global experience
+  prs:
+  - https://github.com/elastic/kibana/pull/248804
+  issues:
+  - https://github.com/elastic/kibana/issues/246977
+- file:
+    name: 239228.yaml
+    checksum: ba2beeca7a4d10d56348a401eb86ebd7ccee0730
+  type: bug-fix
+  title: Pause fetch until initialized
+  products:
+  - product: kibana
+  areas:
+  - Dashboards and Visualizations
+  prs:
+  - https://github.com/elastic/kibana/pull/239228
+- file:
+    name: 239879.yaml
+    checksum: f2a7449d0bb200e0231615906e62933942a682ff
+  type: enhancement
+  title: Moves the Lens visualization toolbar from the workspace section to the config panel.
+  products:
+  - product: kibana
+  areas:
+  - Dashboards and Visualizations
+  prs:
+  - https://github.com/elastic/kibana/pull/239879
+  issues:
+  - https://github.com/elastic/kibana/issues/239719
+- file:
+    name: 240409.yaml
+    checksum: da2674eb4040610fd3f674a4d093a3db7a8a1c9d
+  type: bug-fix
+  title: Update the "Open in Discover" query in the related Logs section of the Overview tab
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/240409
+- file:
+    name: 244364.yaml
+    checksum: 218d5433f2a1673c71f6eaa11619d25e72f159a6
+  type: bug-fix
+  title: Serialize meta.error if it is an instance of Error in JSON layout
+  products:
+  - product: kibana
+    lifecycle: ga
+  description: 'Fixes serialization of meta.error in JSON layouts: if the error is an Error instance, only message, name, and stack will be included — additional fields will no longer pollute the logs.'
+  prs:
+  - https://github.com/elastic/kibana/pull/244364
+- file:
+    name: 241473.yaml
+    checksum: ade302f71afb24d3cac5a069df0c26c630f94dd9
+  type: feature
+  title: Support subqueries in pretty printer
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/241473
+- file:
+    name: 244221.yaml
+    checksum: 6417094bbf33d00e07fa807e956c9af327409f99
+  type: enhancement
+  title: "\U0001F30A Streams: Disallow invalid stuff"
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/244221
+  issues:
+  - '# PRIVATE: https://github.com/elastic/streams-program/issues/454'
+- file:
+    name: 246123.yaml
+    checksum: 48a9404335015efad39acd601990d47521fd264a
+  type: enhancement
+  title: Adds support for searching rules by their actions' params via API
+  products:
+  - product: kibana
+  areas:
+  - Alerting, connectors, and reporting
+  prs:
+  - https://github.com/elastic/kibana/pull/246123
+  issues:
+  - '# PRIVATE: https://github.com/elastic/response-ops-team/issues/339'
+- file:
+    name: 237575.yaml
+    checksum: d293871ebc7b8b47da531fddf5c11e3389e7d897
+  type: bug-fix
+  title: This is a serverless feature, so this bug was only affecting serverless. Let's mention it only there
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/237575
+- file:
+    name: 239992.yaml
+    checksum: a76a69a6eda91ad6346f224270da682140ac7e9c
+  type: bug-fix
+  title: fix unable to reset unsaved change when enabling timeRestore and setting time range
+  products:
+  - product: kibana
+  areas:
+  - Dashboards and Visualizations
+  prs:
+  - https://github.com/elastic/kibana/pull/239992
+  issues:
+  - https://github.com/elastic/kibana/issues/239962
+- file:
+    name: 245975.yaml
+    checksum: b0835fbb5cf93bd2bcce97d5b8ba00f364e56f97
+  type: enhancement
+  title: Add classic stream creation flyout to Streams page
+  products:
+  - product: kibana
+  description: Adds a new flyout to create classic streams directly from the Streams page. The UI includes validation to prevent duplicate stream names and detect index template priority conflicts and ensuring streams are created with the expected configuration.
+  areas:
+  - Data management
+  prs:
+  - https://github.com/elastic/kibana/pull/245975
+  issues:
+  - https://github.com/elastic/kibana/issues/241646
+- file:
+    name: 241824.yaml
+    checksum: 78cb363d78967ac0d6a965e3384b59661a78a916
+  type: bug-fix
+  title: "\U0001F30A Streams: Fix simulation of geo points"
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/241824
+  issues:
+  - https://github.com/elastic/kibana/issues/239876
+- file:
+    name: 236919.yaml
+    checksum: 45ad3e1d5b9d59ac24c3b62ba9b914a70b1a25ec
+  type: enhancement
+  title: add ingest pipeline processor template suggestions to manual ingest pipeline processor editor
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/236919
+- file:
+    name: 247968.yaml
+    checksum: 303f73ecd56cebc9cd4c3f133422d2da2d52861f
+  type: bug-fix
+  title: Fix query drafts when switching tabs
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/247968
+  issues:
+  - https://github.com/elastic/kibana/issues/246896
+- file:
+    name: 249833.yaml
+    checksum: 2294033a9f24818327b98733469301703fa556cb
+  type: bug-fix
+  title: Fix query sync on save and add debounce for preview chart
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/249833
+- file:
+    name: 244997.yaml
+    checksum: 2bf01411f970e8cb63ea2621768685203cbc21fa
+  type: bug-fix
+  title: Add consecutiveMatches to action context
+  products:
+  - product: kibana
+  areas:
+  - Alerting, connectors, and reporting
+  prs:
+  - https://github.com/elastic/kibana/pull/244997
+- file:
+    name: 248326.yaml
+    checksum: af20d5c57e2fdaef3c9232376a93f78e6a2acb5a
+  type: enhancement
+  title: Adds timeout parameter to InferenceChatModel
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/248326
+- file:
+    name: 243439.yaml
+    checksum: 16718926786daa4db23a56769acc5d0cda2b06ac
+  type: enhancement
+  title: Allows basic filtering in ES|QL charts
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/243439
+- file:
+    name: 241812.yaml
+    checksum: 5403671e0717ff234571000ca39789b34419aa04
+  type: bug-fix
+  title: Fix the "Values" dropdown visualizing incorrectly on smaller screens
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/241812
+  issues:
+  - https://github.com/elastic/kibana/issues/239348
+- file:
+    name: 244893.yaml
+    checksum: 4bec975c321322c8e23708e38f1660e5eff49aa2
+  type: enhancement
+  title: Empty state for Partitioning tab
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/244893
+  issues:
+  - '# PRIVATE: https://github.com/elastic/streams-program/issues/621'
+- file:
+    name: 246841.yaml
+    checksum: 0aa007198ee95332c84c9cbaba18000a0a1c8821
+  type: bug-fix
+  title: Fixing anomaly chart empty query bug
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/246841
+- file:
+    name: 241516.yaml
+    checksum: 73a63aec0c301c73a03a29c678a642154df1bd3e
+  type: bug-fix
+  title: Disable custom suggestion on embedded console
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/241516
+- file:
+    name: 236978.yaml
+    checksum: 0819eb519269b307eb6d57a92dd08ff166bb478b
+  type: enhancement
+  title: 'feat: add metrics dashboard for non EDOT agents in the otel native ingestion path'
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/236978
+- file:
+    name: 247641.yaml
+    checksum: 7cba9700e266dd4f440d42c624afd9f6dcc6b146
+  type: bug-fix
+  title: Disable ES|QL field stats for TS command
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/247641
+- file:
+    name: 237611.yaml
+    checksum: 544640c6fe8260702c126cca93378279d1ce7631
+  type: bug-fix
+  title: Introduced a separate error for empty login attempt with `saml/oidc` providers.
+  products:
+  - product: kibana
+  areas:
+  - Kibana security
+  prs:
+  - https://github.com/elastic/kibana/pull/237611
+- file:
+    name: 239176.yaml
+    checksum: 15f17327a8e9d8119ed90604ce8161c7ea58b713
+  type: enhancement
+  title: Moves the Lens visualization toolbar in the edit flyout from the visualization parameters section to the flyout header.
+  products:
+  - product: kibana
+  areas:
+  - Dashboards and Visualizations
+  prs:
+  - https://github.com/elastic/kibana/pull/239176
+  issues:
+  - https://github.com/elastic/kibana/issues/239483
+- file:
+    name: 239822.yaml
+    checksum: 940b995c9c4397e4f67c895d18d18545e80d43e1
+  type: bug-fix
+  title: Fix search session restoration bug
+  products:
+  - product: kibana
+  areas:
+  - Dashboards and Visualizations
+  prs:
+  - https://github.com/elastic/kibana/pull/239822
+- file:
+    name: 245979.yaml
+    checksum: ea137ad240b973bb6aab5b7ddcf9e04849957eb7
+  type: enhancement
+  title: Improve Primary Metric editor by removing "Supporting visualization" title
+  products:
+  - product: kibana
+  description: Removed the "Supporting visualization" section heading from the Primary Metric editor. All configuration options remain fully accessible in the same location under "Appearance". The "Type" field has been renamed to "Background chart" and the "Panel" option has been renamed to "None".
+  areas:
+  - Dashboards and Visualizations
+  prs:
+  - https://github.com/elastic/kibana/pull/245979
+- file:
+    name: 241081.yaml
+    checksum: 96d634fcaa9e0cf5335ff04e14dcbc95bb4eed66
+  type: enhancement
+  title: Making the Expression Suggestor More Semantically Intelligent
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/241081
+- file:
+    name: 243950.yaml
+    checksum: c8b2eee3ba82689be9cd1233018a81bab4d3b476
+  type: feature
+  title: 'Processing: Suggest ingest pipeline'
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/243950
+  issues:
+  - '# PRIVATE: https://github.com/elastic/streams-program/issues/256'
+- file:
+    name: 244903.yaml
+    checksum: aa8a0032daf0fb0e85135333170a12d197e6665f
+  type: enhancement
+  title: String-Only Suggestions for Like and RLike Operators
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/244903
+- file:
+    name: 246197.yaml
+    checksum: 5af348b0847b737213c0e9367b8226a147cbe944
+  type: enhancement
+  title: Linux now supports populate_file_data advanced option which enables entropy and header_bytes fields in file events.
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/246197
+- file:
+    name: 237972.yaml
+    checksum: cd19468be63820bf5bf7bfe88704179c5fe0eabc
+  type: bug-fix
+  title: Adds unique accessible labels for Show top field values buttons
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/237972
+- file:
+    name: 246077.yaml
+    checksum: 367eaa77b8b111c5e36b795086c6047f6c1dfd2e
+  type: bug-fix
+  title: 'Anomaly Detection result views: ensures chart tooltips are always shown correctly'
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/246077
+  issues:
+  - https://github.com/elastic/kibana/issues/245852
+- file:
+    name: 242673.yaml
+    checksum: 5ed4bff0d0d5ecb78855bcdd089f5815aadaf1ed
+  type: bug-fix
+  title: Charts not filtering by host.name fix
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/242673
+  issues:
+  - https://github.com/elastic/kibana/issues/242665
+- file:
+    name: 239501.yaml
+    checksum: 51e3ab5e1ac4ee6d7072973f33bc8ad8a292f5f9
+  type: bug-fix
+  title: Only return valid queries for sig events
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/239501
+- file:
+    name: 243131.yaml
+    checksum: bb452b69dbcd16660e26cbd8d6e2ee5f3c2c86a2
+  type: feature
+  title: Drop processor UI
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/243131
+  issues:
+  - '# PRIVATE: https://github.com/elastic/streams-program/issues/613'
+- file:
+    name: 243998.yaml
+    checksum: e121ef448dab2e5cac24dec35d383be5810c20e7
+  type: enhancement
+  title: Add  custom processor description
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/243998
+- file:
+    name: 237509.yaml
+    checksum: 88890b202af8c2725b726338105c2577e4a6b162
+  type: bug-fix
+  title: Fixes an issue where form fields were resetting automatically when editing ingest pipeline settings.
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/237509
+  issues:
+  - https://github.com/elastic/kibana/issues/196663
+- file:
+    name: 244532.yaml
+    checksum: e2253e8ded7c34967048ba6cbb56407870e1c015
+  type: feature
+  title: 'Agent Builder: Opt-in flow'
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/244532
+- file:
+    name: 238078.yaml
+    checksum: b86cbe73f0deee7bc7af3ff9265615ae3231c72b
+  type: enhancement
+  title: Add deployment name to breadcrumbs in ECH
+  products:
+  - product: kibana
+  areas:
+  - Global experience
+  prs:
+  - https://github.com/elastic/kibana/pull/238078
+- file:
+    name: 240930.yaml
+    checksum: 2d3c2a7abb532ed3aa2815428034be03068dcfde
+  type: enhancement
+  title: Lookup join ON expressions client side validation
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/240930
+  issues:
+  - https://github.com/elastic/kibana/issues/236939
+- file:
+    name: 239188.yaml
+    checksum: 7091272e53e09e96eb7cae09085380e1d40111f0
+  type: enhancement
+  title: Improve processing warnings
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/239188
+- file:
+    name: 247152.yaml
+    checksum: 56fab8436a54808ca0a5c8c48d2b55f8bae5b46f
+  type: bug-fix
+  title: Fix createAuditEvents always returning failure as outcome
+  products:
+  - product: kibana
+  areas:
+  - Global experience
+  prs:
+  - https://github.com/elastic/kibana/pull/247152
+- file:
+    name: 240506.yaml
+    checksum: 97bfba4ff56f195fdecadbfdaae174c1e348613c
+  type: bug-fix
+  title: Fixes index names causing incompatible cluster error when product docs are installed with for multiple Inference IDs
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/240506
+- file:
+    name: 239063.yaml
+    checksum: 2eee2a5185c341fb4b2c0a864e33c5cf73a0101c
+  type: bug-fix
+  title: Fix KEEP behavior in ESQL when a query initially returns no results
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/239063
+  issues:
+  - https://github.com/elastic/kibana/issues/232427
+- file:
+    name: 237211.yaml
+    checksum: b52a2454f1abde50355f54843decf5ddb5954b81
+  type: enhancement
+  title: Top Nav Save Menu
+  products:
+  - product: kibana
+  areas:
+  - Dashboards and Visualizations
+  prs:
+  - https://github.com/elastic/kibana/pull/237211
+  issues:
+  - https://github.com/elastic/kibana/issues/192630
+- file:
+    name: 245250.yaml
+    checksum: 5d7fadc19a47d3998b1bb514a5260beedfaff401
+  type: enhancement
+  title: Validate space ownership when unlinking attachments
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/245250
+  issues:
+  - https://github.com/elastic/kibana/issues/243974
+- file:
+    name: 242346.yaml
+    checksum: cc599078e5a154fe86597a84e3b9c50f283175bc
+  type: feature
+  title: Show partial results after search has been canceled
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/242346
+  issues:
+  - https://github.com/elastic/kibana/issues/205783
+  - https://github.com/elastic/kibana/issues/215950
+- file:
+    name: 237952.yaml
+    checksum: 0a2c6fa138fef028475b0ad71c68a9672b0e0363
+  type: bug-fix
+  title: Fix @custom component template creation
+  products:
+  - product: kibana
+  description: Fixed a bug in component template creation flow where a new component template with `@custom` suffix in name would lead to updating mappings of all unrelated data-streams and a popup would appear asking to rollover conflicting ones.
+  areas:
+  - Data management
+  prs:
+  - https://github.com/elastic/kibana/pull/237952
+- file:
+    name: 248360.yaml
+    checksum: 4956aa6332ea6ebdc8ddda137244851ecd2b869e
+  type: enhancement
+  title: '"Steps" configuration options for infrastructure inventory metrics'
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/248360
+  issues:
+  - https://github.com/elastic/kibana/issues/248382
+- file:
+    name: 243351.yaml
+    checksum: 851d8acaff005329ec9684a0b45a045001a0db10
+  type: bug-fix
+  title: Fix favicon CSS specifity
+  products:
+  - product: kibana
+  areas:
+  - Global experience
+  prs:
+  - https://github.com/elastic/kibana/pull/243351
+- file:
+    name: 246041.yaml
+    checksum: 40bb2a4dcb3b66297bfb3ba719bf0c3fc5562649
+  type: bug-fix
+  title: Add table caption for empty top categories in logs category table
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/246041
+  issues:
+  - https://github.com/elastic/kibana/issues/212406
+- file:
+    name: 236343.yaml
+    checksum: e66a5db3f19460fc70927285e04f3d1c087de731
+  type: enhancement
+  title: support expressions in functions
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/236343
+  issues:
+  - https://github.com/elastic/kibana/issues/216492
+  - https://github.com/elastic/kibana/issues/239467
+- file:
+    name: 241157.yaml
+    checksum: 920c1ec641ec685950607ad493892ee006ca64ed
+  type: bug-fix
+  title: Removes default fallback region for Bedrock Connector
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/241157
+- file:
+    name: 243869.yaml
+    checksum: 385207816431a0e60ef7ab39ad5b36494a3a9bdd
+  type: bug-fix
+  title: Fixes a bug preventing IDP initiated login with multiple OIDC providers
+  products:
+  - product: kibana
+  areas:
+  - Kibana security
+  prs:
+  - https://github.com/elastic/kibana/pull/243869
+  issues:
+  - https://github.com/elastic/kibana/issues/190177
+- file:
+    name: 245545.yaml
+    checksum: 89a78707339c3cc59acd3ac6164d3230640e7512
+  type: enhancement
+  title: Add “Copy as Markdown” option for selected results
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/245545
+  issues:
+  - https://github.com/elastic/kibana/issues/239689
+- file:
+    name: 247082.yaml
+    checksum: 4a2d3ce46d8a9824160795a33dae133a9e618ba6
+  type: enhancement
+  title: Add abort support and silent mode for stream description generation
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/247082
+- file:
+    name: 246410.yaml
+    checksum: a7897f9a0352289dbc445335310e2977730f16c8
+  type: bug-fix
+  title: 'Anomaly detection: Fixes creating new jobs from Discover sessions with no data view'
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/246410
+  issues:
+  - https://github.com/elastic/kibana/issues/244199
+- file:
+    name: 237046.yaml
+    checksum: 8f5695825eee27d3fe374f998bde4852e60b03ba
+  type: bug-fix
+  title: 'Single Metric Viewer: fixes partition field settings errors in the dashboard panel '
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/237046
+  issues:
+  - https://github.com/elastic/kibana/issues/236819
+- file:
+    name: 244092.yaml
+    checksum: 20ba2b8586b038349af9008e903d090ff64f2d1e
+  type: feature
+  title: Add SLO attachments and migrate UI to attachments API
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/244092
+  issues:
+  - https://github.com/elastic/kibana/issues/243480
+  - https://github.com/elastic/kibana/issues/243475
+- file:
+    name: 246017.yaml
+    checksum: a6d723b614717fc84ec752ccf244d87ad2898f0b
+  type: bug-fix
+  title: Fix the alert history chart background color in dark mode
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/246017
+- file:
+    name: 241402.yaml
+    checksum: d7035978fc1b49ea5cd3f4d64a8b2179c0d22ebe
+  type: bug-fix
+  title: Fixes the autocomplete of timeseries sources after comma
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/241402
+- file:
+    name: 242557.yaml
+    checksum: efd947e8c289b92fb717a0cb49f29c5d1f3d38b6
+  type: bug-fix
+  title: 'Data frame analytics: Fixes wizard for data view with runtime fields'
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/242557
+  issues:
+  - https://github.com/elastic/kibana/issues/242481
+- file:
+    name: 239222.yaml
+    checksum: af5fbd1f25e7fc50e930b014cf96923466fbc942
+  type: bug-fix
+  title: Fixes a bug in the Lens Table that broke **click to filter** on table rows when any column is used as a formula.
+  products:
+  - product: kibana
+  areas:
+  - Dashboards and Visualizations
+  prs:
+  - https://github.com/elastic/kibana/pull/239222
+  issues:
+  - https://github.com/elastic/kibana/issues/239170
+- file:
+    name: 241212.yaml
+    checksum: 652f016eb1a5e0d954a3ca3828b70e0ea36920a3
+  type: bug-fix
+  title: 'Anthropic endpoint creation: ensures max tokens parameter is passed as expected'
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/241212
+- file:
+    name: 242310.yaml
+    checksum: 6afb5ba7658064222535101ded4f934e35e4877a
+  type: feature
+  title: Replace processor
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/242310
+- file:
+    name: 241029.yaml
+    checksum: 78397e6131b01d2907e2433861d29921803ac6c8
+  type: enhancement
+  title: Enforce object_src in our CSP
+  products:
+  - product: kibana
+  description: Enforces the `object_src 'none'` directive in Kibana's Content Security Policy. Introduces a new `csp.object_src` configuration option to control its behavior.
+  areas:
+  - Kibana security
+  prs:
+  - https://github.com/elastic/kibana/pull/241029
+  issues:
+  - https://github.com/elastic/kibana/issues/241024
+- file:
+    name: 241195.yaml
+    checksum: 37119c182665ab940c3f81a6e13f0e305bbb3383
+  type: bug-fix
+  title: Update Metrics Experience routes to delegate authorization to Elasticsearch
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/241195
+  issues:
+  - https://github.com/elastic/kibana/issues/241159
+- file:
+    name: 246129.yaml
+    checksum: 4132094c984a049e2ea0e6fe2202740df660bbed
+  type: bug-fix
+  title: Taking bulk actions on Stream Features now requires the `manage` permission for the Kibana Streams feature.
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/246129
+- file:
+    name: 244285.yaml
+    checksum: 29ca268902df31a99dd427eb184dd4340cc72ce6
+  type: enhancement
+  title: "\U0001F30A Streams: Allow permission per space"
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/244285
+- file:
+    name: 245882.yaml
+    checksum: 03b159a3ca757c318caeffaa05d3a5c028853343
+  type: enhancement
+  title: Scheduled exports is GA.
+  products:
+  - product: kibana
+  areas:
+  - Alerting, connectors, and reporting
+  prs:
+  - https://github.com/elastic/kibana/pull/245882
+  issues:
+  - https://github.com/elastic/kibana/issues/245830
+- file:
+    name: 240100.yaml
+    checksum: be6752c5de5cdefa5f73eab65de965402f726a75
+  type: enhancement
+  title: Enable alerts filtering with KQL bar
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/240100
+  issues:
+  - https://github.com/elastic/kibana/issues/136392
+- file:
+    name: 245752.yaml
+    checksum: 9202a13e58e393b5ec523cbc1190b7f46fccf5ec
+  type: bug-fix
+  title: Fix Discover tab initialization
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/245752
+  issues:
+  - https://github.com/elastic/kibana/issues/245754
+- file:
+    name: 241336.yaml
+    checksum: 5917b4900854eb986fd811b5fe0f2727e49cb105
+  type: bug-fix
+  title: adding missing fields to transaction
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/241336
+  issues:
+  - https://github.com/elastic/kibana/issues/233880
+- file:
+    name: 242263.yaml
+    checksum: 7d6d95d5104b28f5813378cd8036805ff3beeb4f
+  type: bug-fix
+  title: Fixes import and improves validation for Anomaly Detection and Data Frame Analytics jobs
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/242263
+- file:
+    name: 249751.yaml
+    checksum: 68a2287f954950eb864aad315b0ff62f0caeb9fd
+  type: bug-fix
+  title: Fix monitoring breadcrumbs for solution view
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/249751
+- file:
+    name: 241048.yaml
+    checksum: 4941fb00e8c55e9e4bda9999b66164adbfdfa0ed
+  type: enhancement
+  title: Make 'opamp_polling_interval' and 'sampling_rate' agent config vars available to EDOT Node.js
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/241048
+- file:
+    name: 241662.yaml
+    checksum: aaf50dd141931cb1eee93fdb23cb26a7825c24d7
+  type: bug-fix
+  title: Escape special characters when creating ESQL query for Lens charts
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/241662
+  issues:
+  - https://github.com/elastic/kibana/issues/241151
+- file:
+    name: 249317.yaml
+    checksum: a7e503639b5bb4538145f6f345e8d90fe761a809
+  type: bug-fix
+  title: Updates packetbeat dns tunneling datafeed to include runtime mappings
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/249317
+- file:
+    name: 247309.yaml
+    checksum: 1e19a9ea5e8e19ee807957f933bc6bc1f9397b32
+  type: bug-fix
+  title: Fix compound filters showing unsaved changes on dashboard load
+  products:
+  - product: kibana
+  areas:
+  - Dashboards and Visualizations
+  prs:
+  - https://github.com/elastic/kibana/pull/247309
+  issues:
+  - https://github.com/elastic/kibana/issues/234957
+- file:
+    name: 243608.yaml
+    checksum: 857b1f056551b4859ab88d6dc876377c32fc5730
+  type: enhancement
+  title: Improve "Supporting visualization" section
+  products:
+  - product: kibana
+  description: 'The color settings in the Primary Metric editor have been reorganized and renamed. For numeric metrics, the "Color by value" and "Color mapping" / "Color" settings are now located under the chart type field. The settings have been renamed as follows: "Color by value" is now "Color mode", "Color mapping" is now "Dynamic color mapping", and "Color" is now "Select color".'
+  areas:
+  - Dashboards and Visualizations
+  prs:
+  - https://github.com/elastic/kibana/pull/243608
+  issues:
+  - https://github.com/elastic/kibana/issues/234901
+- file:
+    name: 242019.yaml
+    checksum: 87d53dfba73dfed1e8731d97e3064333601520d1
+  type: bug-fix
+  title: "\U0001F30A Streams: Decouple streams AI features from observability ai assistant"
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/242019
+  issues:
+  - https://github.com/elastic/kibana/issues/241450
+- file:
+    name: 242275.yaml
+    checksum: e7c7702788bf1bd9925adc929f6395d82bf1d014
+  type: bug-fix
+  title: Fixes a bug that caused the alerts tables pagination to be stuck in the Rule pages
+  products:
+  - product: kibana
+  areas:
+  - Alerting, connectors, and reporting
+  prs:
+  - https://github.com/elastic/kibana/pull/242275
+  issues:
+  - https://github.com/elastic/kibana/issues/241593
+- file:
+    name: 242127.yaml
+    checksum: 3b91c789a1b8e8a2fe6ddeb6ac8608480f818a8a
+  type: bug-fix
+  title: Use the real dimensions when taking a screenshot
+  products:
+  - product: kibana
+  areas:
+  - Alerting, connectors, and reporting
+  prs:
+  - https://github.com/elastic/kibana/pull/242127
+- file:
+    name: 237477.yaml
+    checksum: a19bdcd70310c8d5c2eae0e08370d60c03c8a5dd
+  type: bug-fix
+  title: Soften validation on filter schema
+  products:
+  - product: kibana
+  areas:
+  - Dashboards and Visualizations
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/237477
+  issues:
+  - https://github.com/elastic/kibana/issues/237472
+- file:
+    name: 241567.yaml
+    checksum: f9213af10e52daa427d0947bff09d6727f172ffa
+  type: enhancement
+  title: Add Subquery Support for Columns After and Validation
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/241567
+- file:
+    name: 237070.yaml
+    checksum: 3f9a3f5da5cda8916ef7a890bdb5cf24ac8bfe98
+  type: enhancement
+  title: Discover to dashboard with controls, saving the histogram
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/237070
+  issues:
+  - https://github.com/elastic/kibana/issues/235477
+- file:
+    name: 242166.yaml
+    checksum: 338e326d1e32f065fda9231b2c44aee6d3da58e3
+  type: enhancement
+  title: Add support for subqueries in FROM clauses across tools
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/242166
+- file:
+    name: 235372.yaml
+    checksum: ab6267d932f9f21b042dd86b1650e68c8e5eb825
+  type: enhancement
+  title: Display layers as tabs instead of vertically stacked panels
+  products:
+  - product: kibana
+  description: The Lens configuration flyout has been redesigned to display layers as tabs instead of vertically stacked panels. Layer actions (clone, remove, save) are now accessible through a menu in each tab, improving the editing experience when working with multiple data layers, annotations, and reference lines.
+  areas:
+  - Dashboards and Visualizations
+  prs:
+  - https://github.com/elastic/kibana/pull/235372
+- file:
+    name: 246871.yaml
+    checksum: 4093e16fd121d7c6ef2fbec61c28601aeca1135a
+  type: bug-fix
+  title: Fixes not recognized GROK patterns
+  products:
+  - product: kibana
+  areas:
+  - Discover and ES|QL
+  prs:
+  - https://github.com/elastic/kibana/pull/246871
+  issues:
+  - https://github.com/elastic/kibana/issues/246803
+- file:
+    name: 246934.yaml
+    checksum: 1b242680f69420cb23594545fb84757481d92ffa
+  type: bug-fix
+  title: Fix Processing, field name autocomplete not working on new fields
+  products:
+  - product: kibana
+    lifecycle: ga
+  prs:
+  - https://github.com/elastic/kibana/pull/246934
+  issues:
+  - https://github.com/elastic/kibana/issues/246680
+- file:
+    name: 237174.yaml
+    checksum: 3b200af1101ef3d2809447dda45c1edc90057267
+  type: bug-fix
+  title: Fix tool calling unavailable tools
+  products:
+  - product: kibana
+  areas:
+  - Machine learning
+  prs:
+  - https://github.com/elastic/kibana/pull/237174
+  issues:
+  - https://github.com/elastic/kibana/issues/231830
+- file:
+    name: 241571.yaml
+    checksum: c9d163fe67ce2f0f57b5bfdef38e444f2fc737f6
+  type: enhancement
+  title: Make Elastic logo click open custom home page in solution view
+  products:
+  - product: kibana
+  areas:
+  - Global experience
+  prs:
+  - https://github.com/elastic/kibana/pull/241571
+- file:
+    name: 238901.yaml
+    checksum: ec457c18317c7ab4c178210d12e847e05d1d66f9
+  type: bug-fix
+  title: Fix metric color assignment when breakdown and a max dimension are defined
+  products:
+  - product: kibana
+  areas:
+  - Dashboards and Visualizations
+  prs:
+  - https://github.com/elastic/kibana/pull/238901
+  issues:
+  - https://github.com/elastic/kibana/issues/238885
