@@ -123,7 +123,10 @@ export function registerApmRuleTypes(
     validate: () => ({
       errors: [],
     }),
-    alertDetailsAppSection: lazy(() => import('../ui_components/alert_details_app_section')),
+    alertDetailsAppSection: createLazyApmComponentWithContext(
+      coreSetup,
+      () => import('../ui_components/alert_details_app_section')
+    ),
     requiresAppContext: false,
     defaultActionMessage: transactionErrorRateMessage,
     defaultRecoveryMessage: transactionErrorRateRecoveryMessage,
