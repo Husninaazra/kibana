@@ -15,6 +15,7 @@ export default ({ getPageObjects, getService }: FtrProviderContext) => {
   const testSubjects = getService('testSubjects');
   const es = getService('es');
   const browser = getService('browser');
+  const monacoEditor = getService('monacoEditor');
 
   const INDEX_TEMPLATE_NAME = 'index-template-test-name';
 
@@ -121,9 +122,8 @@ export default ({ getPageObjects, getService }: FtrProviderContext) => {
         await testSubjects.click('formWizardStep-2');
         await pageObjects.header.waitUntilLoadingHasFinished();
 
-        // Modify Index settings
-        await testSubjects.setValue(
-          'kibanaCodeEditor',
+        // Modify Index settings (use Monaco API - Selenium keyboard broke with Monaco 0.54)
+        await monacoEditor.setCodeEditorValue(
           JSON.stringify({
             index: {
               mapping: {
@@ -134,10 +134,7 @@ export default ({ getPageObjects, getService }: FtrProviderContext) => {
                 ignore_malformed: 'true',
               },
             },
-          }),
-          {
-            clearWithKeyboard: true,
-          }
+          })
         );
 
         // Navigate to Mappings
