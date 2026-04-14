@@ -204,6 +204,21 @@ export function applyConfigOverrides(rawConfig, opts, extraCliOptions, keystoreC
 
   set('plugins.paths', _.compact([].concat(get('plugins.paths'), opts.pluginPath)));
 
+  // Inject EIS connectors discovered by bootstrap.ts (--eis flag) into the
+  // Kibana config as preconfigured action connectors.
+  const eisConnectorsJson = process.env.__KIBANA_EIS_CONNECTORS;
+  if (opts.eis && eisConnectorsJson) {
+    try {
+      const eisConnectors = JSON.parse(eisConnectorsJson);
+      if (eisConnectors && typeof eisConnectors === 'object' && !Array.isArray(eisConnectors)) {
+        const existing = get('xpack.actions.preconfigured', {});
+        set('xpack.actions.preconfigured', { ...existing, ...eisConnectors });
+      }
+    } catch {
+      // ignore parse errors
+    }
+  }
+
   _.mergeWith(rawConfig, extraCliOptions, mergeAndReplaceArrays);
   _.merge(rawConfig, keystoreConfig);
 
@@ -281,6 +296,11 @@ export default function (program) {
       .option(
         '--no-uiam',
         'Prevents configuring Kibana with Universal Identity and Access Management (UIAM) support when running in serverless project mode.'
+      )
+      .option(
+        '--eis',
+        'Auto-discover EIS inference endpoints and configure preconfigured connectors (requires ES running with --eis). ' +
+          'Override ES credentials via KIBANA_EIS_ES_USERNAME (default: elastic) and KIBANA_EIS_ES_PASSWORD (default: changeme).'
       );
   }
 
@@ -324,6 +344,7 @@ export default function (program) {
       dist: !!opts.dist,
       serverless: isServerlessMode,
       uiam: isServerlessSamlSupported && opts.uiam !== false,
+      eis: !!opts.eis,
     };
 
     // In development mode, the main process uses the @kbn/dev-cli-mode
