@@ -413,7 +413,16 @@ export class SecurityPlugin
     });
     this.session = session;
 
-    this.userProfileStart = this.userProfileService.start({ clusterClient, session });
+    this.userProfileStart = this.userProfileService.start({
+      clusterClient,
+      session,
+      getCurrentUser: (request) => {
+        if (!this.authenticationStart) {
+          throw new Error('Authentication service is not started yet.');
+        }
+        return this.authenticationStart.getCurrentUser(request);
+      },
+    });
 
     // In serverless, we want to redirect users to the list of projects instead of standard "Logged Out" page.
     const customLogoutURL =
@@ -468,6 +477,7 @@ export class SecurityPlugin
     return Object.freeze<SecurityPluginStart>({
       authc: {
         getCurrentUser: this.authenticationStart.getCurrentUser,
+        enrichRequestWithUserProfile: this.authenticationStart.enrichRequestWithUserProfile,
         apiKeys: publicApiKeys,
       },
       authz: {

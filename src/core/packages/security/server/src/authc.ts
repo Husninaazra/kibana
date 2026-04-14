@@ -25,6 +25,17 @@ export interface CoreAuthenticationService {
    */
   getCurrentUser(request: KibanaRequest): AuthenticatedUser | null;
   /**
+   * Bind a user profile to a fake request so that
+   * {@link getCurrentUser} returns an {@link AuthenticatedUser} whose
+   * `profile_uid` matches the provided value. Intended for background
+   * execution contexts (e.g. Task Manager, alerting) where only the
+   * originating user's profile ID is available.
+   *
+   * @param request The (fake) request to enrich.
+   * @param userProfileId The user profile UID to associate.
+   */
+  enrichRequestWithUserProfile(request: KibanaRequest, userProfileId: string): void;
+  /**
    * Retrieve the redacted session ID for the provided request.
    * Returns a redacted form of the session ID (e.g. last N characters).
    * Returns undefined if no session exists for the request.

@@ -20,6 +20,7 @@ import type {
   CoreSetup,
   Logger,
   CoreStart,
+  KibanaRequest,
 } from '@kbn/core/server';
 import type { CloudSetup, CloudStart } from '@kbn/cloud-plugin/server';
 import type { EncryptedSavedObjectsClient } from '@kbn/encrypted-saved-objects-shared';
@@ -406,6 +407,10 @@ export class TaskManagerPlugin
         kibanasPerPartition: this.config.kibanas_per_partition,
       });
 
+      const enrichFakeRequest = (request: KibanaRequest, userProfileId: string) => {
+        security.authc.enrichRequestWithUserProfile(request, userProfileId);
+      };
+
       this.taskPollingLifecycle = new TaskPollingLifecycle({
         basePathService: http.basePath,
         config: this.config!,
@@ -419,6 +424,7 @@ export class TaskManagerPlugin
         taskPartitioner,
         startingCapacity,
         eventLogger: this.taskEventLogger!,
+        enrichFakeRequest,
       });
     }
 
