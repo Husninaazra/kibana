@@ -2408,9 +2408,9 @@
     chroma-js "^2.4.2"
     lodash "^4.17.21"
 
-"@elastic/eui@file:./eui_114.1.0_portal_01.tgz":
+"@elastic/eui@file:./eui_114.1.0_portal_03.tgz":
   version "114.1.0"
-  resolved "file:./eui_114.1.0_portal_01.tgz#1a0c1405ac193488740b463b1069c330e85960c8"
+  resolved "file:./eui_114.1.0_portal_03.tgz#aacb8fc3a72a319a9fb0011bd1bf488e993061c8"
   dependencies:
     "@elastic/prismjs-esql" "^1.1.2"
     "@hello-pangea/dnd" "^16.6.0"
