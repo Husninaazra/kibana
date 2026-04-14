@@ -13,18 +13,9 @@ import {
   EuiFlexItem,
   EuiFormControlLayout,
   EuiFormRow,
+  EuiHorizontalRule,
   EuiSpacer,
-  EuiTitle,
-  EuiAccordion,
-  EuiFieldText,
-  useEuiTheme,
-  EuiTextColor,
-  EuiButtonGroup,
-  EuiPanel,
-  EuiCopy,
-  EuiButton,
   EuiText,
-  EuiFormAppend,
 } from '@elastic/eui';
 import {
   getFieldValidityAndErrorMessage,
@@ -37,55 +28,41 @@ import { fieldValidators } from '@kbn/es-ui-shared-plugin/static/forms/helpers';
 import * as LABELS from '../translations';
 import { CHAT_COMPLETION_TASK_TYPE, DEFAULT_TASK_TYPE } from '../constants';
 import type { Config } from '../types/types';
-import type { TaskTypeOption } from '../utils/helpers';
-import { buttonCss, accordionCss } from './inference_service_form_fields';
-
-const taskTypeConfig = {
-  validations: [
-    {
-      validator: fieldValidators.emptyField(LABELS.getRequiredMessage('Task type')),
-      isBlocking: true,
-    },
-  ],
-};
 
 interface AdditionalOptionsFieldsProps {
   config: Config;
-  onTaskTypeOptionsSelect: (taskType: string, provider?: string) => void;
   selectedTaskType?: string;
-  taskTypeOptions: TaskTypeOption[];
-  isEdit?: boolean;
   allowContextWindowLength?: boolean;
   allowTemperature?: boolean;
 }
 
 export const AdditionalOptionsFields: React.FC<AdditionalOptionsFieldsProps> = ({
   config,
-  taskTypeOptions,
   selectedTaskType,
-  onTaskTypeOptionsSelect,
-  isEdit,
   allowContextWindowLength,
   allowTemperature,
 }) => {
-  const { euiTheme } = useEuiTheme();
   const { setFieldValue } = useFormContext();
+
+  const showContextWindow =
+    selectedTaskType === CHAT_COMPLETION_TASK_TYPE && allowContextWindowLength;
+  const showTemperature =
+    (selectedTaskType === CHAT_COMPLETION_TASK_TYPE || selectedTaskType === DEFAULT_TASK_TYPE) &&
+    allowTemperature;
 
   const contextWindowLengthSettings = useMemo(
     () =>
-      (taskTypeOptions?.some((option) => option.id === CHAT_COMPLETION_TASK_TYPE) ||
-        (isEdit && selectedTaskType === CHAT_COMPLETION_TASK_TYPE)) &&
-      allowContextWindowLength ? (
-        <>
-          <EuiTitle size="xxs" data-test-subj="context-window-length-details-label">
+      showContextWindow ? (
+        <EuiFormRow
+          id="contextWindowLength"
+          fullWidth
+          label={
             <EuiFlexGroup alignItems="center" justifyContent="spaceBetween">
               <EuiFlexItem grow={false}>
-                <h4>
-                  <FormattedMessage
-                    id="xpack.inferenceEndpointUICommon.components.additionalInfo.contextWindowLengthLabel"
-                    defaultMessage="Context window length"
-                  />
-                </h4>
+                <FormattedMessage
+                  id="xpack.inferenceEndpointUICommon.components.additionalInfo.contextWindowLengthLabel"
+                  defaultMessage="Context window length"
+                />
               </EuiFlexItem>
               <EuiFlexItem grow={false}>
                 <EuiText color="subdued" size="xs">
@@ -93,14 +70,15 @@ export const AdditionalOptionsFields: React.FC<AdditionalOptionsFieldsProps> = (
                 </EuiText>
               </EuiFlexItem>
             </EuiFlexGroup>
-          </EuiTitle>
-          <EuiText size="xs" color="subdued">
+          }
+          helpText={
             <FormattedMessage
               id="xpack.inferenceEndpointUICommon.components.additionalInfo.contextWindowLengthHelpInfo"
               defaultMessage="Can be set to manually define the context length of the default model used by the connector. Useful for open source or more recent models."
             />
-          </EuiText>
-          <EuiSpacer size="m" />
+          }
+          data-test-subj={'configuration-formrow-contextWindowLength'}
+        >
           <UseField
             path="config.contextWindowLength"
             config={{
@@ -111,86 +89,53 @@ export const AdditionalOptionsFields: React.FC<AdditionalOptionsFieldsProps> = (
                   }),
                   isBlocking: true,
                 },
-                {
-                  validator: ({ value, path }) => {
-                    if (value && selectedTaskType !== CHAT_COMPLETION_TASK_TYPE) {
-                      return {
-                        code: 'ERR_FIELD_MISSING',
-                        path,
-                        message: LABELS.CONTEXT_WINDOW_TASK_TYPE_VALIDATION_MESSAGE,
-                      };
-                    }
-                  },
-                  isBlocking: true,
-                },
               ],
             }}
           >
             {(field) => {
-              const { isInvalid, errorMessage } = getFieldValidityAndErrorMessage(field);
-              // This ensures the check happens when task type changes, as well.
-              const taskTypeError =
-                config.contextWindowLength && selectedTaskType !== CHAT_COMPLETION_TASK_TYPE
-                  ? LABELS.CONTEXT_WINDOW_TASK_TYPE_VALIDATION_MESSAGE
-                  : undefined;
+              const { isInvalid } = getFieldValidityAndErrorMessage(field);
               return (
-                <EuiFormRow
-                  id="contextWindowLength"
+                <EuiFormControlLayout
                   fullWidth
-                  isInvalid={isInvalid || Boolean(taskTypeError)}
-                  error={errorMessage || taskTypeError}
-                  data-test-subj={'configuration-formrow-contextWindowLength'}
+                  isInvalid={isInvalid}
+                  clear={{
+                    onClick: () => {
+                      setFieldValue('config.contextWindowLength', '');
+                    },
+                  }}
                 >
-                  <EuiFormControlLayout
+                  <EuiFieldNumber
+                    min={0}
                     fullWidth
-                    clear={{
-                      onClick: (e) => {
-                        setFieldValue('config.contextWindowLength', '');
-                      },
+                    data-test-subj={'contextWindowLengthNumber'}
+                    value={config.contextWindowLength ?? ''}
+                    isInvalid={isInvalid}
+                    onChange={(e) => {
+                      setFieldValue('config.contextWindowLength', e.target.value);
                     }}
-                  >
-                    <EuiFieldNumber
-                      min={0}
-                      fullWidth
-                      data-test-subj={'contextWindowLengthNumber'}
-                      value={config.contextWindowLength ?? ''}
-                      isInvalid={isInvalid || Boolean(taskTypeError)}
-                      onChange={(e) => {
-                        setFieldValue('config.contextWindowLength', e.target.value);
-                      }}
-                    />
-                  </EuiFormControlLayout>
-                </EuiFormRow>
+                  />
+                </EuiFormControlLayout>
               );
             }}
           </UseField>
-          <EuiSpacer size="m" />
-        </>
+        </EuiFormRow>
       ) : null,
-    [
-      selectedTaskType,
-      setFieldValue,
-      config.contextWindowLength,
-      isEdit,
-      allowContextWindowLength,
-      taskTypeOptions,
-    ]
+    [showContextWindow, setFieldValue, config.contextWindowLength]
   );
 
   const temperatureSettings = useMemo(
     () =>
-      (selectedTaskType === CHAT_COMPLETION_TASK_TYPE || selectedTaskType === DEFAULT_TASK_TYPE) &&
-      allowTemperature ? (
-        <>
-          <EuiTitle size="xxs" data-test-subj="temperature-details-label">
+      showTemperature ? (
+        <EuiFormRow
+          id="temperatureSettings"
+          fullWidth
+          label={
             <EuiFlexGroup alignItems="center" justifyContent="spaceBetween">
               <EuiFlexItem grow={false}>
-                <h4>
-                  <FormattedMessage
-                    id="xpack.inferenceEndpointUICommon.components.additionalInfo.temperatureLabel"
-                    defaultMessage="Temperature"
-                  />
-                </h4>
+                <FormattedMessage
+                  id="xpack.inferenceEndpointUICommon.components.additionalInfo.temperatureLabel"
+                  defaultMessage="Temperature"
+                />
               </EuiFlexItem>
               <EuiFlexItem grow={false}>
                 <EuiText color="subdued" size="xs">
@@ -198,14 +143,15 @@ export const AdditionalOptionsFields: React.FC<AdditionalOptionsFieldsProps> = (
                 </EuiText>
               </EuiFlexItem>
             </EuiFlexGroup>
-          </EuiTitle>
-          <EuiText size="xs" color="subdued">
+          }
+          helpText={
             <FormattedMessage
               id="xpack.inferenceEndpointUICommon.components.additionalInfo.temperatureHelpInfo"
               defaultMessage="Controls the randomness of the model's output. Changing the temperature can affect the general performance of AI Assistant and AI-driven features in Kibana, and we recommend keeping the default value."
             />
-          </EuiText>
-          <EuiSpacer size="m" />
+          }
+          data-test-subj={'configuration-formrow-temperatureSettings'}
+        >
           <UseField
             path="config.temperature"
             config={{
@@ -214,7 +160,7 @@ export const AdditionalOptionsFields: React.FC<AdditionalOptionsFieldsProps> = (
                   validator: ({ value, path }) => {
                     if (value !== undefined && value !== null && value !== '') {
                       const numValue = Number(value);
-                      if (isNaN(numValue) || numValue < 0) {
+                      if (isNaN(numValue) || numValue < 0 || numValue > 1) {
                         return {
                           code: 'ERR_FIELD_INVALID',
                           path,
@@ -229,218 +175,46 @@ export const AdditionalOptionsFields: React.FC<AdditionalOptionsFieldsProps> = (
             }}
           >
             {(field) => {
-              const { isInvalid, errorMessage } = getFieldValidityAndErrorMessage(field);
+              const { isInvalid } = getFieldValidityAndErrorMessage(field);
               return (
-                <EuiFormRow
-                  id="temperatureSettings"
-                  label={LABELS.TEMPERATURE_LABEL}
+                <EuiFormControlLayout
                   fullWidth
-                  isInvalid={isInvalid}
-                  error={errorMessage}
-                  data-test-subj={'configuration-formrow-temperatureSettings'}
+                  clear={{
+                    onClick: () => {
+                      setFieldValue('config.temperature', undefined);
+                    },
+                  }}
                 >
-                  <EuiFormControlLayout
+                  <EuiFieldNumber
+                    min={0}
+                    max={1}
+                    step={0.1}
                     fullWidth
-                    clear={{
-                      onClick: (e) => {
-                        setFieldValue('config.temperature', undefined);
-                      },
+                    data-test-subj={'temperatureSettingsNumber'}
+                    value={config.temperature ?? ''}
+                    isInvalid={isInvalid}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setFieldValue('config.temperature', value === '' ? undefined : value);
                     }}
-                  >
-                    <EuiFieldNumber
-                      min={0}
-                      max={1}
-                      step={0.1}
-                      fullWidth
-                      data-test-subj={'temperatureSettingsNumber'}
-                      value={config.temperature ?? ''}
-                      isInvalid={isInvalid}
-                      onChange={(e) => {
-                        const value = e.target.value;
-                        setFieldValue('config.temperature', value === '' ? undefined : value);
-                      }}
-                    />
-                  </EuiFormControlLayout>
-                </EuiFormRow>
+                  />
+                </EuiFormControlLayout>
               );
             }}
           </UseField>
-          <EuiSpacer size="m" />
-        </>
+        </EuiFormRow>
       ) : null,
-    [setFieldValue, config.temperature, selectedTaskType, allowTemperature]
+    [showTemperature, setFieldValue, config.temperature]
   );
 
-  const taskTypeSettings = useMemo(
-    () =>
-      selectedTaskType || config.taskType?.length ? (
-        <>
-          <EuiTitle size="xxs" data-test-subj="task-type-details-label">
-            <h4>
-              <FormattedMessage
-                id="xpack.inferenceEndpointUICommon.components.additionalInfo.taskTypeLabel"
-                defaultMessage="Task type"
-              />
-            </h4>
-          </EuiTitle>
-          <EuiText size="xs" color="subdued">
-            <FormattedMessage
-              id="xpack.inferenceEndpointUICommon.components.additionalInfo.taskTypeHelpInfo"
-              defaultMessage="Configure the inference task. Task types are specific to the service and model selected."
-            />
-          </EuiText>
-          <EuiSpacer size="m" />
-          <UseField path="config.taskType" config={taskTypeConfig}>
-            {(field) => {
-              const { isInvalid, errorMessage } = getFieldValidityAndErrorMessage(field);
-
-              return (
-                <EuiFormRow id="taskType" fullWidth isInvalid={isInvalid} error={errorMessage}>
-                  {isEdit ? (
-                    <EuiButton data-test-subj="taskTypeSelectDisabled" isDisabled>
-                      {config.taskType}
-                    </EuiButton>
-                  ) : taskTypeOptions.length === 1 ? (
-                    <EuiButton
-                      data-test-subj="taskTypeSelectSingle"
-                      isDisabled
-                      onClick={() => onTaskTypeOptionsSelect(config.taskType)}
-                    >
-                      {config.taskType}
-                    </EuiButton>
-                  ) : (
-                    <EuiButtonGroup
-                      data-test-subj="taskTypeSelect"
-                      buttonSize="m"
-                      legend="Task type"
-                      defaultValue={DEFAULT_TASK_TYPE}
-                      idSelected={config.taskType}
-                      onChange={(id) => onTaskTypeOptionsSelect(id)}
-                      options={taskTypeOptions}
-                      color="text"
-                      type="single"
-                    />
-                  )}
-                </EuiFormRow>
-              );
-            }}
-          </UseField>
-        </>
-      ) : null,
-    [selectedTaskType, config.taskType, isEdit, taskTypeOptions, onTaskTypeOptionsSelect]
-  );
-
-  const inferenceUri = useMemo(() => `_inference/${selectedTaskType}/`, [selectedTaskType]);
+  if (!contextWindowLengthSettings && !temperatureSettings) return null;
 
   return (
-    <EuiAccordion
-      id="inferenceAdditionalOptions"
-      data-test-subj="inference-endpoint-additional-settings"
-      buttonProps={{ css: buttonCss }}
-      css={accordionCss}
-      element="fieldset"
-      arrowDisplay="right"
-      arrowProps={{
-        color: 'primary',
-      }}
-      buttonElement="button"
-      borders="none"
-      buttonContent={
-        <EuiTextColor
-          color={euiTheme.colors.primary}
-          data-test-subj="inference-endpoint-additional-settings-button"
-        >
-          <FormattedMessage
-            id="xpack.inferenceEndpointUICommon.components.additionalInfo.additionalSettingsLabel"
-            defaultMessage="Additional settings"
-          />
-        </EuiTextColor>
-      }
-      initialIsOpen={false}
-    >
-      <EuiSpacer size="m" />
-      <EuiPanel hasBorder={true}>
-        {taskTypeSettings}
-        <EuiSpacer size="m" />
-        <EuiTitle size="xxs" data-test-subj="inference-endpoint-details-label">
-          <h4>
-            <FormattedMessage
-              id="xpack.inferenceEndpointUICommon.components.additionalInfo.inferenceEndpointLabel"
-              defaultMessage="Inference Endpoint"
-            />
-          </h4>
-        </EuiTitle>
-        <EuiText size="xs" color="subdued">
-          <FormattedMessage
-            id="xpack.inferenceEndpointUICommon.components.additionalInfo.inferenceEndpointHelpLabel"
-            defaultMessage="Inference endpoints provide a simplified method for using this configuration, ecpecially from the API"
-          />
-        </EuiText>
-        <EuiSpacer size="s" />
-
-        <UseField path="config.inferenceId">
-          {(field) => {
-            const { isInvalid, errorMessage } = getFieldValidityAndErrorMessage(field);
-
-            return (
-              <EuiFormRow
-                id="inferenceId"
-                label={
-                  <FormattedMessage
-                    id="xpack.inferenceEndpointUICommon.components.additionalInfo.inferenceIdLabel"
-                    defaultMessage="Inference ID"
-                  />
-                }
-                isInvalid={isInvalid}
-                error={errorMessage}
-                fullWidth
-                helpText={
-                  <FormattedMessage
-                    id="xpack.inferenceEndpointUICommon.components.additionalInfo.inferenceIdHelpLabel"
-                    defaultMessage="This ID cannot be changed once created."
-                  />
-                }
-              >
-                <EuiFieldText
-                  isInvalid={isInvalid}
-                  data-test-subj="inference-endpoint-input-field"
-                  fullWidth
-                  disabled={isEdit}
-                  value={config.inferenceId}
-                  onChange={(e) => {
-                    setFieldValue('config.inferenceId', e.target.value);
-                  }}
-                  prepend={inferenceUri}
-                  append={
-                    <EuiCopy
-                      beforeMessage={LABELS.COPY_TOOLTIP}
-                      afterMessage={LABELS.COPIED_TOOLTIP}
-                      textToCopy={`${inferenceUri}${config.inferenceId}`}
-                    >
-                      {(copy) => (
-                        <EuiFormAppend
-                          element="button"
-                          label={
-                            <FormattedMessage
-                              id="xpack.inferenceEndpointUICommon.components.additionalInfo.copyLabel"
-                              defaultMessage="Copy"
-                            />
-                          }
-                          iconRight="copy"
-                          onClick={copy}
-                        />
-                      )}
-                    </EuiCopy>
-                  }
-                />
-              </EuiFormRow>
-            );
-          }}
-        </UseField>
-        <EuiSpacer size="m" />
-        {contextWindowLengthSettings}
-        {temperatureSettings}
-      </EuiPanel>
-    </EuiAccordion>
+    <>
+      <EuiHorizontalRule margin="none" />
+      {contextWindowLengthSettings}
+      {temperatureSettings && contextWindowLengthSettings && <EuiSpacer size="m" />}
+      {temperatureSettings}
+    </>
   );
 };
