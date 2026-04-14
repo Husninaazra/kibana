@@ -1,15 +1,15 @@
 # ServiceNow supports oauth_authorization_code and oauth_client_credentials.
 # Using oauth_client_credentials for now.
-# TODO: confirm OAuth app creds exist in vault (search-team#13913)
+# TODO: get a long-lived servicenow instance
 enabled: false
 spec_id: .servicenow_search
 name: "ServiceNow (testing)"
 auth_type: oauth_client_credentials
 config:
-  instanceUrl: "https://ven04962.service-now.com"
+  instanceUrl: "TODO"
 secrets:
   tokenUrl:
-    value: "https://ven04962.service-now.com/oauth_token.do"
+    value: "TODO"
   clientId:
     vault: TODO
     field: client-id

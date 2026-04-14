@@ -1,16 +1,19 @@
 # SharePoint Online supports oauth_authorization_code and oauth_client_credentials.
 # Using oauth_client_credentials since we have client creds in vault.
-# TODO: switch to oauth_authorization_code once auth code flow creds are in vault.
 # Requires connectorsFromSpecs experimental feature + Enterprise license
 spec_id: .sharepoint-online
 name: "SharePoint Online (testing)"
-auth_type: oauth_client_credentials
+auth_type: oauth_authorization_code
 secrets:
   tokenUrl:
     value: "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+  authorizationUrl:
+    value: "https://login.microsoftonline.com/common/oauth2/v2.0/authorize"
+  scopes:
+    value: "Sites.Read.All Files.Read.All offline_access"
   clientId:
-    vault: secret/ent-search-team/connectors-sources/sharepoint-online-onedrive
-    field: client-id
+    vault: secret/ent-search-team/workplace-ai-oauth/dev/microsoft
+    field: client_id
   clientSecret:
-    vault: secret/ent-search-team/connectors-sources/sharepoint-online-onedrive
-    field: secret-value
+    vault: secret/ent-search-team/workplace-ai-oauth/dev/microsoft
+    field: client_secret

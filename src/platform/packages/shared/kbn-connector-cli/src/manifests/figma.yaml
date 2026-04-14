@@ -1,7 +1,3 @@
-# Figma supports oauth_authorization_code and api_key_header.
-# Using oauth_authorization_code (preferred); user authorizes in browser after creation.
-# TODO: Sean to store Figma OAuth creds in vault (search-team#13913)
-enabled: false
 spec_id: .figma
 name: "Figma (testing)"
 auth_type: oauth_authorization_code
@@ -11,7 +7,7 @@ secrets:
   tokenUrl:
     value: "https://api.figma.com/v1/oauth/token"
   scope:
-    value: "files:read"
+    value: "current_user:read file_content:read projects:read"
   clientId:
     vault: secret/ent-search-team/connectors-sources/figma
     field: client-id

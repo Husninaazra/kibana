@@ -1,14 +1,18 @@
-# TODO: Sean to set up test infra and store OAuth creds in vault (search-team#13913)
+# TODO: teams got missed in adding OAuth support
 enabled: false
 spec_id: .microsoft-teams
 name: "Microsoft Teams (testing)"
-auth_type: oauth_client_credentials
+auth_type: oauth_authorization_code
 secrets:
   tokenUrl:
     value: "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+  authorizationUrl:
+    value: "https://login.microsoftonline.com/common/oauth2/v2.0/authorize"
+  scopes:
+    value: "Sites.Read.All Files.Read.All offline_access"
   clientId:
-    vault: secret/ent-search-team/connectors-sources/microsoft-teams
-    field: client-id
+    vault: secret/ent-search-team/workplace-ai-oauth/dev/microsoft
+    field: client_id
   clientSecret:
-    vault: secret/ent-search-team/connectors-sources/microsoft-teams
-    field: client-secret
+    vault: secret/ent-search-team/workplace-ai-oauth/dev/microsoft
+    field: client_secret
