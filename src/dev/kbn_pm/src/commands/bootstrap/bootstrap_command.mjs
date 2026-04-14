@@ -125,6 +125,16 @@ export const command = {
             await runInstallScripts(log, { quiet });
           })
         : undefined,
+      shouldInstall
+        ? time('apply node_modules patches', async () => {
+            log.info('applying node_modules patches via patch-package');
+            await run('node', ['node_modules/.bin/patch-package', '--error-on-fail'], {
+              pipe: !quiet,
+              description: 'patch-package',
+            });
+            log.success('node_modules patches applied');
+          })
+        : undefined,
     ]);
 
     await time('sort package json', async () => {
