@@ -63,6 +63,7 @@
     "@kbn/cps-common",
     "@kbn/cps-utils",
     "@kbn/tour-queue",
+    "@kbn/scout-vrt",
   ],
   "exclude": ["target/**/*"]
 }
