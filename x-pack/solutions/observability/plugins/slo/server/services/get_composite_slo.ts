@@ -11,13 +11,10 @@ import type {
   CompositeSLOSummary,
   GetCompositeSLOResponse,
 } from '@kbn/slo-schema';
-import {
-  ALL_VALUE,
-  batchGetCompositeSLOResponseSchema,
-  getCompositeSLOResponseSchema,
-} from '@kbn/slo-schema';
+import { ALL_VALUE } from '@kbn/slo-schema';
 import { toHighPrecision } from '../utils/number';
 import type { CompositeSLODefinition } from '../domain/models';
+import { Duration, toDurationUnit } from '../domain/models';
 import {
   computeWeightedSli,
   computeNormalisedWeights,
@@ -48,13 +45,11 @@ export class GetCompositeSLO {
   ) {}
 
   public async executeBatch(ids: string[]): Promise<BatchGetCompositeSLOResponse> {
-    const results = await Promise.all(ids.map((id) => this.executeOne(id)));
-    return batchGetCompositeSLOResponseSchema.encode(results);
+    return await Promise.all(ids.map((id) => this.executeOne(id)));
   }
 
   public async execute(id: string): Promise<GetCompositeSLOResponse> {
-    const result = await this.executeOne(id);
-    return getCompositeSLOResponseSchema.encode(result);
+    return await this.executeOne(id);
   }
 
   private async executeOne(id: string) {
@@ -68,10 +63,12 @@ export class GetCompositeSLO {
       memberDefinitionMap.has(member.sloId)
     );
 
+    const timeWindowOverride = toRichTimeWindow(compositeSlo.timeWindow);
+
     const summaryParams = activeMembers.map((member) => ({
       slo: memberDefinitionMap.get(member.sloId)!,
       instanceId: member.instanceId ?? ALL_VALUE,
-      timeWindowOverride: compositeSlo.timeWindow,
+      timeWindowOverride,
       budgetingMethodOverride: compositeSlo.budgetingMethod,
     }));
 
@@ -203,4 +200,11 @@ function deriveBurnRate(compositeSli: number, compositeErrorBudget: number): num
     return 0;
   }
   return toHighPrecision((1 - compositeSli) / compositeErrorBudget);
+}
+
+function toRichTimeWindow(tw: { duration: string; type: 'rolling' }) {
+  const durationStr = tw.duration;
+  const value = parseInt(durationStr.slice(0, -1), 10);
+  const unit = toDurationUnit(durationStr.slice(-1));
+  return { duration: new Duration(value, unit), type: 'rolling' as const };
 }
