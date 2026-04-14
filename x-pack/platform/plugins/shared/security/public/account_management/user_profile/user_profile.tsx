@@ -21,6 +21,7 @@ import {
   EuiFormRow,
   EuiIcon,
   EuiPopover,
+  EuiSelect,
   EuiSpacer,
   EuiText,
   useEuiTheme,
@@ -33,7 +34,7 @@ import React, { useRef, useState } from 'react';
 import useUpdateEffect from 'react-use/lib/useUpdateEffect';
 
 import type { CoreStart, IUiSettingsClient, ThemeServiceStart } from '@kbn/core/public';
-import { i18n } from '@kbn/i18n';
+import { i18n, SUPPORTED_LOCALES } from '@kbn/i18n';
 import { FormattedMessage } from '@kbn/i18n-react';
 import { useKibana } from '@kbn/kibana-react-plugin/public';
 import {
@@ -51,6 +52,7 @@ import { KibanaPageTemplate } from '@kbn/shared-ux-page-kibana-template';
 import type {
   ContrastModeValue,
   DarkModeValue,
+  LocaleValue,
   UserProfileData,
 } from '@kbn/user-profile-components';
 import { UserAvatar, useUpdateUserProfile } from '@kbn/user-profile-components';
@@ -99,6 +101,10 @@ export interface UserSettingsEditorProps {
   isOverriddenThemeDarkMode: boolean;
 }
 
+export interface UserLocaleEditorProps {
+  formik: ReturnType<typeof useUserProfileForm>;
+}
+
 export interface UserRoleProps {
   user: AuthenticatedUser;
 }
@@ -117,6 +123,7 @@ export interface UserProfileFormValues {
     userSettings: {
       darkMode: DarkModeValue;
       contrastMode: ContrastModeValue;
+      locale: LocaleValue;
     };
   };
   avatarType: 'initials' | 'image';
@@ -265,6 +272,53 @@ const UserSettingsEditor: FunctionComponent<UserSettingsEditorProps> = ({
 
       <FormRow name="data.userSettings.contrastMode" fullWidth>
         <ContrastKeyPadMenu name="data.userSettings.contrastMode" />
+      </FormRow>
+    </EuiDescribedFormGroup>
+  );
+};
+
+const UserLocaleEditor: FunctionComponent<UserLocaleEditorProps> = ({ formik }) => {
+  if (!formik.values.data) {
+    return null;
+  }
+
+  return (
+    <EuiDescribedFormGroup
+      fullWidth
+      title={
+        <h2>
+          <FormattedMessage
+            id="xpack.security.accountManagement.userProfile.localeGroupTitle"
+            defaultMessage="Language"
+          />
+        </h2>
+      }
+      description={
+        <FormattedMessage
+          id="xpack.security.accountManagement.userProfile.localeGroupDescription"
+          defaultMessage="Select your preferred language for displaying dates, times, and other locale-specific data."
+        />
+      }
+    >
+      <FormRow
+        name="data.userSettings.locale"
+        label={
+          <FormLabel for="data.userSettings.locale">
+            <FormattedMessage
+              id="xpack.security.accountManagement.userProfile.localeLabel"
+              defaultMessage="Display language"
+            />
+          </FormLabel>
+        }
+        fullWidth
+      >
+        <FormField
+          as={EuiSelect}
+          name="data.userSettings.locale"
+          options={SUPPORTED_LOCALES.map(({ id, label }) => ({ value: id, text: label }))}
+          data-test-subj="localeSelect"
+          fullWidth
+        />
       </FormRow>
     </EuiDescribedFormGroup>
   );
@@ -760,6 +814,8 @@ export const UserProfile: FunctionComponent<UserProfileProps> = ({ user, data })
                       isOverriddenThemeDarkMode={isOverriddenThemeDarkMode}
                     />
                   )}
+                  {/* Cloud users change language via the Language modal in the user menu */}
+                  {isCloudUser ? null : <UserLocaleEditor formik={formik} />}
                 </Form>
               </KibanaPageTemplate.Section>
               {formChanges.count > 0 ? (
@@ -802,6 +858,7 @@ export function useUserProfileForm({ user, data }: UserProfileProps) {
           userSettings: {
             darkMode: data.userSettings?.darkMode || 'space_default',
             contrastMode: data.userSettings?.contrastMode || 'system',
+            locale: data.userSettings?.locale || 'en',
           },
         }
       : undefined,
@@ -856,7 +913,8 @@ export function useUserProfileForm({ user, data }: UserProfileProps) {
       let isRefreshRequired = false;
       if (
         initialValues.data?.userSettings.darkMode !== values.data?.userSettings.darkMode ||
-        initialValues.data?.userSettings.contrastMode !== values.data?.userSettings.contrastMode
+        initialValues.data?.userSettings.contrastMode !== values.data?.userSettings.contrastMode ||
+        initialValues.data?.userSettings.locale !== values.data?.userSettings.locale
       ) {
         isRefreshRequired = true;
       }
