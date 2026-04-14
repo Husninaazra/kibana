@@ -89,17 +89,28 @@ export const TemplateFormLayout: React.FC<TemplateFormLayoutProps> = ({
   const handleFieldDefaultChange = useCallback(
     (fieldName: string, value: string, control: string) => {
       const trimmedValue = value.trim();
-      if (control === FieldType.INPUT_NUMBER && trimmedValue === '') {
+
+      const isEmptyNumeric = control === FieldType.INPUT_NUMBER && trimmedValue === '';
+      const isEmptyUserPicker = control === FieldType.USER_PICKER && value === '';
+
+      if (isEmptyNumeric || isEmptyUserPicker) {
         const updatedYaml = removeYamlFieldDefault(yamlValueRef.current, fieldName);
         if (updatedYaml !== yamlValueRef.current) {
           onYamlChange(updatedYaml);
         }
         return;
       }
+
       let parsedValue: FieldDefaultValue;
       if (control === FieldType.INPUT_NUMBER) {
         parsedValue = Number(trimmedValue);
       } else if (control === FieldType.CHECKBOX_GROUP) {
+        try {
+          parsedValue = JSON.parse(value) as string[];
+        } catch {
+          parsedValue = [];
+        }
+      } else if (control === FieldType.USER_PICKER) {
         try {
           parsedValue = JSON.parse(value) as string[];
         } catch {
