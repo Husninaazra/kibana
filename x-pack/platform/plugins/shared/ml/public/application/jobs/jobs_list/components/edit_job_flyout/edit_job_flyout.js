@@ -10,7 +10,8 @@ import React, { Component } from 'react';
 import { cloneDeep, isEqual, pick } from 'lodash';
 import { i18n } from '@kbn/i18n';
 import { FormattedMessage } from '@kbn/i18n-react';
-import { withKibana } from '@kbn/kibana-react-plugin/public';
+import { withKibana, context } from '@kbn/kibana-react-plugin/public';
+
 import {
   EuiButton,
   EuiButtonEmpty,
@@ -43,6 +44,7 @@ import { createJobActionFocusRestoration } from '../../../../util/create_focus_r
 const { collapseLiteralStrings } = XJson;
 
 export class EditJobFlyoutUI extends Component {
+  static contextType = context;
   _initialJobFormState = null;
 
   constructor(props, constructorContext) {
@@ -66,6 +68,7 @@ export class EditJobFlyoutUI extends Component {
       datafeedQueryDelay: '',
       datafeedFrequency: '',
       datafeedScrollSize: '',
+      datafeedProjectRouting: undefined,
       jobModelMemoryLimitValidationError: '',
       jobGroupsValidationError: '',
       isValidJobDetails: true,
@@ -117,6 +120,7 @@ export class EditJobFlyoutUI extends Component {
         'datafeedQueryDelay',
         'datafeedFrequency',
         'datafeedScrollSize',
+        'datafeedProjectRouting',
       ])
     );
   }
@@ -178,6 +182,7 @@ export class EditJobFlyoutUI extends Component {
       datafeedQueryDelay: hasDatafeed ? datafeedConfig.query_delay : '',
       datafeedFrequency: hasDatafeed ? frequency : '',
       datafeedScrollSize: hasDatafeed ? +datafeedConfig.scroll_size : null,
+      datafeedProjectRouting: hasDatafeed ? datafeedConfig.project_routing : undefined,
     });
   }
 
@@ -185,6 +190,8 @@ export class EditJobFlyoutUI extends Component {
     this.extractInitialJobFormState(job, hasDatafeed);
     const datafeedRunning = hasDatafeed && job.datafeed_config.state !== DATAFEED_STATE.STOPPED;
     const jobClosed = job.state === JOB_STATE.CLOSED;
+    const cps = this.context.services.cps;
+    const defaultProjectRouting = cps?.cpsManager?.getDefaultProjectRouting();
 
     this.setState({
       job,
@@ -194,6 +201,11 @@ export class EditJobFlyoutUI extends Component {
       jobModelMemoryLimitValidationError: '',
       jobGroupsValidationError: '',
       ...cloneDeep(this._initialJobFormState),
+      ...(datafeedRunning === false &&
+      !this._initialJobFormState.datafeedProjectRouting &&
+      defaultProjectRouting
+        ? { datafeedProjectRouting: defaultProjectRouting }
+        : {}),
     });
   }
 
@@ -273,6 +285,7 @@ export class EditJobFlyoutUI extends Component {
       datafeedQueryDelay: this.state.datafeedQueryDelay,
       datafeedFrequency: this.state.datafeedFrequency,
       datafeedScrollSize: this.state.datafeedScrollSize,
+      datafeedProjectRouting: this.state.datafeedProjectRouting,
       customUrls: this.state.jobCustomUrls,
     };
 
@@ -329,6 +342,7 @@ export class EditJobFlyoutUI extends Component {
         datafeedQueryDelay,
         datafeedFrequency,
         datafeedScrollSize,
+        datafeedProjectRouting,
         jobGroupsValidationError,
         jobModelMemoryLimitValidationError,
         isValidJobDetails,
@@ -389,6 +403,7 @@ export class EditJobFlyoutUI extends Component {
               jobBucketSpan={jobBucketSpan}
               setDatafeed={this.setDatafeed}
               datafeedRunning={datafeedRunning}
+              datafeedProjectRouting={datafeedProjectRouting}
             />
           ),
         },

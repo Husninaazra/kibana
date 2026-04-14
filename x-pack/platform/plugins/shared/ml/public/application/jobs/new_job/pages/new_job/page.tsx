@@ -55,7 +55,7 @@ export const Page: FC<PageProps> = ({ existingJobsAndGroups, jobType }) => {
   const timefilter = useTimefilter();
   const dataSourceContext = useDataSource();
   const {
-    services: { maps: mapsPlugin, uiSettings },
+    services: { maps: mapsPlugin, uiSettings, cps },
   } = useMlKibana();
   const mlApi = useMlApi();
   const newJobCapsService = useNewJobCapsService();
@@ -150,6 +150,10 @@ export const Page: FC<PageProps> = ({ existingJobsAndGroups, jobType }) => {
         jobCreator.categorizationFieldName = catFields[0].name;
       }
     }
+  }
+
+  if (cps?.cpsManager && jobCreator.projectRouting === null) {
+    jobCreator.projectRouting = cps.cpsManager.getDefaultProjectRouting() ?? null;
   }
 
   if (autoSetTimeRange) {
