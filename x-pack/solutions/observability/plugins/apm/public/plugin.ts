@@ -511,7 +511,7 @@ export class ApmPlugin implements Plugin<ApmPluginSetup, ApmPluginStart> {
 
     import('./components/alerting/rule_types/register_apm_rule_types').then(
       ({ registerApmRuleTypes }) => {
-        registerApmRuleTypes(observabilityRuleTypeRegistry);
+        registerApmRuleTypes(observabilityRuleTypeRegistry, core);
       }
     );
     import('./embeddable/register_embeddables').then(({ registerEmbeddables }) => {
@@ -541,11 +541,12 @@ export class ApmPlugin implements Plugin<ApmPluginSetup, ApmPluginStart> {
       )
     ) {
       plugins.cps?.cpsManager?.registerAppAccess('apm', () => ProjectRoutingAccess.EDITABLE);
+      setApmInternalServices({
+        cpsManager: plugins.cps?.cpsManager,
+      });
+    } else {
+      setApmInternalServices({});
     }
-
-    setApmInternalServices({
-      cpsManager: plugins.cps?.cpsManager,
-    });
 
     plugins.observabilityAIAssistant?.service.register(async ({ registerRenderFunction }) => {
       const mod = await import('./assistant_functions');

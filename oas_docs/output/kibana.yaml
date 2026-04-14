@@ -47570,7 +47570,7 @@ paths:
 
         Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
 
-        [Required authorization] Route required privileges: fleet-settings-all.
+        Check the health status of a Fleet Server instance by its host ID. Returns the server status and name if available.<br/><br/>[Required authorization] Route required privileges: fleet-settings-all.
       operationId: post-fleet-health-check
       parameters:
         - description: A required header to protect against CSRF attacks
@@ -47583,6 +47583,11 @@ paths:
       requestBody:
         content:
           application/json:
+            examples:
+              postHealthCheckRequestExample:
+                description: Check the health of a Fleet Server instance by its host ID
+                value:
+                  id: fleet-server-host-id-1
             schema:
               additionalProperties: false
               type: object
@@ -47595,6 +47600,17 @@ paths:
         '200':
           content:
             application/json:
+              examples:
+                postHealthCheckHealthyExample:
+                  description: Fleet Server is online and healthy
+                  value:
+                    name: fleet-server-1
+                    status: ONLINE
+                postHealthCheckUnreachableExample:
+                  description: Fleet Server host is not reachable (request timed out or aborted)
+                  value:
+                    host_id: fleet-server-host-id-1
+                    status: OFFLINE
               schema:
                 additionalProperties: false
                 type: object
@@ -47607,10 +47623,17 @@ paths:
                     type: string
                 required:
                   - status
-          description: 'OK: A successful request.'
+          description: Successful health check response
         '400':
           content:
             application/json:
+              examples:
+                badRequestExample:
+                  description: The host ID exists but has no associated host URLs configured
+                  value:
+                    error: Bad Request
+                    message: The requested host id fleet-server-host-id-1 does not have associated host urls.
+                    statusCode: 400
               schema:
                 additionalProperties: false
                 description: Generic Error
@@ -47628,10 +47651,17 @@ paths:
                 required:
                   - message
                   - attributes
-          description: A bad request.
+          description: Bad Request
         '404':
           content:
             application/json:
+              examples:
+                notFoundExample:
+                  description: No Fleet Server host was found with the given ID
+                  value:
+                    error: Not Found
+                    message: The requested host id fleet-server-host-id-1 does not exist.
+                    statusCode: 404
               schema:
                 additionalProperties: false
                 description: Generic Error
@@ -47649,7 +47679,7 @@ paths:
                 required:
                   - message
                   - attributes
-          description: Not found.
+          description: Not Found
       summary: Check Fleet Server health
       tags:
         - Fleet internals
@@ -65481,6 +65511,7 @@ paths:
                             type: object
                             properties:
                               description:
+                                default: ''
                                 type: string
                               esql:
                                 type: object
@@ -65504,10 +65535,9 @@ paths:
                                 minLength: 1
                                 type: string
                             required:
-                              - id
                               - title
-                              - description
                               - esql
+                              - id
                         required:
                           - index
                       - type: object
@@ -81794,6 +81824,12 @@ components:
                 description: A non-empty string.
                 minLength: 1
                 type: string
+              type:
+                default: match
+                enum:
+                  - match
+                  - stats
+                type: string
             required:
               - id
               - title
@@ -81958,6 +81994,10 @@ components:
         - additionalProperties: false
           type: object
           properties:
+            else:
+              items:
+                $ref: '#/components/schemas/Kibana_HTTP_APIs_StreamlangStep'
+              type: array
             steps:
               items:
                 $ref: '#/components/schemas/Kibana_HTTP_APIs_StreamlangStep'
@@ -90935,6 +90975,12 @@ components:
                 description: A non-empty string.
                 minLength: 1
                 type: string
+              type:
+                default: match
+                enum:
+                  - match
+                  - stats
+                type: string
             required:
               - id
               - title
@@ -93373,6 +93419,12 @@ components:
               title:
                 description: A non-empty string.
                 minLength: 1
+                type: string
+              type:
+                default: match
+                enum:
+                  - match
+                  - stats
                 type: string
             required:
               - id
@@ -107123,6 +107175,7 @@ components:
           type: string
         criticality:
           $ref: '#/components/schemas/Security_Entity_Analytics_API_AssetCriticalityLevel'
+          nullable: true
         environment:
           type: string
         id:
