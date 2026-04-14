@@ -281,10 +281,18 @@ export default function (program) {
       .option(
         '--no-uiam',
         'Prevents configuring Kibana with Universal Identity and Access Management (UIAM) support when running in serverless project mode.'
+      )
+      .option(
+        '--mem-profile',
+        'Write server process memory samples to kibana-memory-profile-<timestamp>.csv in cwd (5 min, 1 Hz). Same as KBN_MEM_PROFILE=1.'
       );
   }
 
   command.action(async function (opts) {
+    if (opts.memProfile) {
+      process.env.KBN_MEM_PROFILE = '1';
+    }
+
     const unknownOptions = this.getUnknownOptions();
     const configs = compileConfigStack({
       configOverrides: opts.config,
