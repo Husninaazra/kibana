@@ -134,6 +134,20 @@ export const connectorTypeResponseSchema = schema.object({
       description: 'The source of the connector type definition.',
     },
   }),
+  select_message: schema.maybe(
+    schema.string({
+      meta: {
+        description: 'A message shown when selecting this connector type.',
+      },
+    })
+  ),
+  is_experimental: schema.maybe(
+    schema.boolean({
+      meta: {
+        description: 'When true, the connector type is a technical preview in the UI.',
+      },
+    })
+  ),
 });
 
 export const getAllConnectorTypesResponseSchema = schema.arrayOf(connectorTypeResponseSchema);

@@ -10,11 +10,11 @@ import type { TriggersAndActionsUIPublicPluginSetup } from '@kbn/triggers-action
 import type { ActionsPublicPluginSetup } from '@kbn/actions-plugin/public';
 import type { ConfigSchema as StackConnectorsConfigType } from '../server/config';
 import { registerConnectorTypes } from './connector_types';
+import { registerConnectorTypesFromSpecs } from './connector_types_from_spec/register_from_spec';
 import { ExperimentalFeaturesService } from './common/experimental_features_service';
 import type { ExperimentalFeatures } from '../common/experimental_features';
 import { parseExperimentalConfigValue } from '../common/experimental_features';
 import { ConfigService } from './common/config_service';
-import { registerConnectorTypesFromSpecs } from './connector_types_from_spec';
 
 export type Setup = void;
 export type Start = void;

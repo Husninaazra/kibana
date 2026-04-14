@@ -6,7 +6,6 @@
  */
 
 import type { ConnectorSpec } from '@kbn/connector-specs';
-
 import { generateSecretsSchemaFromSpec, getSchemaForAuthType } from '@kbn/connector-specs/src/lib';
 import type { ActionTypeSecrets, ValidatorType, ValidatorServices } from '../../types';
 import type { ActionsConfigurationUtilities } from '../../actions_config';
