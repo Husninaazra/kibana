@@ -4,4 +4,4 @@ set -euo pipefail
 
 source .buildkite/scripts/steps/functional/common.sh
 
-ts-node .buildkite/scripts/steps/scout_vrt/publish_main_baselines.ts
+ts-node --transpile-only .buildkite/scripts/steps/scout_vrt/publish_main_baselines.ts

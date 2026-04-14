@@ -71,7 +71,7 @@ const ensureScoutConfigDiscovery = () => {
   ]);
 
   console.log('--- Discovering Scout Playwright configs for VRT baseline publishing');
-  runNodeScript(path.join(REPO_ROOT, 'scripts', 'scout'), [
+  runNodeScript(path.join(REPO_ROOT, 'scripts', 'scout.js'), [
     'discover-playwright-configs',
     '--include-custom-servers',
     '--save',
@@ -154,7 +154,7 @@ const uploadPublishRoot = (publishRoot: string, commitSha: string) => {
   try {
     process.chdir(publishRoot);
     execFileSync(
-      '/bin/zsh',
+      '/bin/bash',
       [
         '-lc',
         [
@@ -229,9 +229,19 @@ const main = async () => {
     return;
   }
 
-  const runManifests = plan.map((group) =>
-    runTargetBaselineGroup(group, buildId, kibanaInstallDir)
-  );
+  const esDataDir = path.join(REPO_ROOT, '.es');
+
+  const runManifests = plan.map((group) => {
+    const manifest = runTargetBaselineGroup(group, buildId, kibanaInstallDir);
+
+    // Clean ES data between groups to prevent disk exhaustion on CI agents
+    if (fs.existsSync(esDataDir)) {
+      console.log('--- Cleaning ES data directory between VRT baseline groups');
+      fs.rmSync(esDataDir, { recursive: true, force: true });
+    }
+
+    return manifest;
+  });
   const publishRoot = stageBundles(runManifests, commitSha);
   uploadPublishRoot(publishRoot, commitSha);
 };

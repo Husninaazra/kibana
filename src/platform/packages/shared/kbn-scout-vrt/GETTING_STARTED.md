@@ -134,7 +134,7 @@ The package manifest tells you:
 
 Publishing to remote storage is intentionally handled by CI, not by the local runtime. The on-merge baseline publisher reruns the same baseline-update mode on merged `main`, then packages and uploads the resulting baselines plus manifests.
 
-See [CI_INTEGRATION.md](/Users/clint/Projects/kibana.worktrees/scout-vrt/src/platform/packages/shared/kbn-scout-vrt/CI_INTEGRATION.md) for:
+See [CI_INTEGRATION.md](CI_INTEGRATION.md) for:
 
 - the Buildkite step that publishes canonical `main` baselines
 - the published GCS layout

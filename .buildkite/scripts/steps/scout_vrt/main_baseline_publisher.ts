@@ -162,7 +162,15 @@ export const buildMainBaselineRunPlan = (
       };
 
       if (existingGroup) {
-        existingGroup.selections.push(plannedSelection);
+        const existing = existingGroup.selections.find(
+          (s) => s.configPath === plannedSelection.configPath
+        );
+        if (existing) {
+          const merged = new Set([...existing.visualTestFiles, ...plannedSelection.visualTestFiles]);
+          existing.visualTestFiles = Array.from(merged).sort((a, b) => a.localeCompare(b));
+        } else {
+          existingGroup.selections.push(plannedSelection);
+        }
         continue;
       }
 
@@ -227,6 +235,7 @@ export const createVisualBaselineBundles = (
     if (existingBundle) {
       existingBundle.packageManifests.push(packageManifest);
       existingBundle.imagePaths.push(...packageManifest.results.map(({ imagePath }) => imagePath));
+      existingBundle.runManifest.packages.push(pkg);
       continue;
     }
 
