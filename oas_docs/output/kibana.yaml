@@ -46327,9 +46327,8 @@ paths:
                         - type: string
                         - type: number
                         - type: boolean
-                        - enum:
-                            - null
                         - {}
+                      nullable: true
                     maxItems: 2
                     type: array
                   total:
@@ -47903,7 +47902,7 @@ paths:
 
         Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
 
-        [Required authorization] Route required privileges: fleet-agents-all AND fleet-agent-policies-all AND fleet-settings-all.
+        Rotate the key pair used by Fleet to sign messages sent to Elastic Agents. This operation is irreversible and requires all agents in the Fleet to be re-enrolled after rotation. You must explicitly acknowledge the risk by passing `acknowledge=true` as a query parameter.<br/><br/>[Required authorization] Route required privileges: fleet-agents-all AND fleet-agent-policies-all AND fleet-settings-all.
       operationId: post-fleet-message-signing-service-rotate-key-pair
       parameters:
         - description: A required header to protect against CSRF attacks
@@ -47923,6 +47922,11 @@ paths:
         '200':
           content:
             application/json:
+              examples:
+                rotateKeyPairSuccessExample:
+                  description: The key pair was rotated. All agents must be re-enrolled to receive the new signing key.
+                  value:
+                    message: Key pair rotated successfully.
               schema:
                 additionalProperties: false
                 type: object
@@ -47931,10 +47935,17 @@ paths:
                     type: string
                 required:
                   - message
-          description: 'OK: A successful request.'
+          description: Key pair rotated successfully
         '400':
           content:
             application/json:
+              examples:
+                acknowledgeRequiredExample:
+                  description: Request was rejected because the acknowledge query parameter was not set to true
+                  value:
+                    error: Bad Request
+                    message: 'Warning: this API will cause a key pair to rotate and should not be necessary in normal operation.  If you proceed, you may need to reinstall Agents in your network. You must acknowledge the risks of rotating the key pair with acknowledge=true in the request parameters.  For more information, reach out to your administrator.'
+                    statusCode: 400
               schema:
                 additionalProperties: false
                 description: Generic Error
@@ -47952,10 +47963,17 @@ paths:
                 required:
                   - message
                   - attributes
-          description: A bad request.
+          description: Bad Request
         '500':
           content:
             application/json:
+              examples:
+                serviceUnavailableExample:
+                  description: The message signing service is not available
+                  value:
+                    error: Internal Server Error
+                    message: Failed to rotate key pair. Message signing service is unavailable!
+                    statusCode: 500
               schema:
                 additionalProperties: false
                 description: Generic Error
@@ -47973,7 +47991,7 @@ paths:
                 required:
                   - message
                   - attributes
-          description: An internal server error.
+          description: Internal Server Error
       summary: Rotate a Fleet message signing key pair
       tags:
         - Message Signing Service
@@ -64140,26 +64158,12 @@ paths:
               - copySavedObjectsIntoSpace
               - shareSavedObjectsIntoSpace
             type: string
-        - description: When enabled, the API returns any spaces that the user is authorized to access in any capacity and each space will contain the purposes for which the user is authorized. This can be useful to determine which spaces a user can read but not take a specific action in. If the security plugin is not enabled, this parameter has no effect, since no authorization checks take place. This parameter cannot be used in with the `purpose` parameter.
+        - description: When enabled, the API returns any spaces the user is authorized to access in any capacity, each including the purposes for which the user is authorized. This is useful for identifying spaces the user can read but is not authorized for a given purpose. Without the security plugin, this parameter has no effect, because no authorization checks are performed. This parameter cannot be used together with the `purpose` parameter.
           in: query
           name: include_authorized_purposes
-          required: true
+          required: false
           schema:
-            anyOf:
-              - items: {}
-                type: array
-              - type: boolean
-              - type: number
-              - type: object
-              - type: string
-            nullable: true
-            oneOf:
-              - enum:
-                  - false
-                type: boolean
-                x-oas-optional: true
-              - type: boolean
-                x-oas-optional: true
+            type: boolean
       responses:
         '200':
           description: Indicates a successful call.
@@ -65511,6 +65515,7 @@ paths:
                             type: object
                             properties:
                               description:
+                                default: ''
                                 type: string
                               esql:
                                 type: object
@@ -65534,10 +65539,9 @@ paths:
                                 minLength: 1
                                 type: string
                             required:
-                              - id
                               - title
-                              - description
                               - esql
+                              - id
                         required:
                           - index
                       - type: object
@@ -81824,6 +81828,12 @@ components:
                 description: A non-empty string.
                 minLength: 1
                 type: string
+              type:
+                default: match
+                enum:
+                  - match
+                  - stats
+                type: string
             required:
               - id
               - title
@@ -88770,72 +88780,13 @@ components:
                         - id
                     - type: string
         shipper:
-          additionalProperties: false
+          allOf:
+            - $ref: '#/components/schemas/Kibana_HTTP_APIs_output_shipper'
           nullable: true
-          type: object
-          properties:
-            compression_level:
-              nullable: true
-              type: number
-            disk_queue_compression_enabled:
-              nullable: true
-              type: boolean
-            disk_queue_enabled:
-              default: false
-              nullable: true
-              type: boolean
-            disk_queue_encryption_enabled:
-              nullable: true
-              type: boolean
-            disk_queue_max_size:
-              nullable: true
-              type: number
-            disk_queue_path:
-              nullable: true
-              type: string
-            loadbalance:
-              nullable: true
-              type: boolean
-            max_batch_bytes:
-              nullable: true
-              type: number
-            mem_queue_events:
-              nullable: true
-              type: number
-            queue_flush_timeout:
-              nullable: true
-              type: number
-          required:
-            - disk_queue_path
-            - disk_queue_max_size
-            - disk_queue_encryption_enabled
-            - disk_queue_compression_enabled
-            - compression_level
-            - loadbalance
-            - mem_queue_events
-            - queue_flush_timeout
-            - max_batch_bytes
         ssl:
-          additionalProperties: false
+          allOf:
+            - $ref: '#/components/schemas/Kibana_HTTP_APIs_output_ssl'
           nullable: true
-          type: object
-          properties:
-            certificate:
-              type: string
-            certificate_authorities:
-              items:
-                type: string
-              maxItems: 10
-              type: array
-            key:
-              type: string
-            verification_mode:
-              enum:
-                - full
-                - none
-                - certificate
-                - strict
-              type: string
         type:
           enum:
             - elasticsearch
@@ -88882,35 +88833,15 @@ components:
             - none
           type: string
         compression_level:
-          anyOf:
-            - items: {}
-              type: array
-            - type: boolean
-            - type: number
-            - type: object
-            - type: string
-          nullable: true
-          oneOf:
-            - type: number
-            - not: {}
+          type: number
         config_yaml:
           nullable: true
           type: string
         connection_type:
-          anyOf:
-            - items: {}
-              type: array
-            - type: boolean
-            - type: number
-            - type: object
-            - type: string
-          nullable: true
-          oneOf:
-            - enum:
-                - plaintext
-                - encryption
-              type: string
-            - not: {}
+          enum:
+            - plaintext
+            - encryption
+          type: string
         hash:
           additionalProperties: false
           type: object
@@ -88965,27 +88896,8 @@ components:
             - hash
           type: string
         password:
-          anyOf:
-            - items: {}
-              type: array
-            - type: boolean
-            - type: number
-            - type: object
-            - type: string
           nullable: true
-          oneOf:
-            - not: {}
-            - anyOf:
-                - items: {}
-                  type: array
-                - type: boolean
-                - type: number
-                - type: object
-                - type: string
-              nullable: true
-              oneOf:
-                - type: string
-                - not: {}
+          type: string
         proxy_id:
           nullable: true
           type: string
@@ -89053,72 +88965,13 @@ components:
               required:
                 - key
         shipper:
-          additionalProperties: false
+          allOf:
+            - $ref: '#/components/schemas/Kibana_HTTP_APIs_output_shipper'
           nullable: true
-          type: object
-          properties:
-            compression_level:
-              nullable: true
-              type: number
-            disk_queue_compression_enabled:
-              nullable: true
-              type: boolean
-            disk_queue_enabled:
-              default: false
-              nullable: true
-              type: boolean
-            disk_queue_encryption_enabled:
-              nullable: true
-              type: boolean
-            disk_queue_max_size:
-              nullable: true
-              type: number
-            disk_queue_path:
-              nullable: true
-              type: string
-            loadbalance:
-              nullable: true
-              type: boolean
-            max_batch_bytes:
-              nullable: true
-              type: number
-            mem_queue_events:
-              nullable: true
-              type: number
-            queue_flush_timeout:
-              nullable: true
-              type: number
-          required:
-            - disk_queue_path
-            - disk_queue_max_size
-            - disk_queue_encryption_enabled
-            - disk_queue_compression_enabled
-            - compression_level
-            - loadbalance
-            - mem_queue_events
-            - queue_flush_timeout
-            - max_batch_bytes
         ssl:
-          additionalProperties: false
+          allOf:
+            - $ref: '#/components/schemas/Kibana_HTTP_APIs_output_ssl'
           nullable: true
-          type: object
-          properties:
-            certificate:
-              type: string
-            certificate_authorities:
-              items:
-                type: string
-              maxItems: 10
-              type: array
-            key:
-              type: string
-            verification_mode:
-              enum:
-                - full
-                - none
-                - certificate
-                - strict
-              type: string
         timeout:
           type: number
         topic:
@@ -89128,28 +88981,15 @@ components:
             - kafka
           type: string
         username:
-          anyOf:
-            - items: {}
-              type: array
-            - type: boolean
-            - type: number
-            - type: object
-            - type: string
           nullable: true
-          oneOf:
-            - type: string
-            - not: {}
+          type: string
         version:
           type: string
       required:
         - name
         - type
         - hosts
-        - compression_level
         - auth_type
-        - connection_type
-        - username
-        - password
       title: new_output_kafka
       type: object
     Kibana_HTTP_APIs_new_output_logstash:
@@ -89216,72 +89056,13 @@ components:
                         - id
                     - type: string
         shipper:
-          additionalProperties: false
+          allOf:
+            - $ref: '#/components/schemas/Kibana_HTTP_APIs_output_shipper'
           nullable: true
-          type: object
-          properties:
-            compression_level:
-              nullable: true
-              type: number
-            disk_queue_compression_enabled:
-              nullable: true
-              type: boolean
-            disk_queue_enabled:
-              default: false
-              nullable: true
-              type: boolean
-            disk_queue_encryption_enabled:
-              nullable: true
-              type: boolean
-            disk_queue_max_size:
-              nullable: true
-              type: number
-            disk_queue_path:
-              nullable: true
-              type: string
-            loadbalance:
-              nullable: true
-              type: boolean
-            max_batch_bytes:
-              nullable: true
-              type: number
-            mem_queue_events:
-              nullable: true
-              type: number
-            queue_flush_timeout:
-              nullable: true
-              type: number
-          required:
-            - disk_queue_path
-            - disk_queue_max_size
-            - disk_queue_encryption_enabled
-            - disk_queue_compression_enabled
-            - compression_level
-            - loadbalance
-            - mem_queue_events
-            - queue_flush_timeout
-            - max_batch_bytes
         ssl:
-          additionalProperties: false
+          allOf:
+            - $ref: '#/components/schemas/Kibana_HTTP_APIs_output_ssl'
           nullable: true
-          type: object
-          properties:
-            certificate:
-              type: string
-            certificate_authorities:
-              items:
-                type: string
-              maxItems: 10
-              type: array
-            key:
-              type: string
-            verification_mode:
-              enum:
-                - full
-                - none
-                - certificate
-                - strict
-              type: string
         type:
           enum:
             - logstash
@@ -89386,72 +89167,13 @@ components:
           nullable: true
           type: string
         shipper:
-          additionalProperties: false
+          allOf:
+            - $ref: '#/components/schemas/Kibana_HTTP_APIs_output_shipper'
           nullable: true
-          type: object
-          properties:
-            compression_level:
-              nullable: true
-              type: number
-            disk_queue_compression_enabled:
-              nullable: true
-              type: boolean
-            disk_queue_enabled:
-              default: false
-              nullable: true
-              type: boolean
-            disk_queue_encryption_enabled:
-              nullable: true
-              type: boolean
-            disk_queue_max_size:
-              nullable: true
-              type: number
-            disk_queue_path:
-              nullable: true
-              type: string
-            loadbalance:
-              nullable: true
-              type: boolean
-            max_batch_bytes:
-              nullable: true
-              type: number
-            mem_queue_events:
-              nullable: true
-              type: number
-            queue_flush_timeout:
-              nullable: true
-              type: number
-          required:
-            - disk_queue_path
-            - disk_queue_max_size
-            - disk_queue_encryption_enabled
-            - disk_queue_compression_enabled
-            - compression_level
-            - loadbalance
-            - mem_queue_events
-            - queue_flush_timeout
-            - max_batch_bytes
         ssl:
-          additionalProperties: false
+          allOf:
+            - $ref: '#/components/schemas/Kibana_HTTP_APIs_output_ssl'
           nullable: true
-          type: object
-          properties:
-            certificate:
-              type: string
-            certificate_authorities:
-              items:
-                type: string
-              maxItems: 10
-              type: array
-            key:
-              type: string
-            verification_mode:
-              enum:
-                - full
-                - none
-                - certificate
-                - strict
-              type: string
         sync_integrations:
           type: boolean
         sync_uninstalled_integrations:
@@ -90235,72 +89957,13 @@ components:
                         - id
                     - type: string
         shipper:
-          additionalProperties: true
+          allOf:
+            - $ref: '#/components/schemas/Kibana_HTTP_APIs_output_shipper'
           nullable: true
-          type: object
-          properties:
-            compression_level:
-              nullable: true
-              type: number
-            disk_queue_compression_enabled:
-              nullable: true
-              type: boolean
-            disk_queue_enabled:
-              default: false
-              nullable: true
-              type: boolean
-            disk_queue_encryption_enabled:
-              nullable: true
-              type: boolean
-            disk_queue_max_size:
-              nullable: true
-              type: number
-            disk_queue_path:
-              nullable: true
-              type: string
-            loadbalance:
-              nullable: true
-              type: boolean
-            max_batch_bytes:
-              nullable: true
-              type: number
-            mem_queue_events:
-              nullable: true
-              type: number
-            queue_flush_timeout:
-              nullable: true
-              type: number
-          required:
-            - disk_queue_path
-            - disk_queue_max_size
-            - disk_queue_encryption_enabled
-            - disk_queue_compression_enabled
-            - compression_level
-            - loadbalance
-            - mem_queue_events
-            - queue_flush_timeout
-            - max_batch_bytes
         ssl:
-          additionalProperties: true
+          allOf:
+            - $ref: '#/components/schemas/Kibana_HTTP_APIs_output_ssl'
           nullable: true
-          type: object
-          properties:
-            certificate:
-              type: string
-            certificate_authorities:
-              items:
-                type: string
-              maxItems: 10
-              type: array
-            key:
-              type: string
-            verification_mode:
-              enum:
-                - full
-                - none
-                - certificate
-                - strict
-              type: string
         type:
           enum:
             - elasticsearch
@@ -90347,35 +90010,15 @@ components:
             - none
           type: string
         compression_level:
-          anyOf:
-            - items: {}
-              type: array
-            - type: boolean
-            - type: number
-            - type: object
-            - type: string
-          nullable: true
-          oneOf:
-            - type: number
-            - not: {}
+          type: number
         config_yaml:
           nullable: true
           type: string
         connection_type:
-          anyOf:
-            - items: {}
-              type: array
-            - type: boolean
-            - type: number
-            - type: object
-            - type: string
-          nullable: true
-          oneOf:
-            - enum:
-                - plaintext
-                - encryption
-              type: string
-            - not: {}
+          enum:
+            - plaintext
+            - encryption
+          type: string
         hash:
           additionalProperties: true
           type: object
@@ -90430,27 +90073,8 @@ components:
             - hash
           type: string
         password:
-          anyOf:
-            - items: {}
-              type: array
-            - type: boolean
-            - type: number
-            - type: object
-            - type: string
           nullable: true
-          oneOf:
-            - not: {}
-            - anyOf:
-                - items: {}
-                  type: array
-                - type: boolean
-                - type: number
-                - type: object
-                - type: string
-              nullable: true
-              oneOf:
-                - type: string
-                - not: {}
+          type: string
         proxy_id:
           nullable: true
           type: string
@@ -90518,72 +90142,13 @@ components:
               required:
                 - key
         shipper:
-          additionalProperties: true
+          allOf:
+            - $ref: '#/components/schemas/Kibana_HTTP_APIs_output_shipper'
           nullable: true
-          type: object
-          properties:
-            compression_level:
-              nullable: true
-              type: number
-            disk_queue_compression_enabled:
-              nullable: true
-              type: boolean
-            disk_queue_enabled:
-              default: false
-              nullable: true
-              type: boolean
-            disk_queue_encryption_enabled:
-              nullable: true
-              type: boolean
-            disk_queue_max_size:
-              nullable: true
-              type: number
-            disk_queue_path:
-              nullable: true
-              type: string
-            loadbalance:
-              nullable: true
-              type: boolean
-            max_batch_bytes:
-              nullable: true
-              type: number
-            mem_queue_events:
-              nullable: true
-              type: number
-            queue_flush_timeout:
-              nullable: true
-              type: number
-          required:
-            - disk_queue_path
-            - disk_queue_max_size
-            - disk_queue_encryption_enabled
-            - disk_queue_compression_enabled
-            - compression_level
-            - loadbalance
-            - mem_queue_events
-            - queue_flush_timeout
-            - max_batch_bytes
         ssl:
-          additionalProperties: true
+          allOf:
+            - $ref: '#/components/schemas/Kibana_HTTP_APIs_output_ssl'
           nullable: true
-          type: object
-          properties:
-            certificate:
-              type: string
-            certificate_authorities:
-              items:
-                type: string
-              maxItems: 10
-              type: array
-            key:
-              type: string
-            verification_mode:
-              enum:
-                - full
-                - none
-                - certificate
-                - strict
-              type: string
         timeout:
           type: number
         topic:
@@ -90593,28 +90158,15 @@ components:
             - kafka
           type: string
         username:
-          anyOf:
-            - items: {}
-              type: array
-            - type: boolean
-            - type: number
-            - type: object
-            - type: string
           nullable: true
-          oneOf:
-            - type: string
-            - not: {}
+          type: string
         version:
           type: string
       required:
         - name
         - type
         - hosts
-        - compression_level
         - auth_type
-        - connection_type
-        - username
-        - password
       title: output_kafka
       type: object
     Kibana_HTTP_APIs_output_logstash:
@@ -90681,72 +90233,13 @@ components:
                         - id
                     - type: string
         shipper:
-          additionalProperties: true
+          allOf:
+            - $ref: '#/components/schemas/Kibana_HTTP_APIs_output_shipper'
           nullable: true
-          type: object
-          properties:
-            compression_level:
-              nullable: true
-              type: number
-            disk_queue_compression_enabled:
-              nullable: true
-              type: boolean
-            disk_queue_enabled:
-              default: false
-              nullable: true
-              type: boolean
-            disk_queue_encryption_enabled:
-              nullable: true
-              type: boolean
-            disk_queue_max_size:
-              nullable: true
-              type: number
-            disk_queue_path:
-              nullable: true
-              type: string
-            loadbalance:
-              nullable: true
-              type: boolean
-            max_batch_bytes:
-              nullable: true
-              type: number
-            mem_queue_events:
-              nullable: true
-              type: number
-            queue_flush_timeout:
-              nullable: true
-              type: number
-          required:
-            - disk_queue_path
-            - disk_queue_max_size
-            - disk_queue_encryption_enabled
-            - disk_queue_compression_enabled
-            - compression_level
-            - loadbalance
-            - mem_queue_events
-            - queue_flush_timeout
-            - max_batch_bytes
         ssl:
-          additionalProperties: true
+          allOf:
+            - $ref: '#/components/schemas/Kibana_HTTP_APIs_output_ssl'
           nullable: true
-          type: object
-          properties:
-            certificate:
-              type: string
-            certificate_authorities:
-              items:
-                type: string
-              maxItems: 10
-              type: array
-            key:
-              type: string
-            verification_mode:
-              enum:
-                - full
-                - none
-                - certificate
-                - strict
-              type: string
         type:
           enum:
             - logstash
@@ -90851,72 +90344,13 @@ components:
           nullable: true
           type: string
         shipper:
-          additionalProperties: true
+          allOf:
+            - $ref: '#/components/schemas/Kibana_HTTP_APIs_output_shipper'
           nullable: true
-          type: object
-          properties:
-            compression_level:
-              nullable: true
-              type: number
-            disk_queue_compression_enabled:
-              nullable: true
-              type: boolean
-            disk_queue_enabled:
-              default: false
-              nullable: true
-              type: boolean
-            disk_queue_encryption_enabled:
-              nullable: true
-              type: boolean
-            disk_queue_max_size:
-              nullable: true
-              type: number
-            disk_queue_path:
-              nullable: true
-              type: string
-            loadbalance:
-              nullable: true
-              type: boolean
-            max_batch_bytes:
-              nullable: true
-              type: number
-            mem_queue_events:
-              nullable: true
-              type: number
-            queue_flush_timeout:
-              nullable: true
-              type: number
-          required:
-            - disk_queue_path
-            - disk_queue_max_size
-            - disk_queue_encryption_enabled
-            - disk_queue_compression_enabled
-            - compression_level
-            - loadbalance
-            - mem_queue_events
-            - queue_flush_timeout
-            - max_batch_bytes
         ssl:
-          additionalProperties: true
+          allOf:
+            - $ref: '#/components/schemas/Kibana_HTTP_APIs_output_ssl'
           nullable: true
-          type: object
-          properties:
-            certificate:
-              type: string
-            certificate_authorities:
-              items:
-                type: string
-              maxItems: 10
-              type: array
-            key:
-              type: string
-            verification_mode:
-              enum:
-                - full
-                - none
-                - certificate
-                - strict
-              type: string
         sync_integrations:
           type: boolean
         sync_uninstalled_integrations:
@@ -90933,6 +90367,73 @@ components:
         - type
         - hosts
       title: output_remote_elasticsearch
+      type: object
+    Kibana_HTTP_APIs_output_shipper:
+      additionalProperties: true
+      properties:
+        compression_level:
+          nullable: true
+          type: number
+        disk_queue_compression_enabled:
+          nullable: true
+          type: boolean
+        disk_queue_enabled:
+          default: false
+          nullable: true
+          type: boolean
+        disk_queue_encryption_enabled:
+          nullable: true
+          type: boolean
+        disk_queue_max_size:
+          nullable: true
+          type: number
+        disk_queue_path:
+          nullable: true
+          type: string
+        loadbalance:
+          nullable: true
+          type: boolean
+        max_batch_bytes:
+          nullable: true
+          type: number
+        mem_queue_events:
+          nullable: true
+          type: number
+        queue_flush_timeout:
+          nullable: true
+          type: number
+      required:
+        - disk_queue_path
+        - disk_queue_max_size
+        - disk_queue_encryption_enabled
+        - disk_queue_compression_enabled
+        - compression_level
+        - loadbalance
+        - mem_queue_events
+        - queue_flush_timeout
+        - max_batch_bytes
+      title: output_shipper
+      type: object
+    Kibana_HTTP_APIs_output_ssl:
+      additionalProperties: true
+      properties:
+        certificate:
+          type: string
+        certificate_authorities:
+          items:
+            type: string
+          maxItems: 10
+          type: array
+        key:
+          type: string
+        verification_mode:
+          enum:
+            - full
+            - none
+            - certificate
+            - strict
+          type: string
+      title: output_ssl
       type: object
     Kibana_HTTP_APIs_QueryStreamUpsertRequest:
       additionalProperties: false
@@ -90968,6 +90469,12 @@ components:
               title:
                 description: A non-empty string.
                 minLength: 1
+                type: string
+              type:
+                default: match
+                enum:
+                  - match
+                  - stats
                 type: string
             required:
               - id
@@ -92693,72 +92200,13 @@ components:
                         - id
                     - type: string
         shipper:
-          additionalProperties: false
+          allOf:
+            - $ref: '#/components/schemas/Kibana_HTTP_APIs_output_shipper'
           nullable: true
-          type: object
-          properties:
-            compression_level:
-              nullable: true
-              type: number
-            disk_queue_compression_enabled:
-              nullable: true
-              type: boolean
-            disk_queue_enabled:
-              default: false
-              nullable: true
-              type: boolean
-            disk_queue_encryption_enabled:
-              nullable: true
-              type: boolean
-            disk_queue_max_size:
-              nullable: true
-              type: number
-            disk_queue_path:
-              nullable: true
-              type: string
-            loadbalance:
-              nullable: true
-              type: boolean
-            max_batch_bytes:
-              nullable: true
-              type: number
-            mem_queue_events:
-              nullable: true
-              type: number
-            queue_flush_timeout:
-              nullable: true
-              type: number
-          required:
-            - disk_queue_path
-            - disk_queue_max_size
-            - disk_queue_encryption_enabled
-            - disk_queue_compression_enabled
-            - compression_level
-            - loadbalance
-            - mem_queue_events
-            - queue_flush_timeout
-            - max_batch_bytes
         ssl:
-          additionalProperties: false
+          allOf:
+            - $ref: '#/components/schemas/Kibana_HTTP_APIs_output_ssl'
           nullable: true
-          type: object
-          properties:
-            certificate:
-              type: string
-            certificate_authorities:
-              items:
-                type: string
-              maxItems: 10
-              type: array
-            key:
-              type: string
-            verification_mode:
-              enum:
-                - full
-                - none
-                - certificate
-                - strict
-              type: string
         type:
           enum:
             - elasticsearch
@@ -92801,35 +92249,15 @@ components:
             - none
           type: string
         compression_level:
-          anyOf:
-            - items: {}
-              type: array
-            - type: boolean
-            - type: number
-            - type: object
-            - type: string
-          nullable: true
-          oneOf:
-            - type: number
-            - not: {}
+          type: number
         config_yaml:
           nullable: true
           type: string
         connection_type:
-          anyOf:
-            - items: {}
-              type: array
-            - type: boolean
-            - type: number
-            - type: object
-            - type: string
-          nullable: true
-          oneOf:
-            - enum:
-                - plaintext
-                - encryption
-              type: string
-            - not: {}
+          enum:
+            - plaintext
+            - encryption
+          type: string
         hash:
           additionalProperties: false
           type: object
@@ -92884,27 +92312,8 @@ components:
             - hash
           type: string
         password:
-          anyOf:
-            - items: {}
-              type: array
-            - type: boolean
-            - type: number
-            - type: object
-            - type: string
           nullable: true
-          oneOf:
-            - not: {}
-            - anyOf:
-                - items: {}
-                  type: array
-                - type: boolean
-                - type: number
-                - type: object
-                - type: string
-              nullable: true
-              oneOf:
-                - type: string
-                - not: {}
+          type: string
         proxy_id:
           nullable: true
           type: string
@@ -92972,72 +92381,13 @@ components:
               required:
                 - key
         shipper:
-          additionalProperties: false
+          allOf:
+            - $ref: '#/components/schemas/Kibana_HTTP_APIs_output_shipper'
           nullable: true
-          type: object
-          properties:
-            compression_level:
-              nullable: true
-              type: number
-            disk_queue_compression_enabled:
-              nullable: true
-              type: boolean
-            disk_queue_enabled:
-              default: false
-              nullable: true
-              type: boolean
-            disk_queue_encryption_enabled:
-              nullable: true
-              type: boolean
-            disk_queue_max_size:
-              nullable: true
-              type: number
-            disk_queue_path:
-              nullable: true
-              type: string
-            loadbalance:
-              nullable: true
-              type: boolean
-            max_batch_bytes:
-              nullable: true
-              type: number
-            mem_queue_events:
-              nullable: true
-              type: number
-            queue_flush_timeout:
-              nullable: true
-              type: number
-          required:
-            - disk_queue_path
-            - disk_queue_max_size
-            - disk_queue_encryption_enabled
-            - disk_queue_compression_enabled
-            - compression_level
-            - loadbalance
-            - mem_queue_events
-            - queue_flush_timeout
-            - max_batch_bytes
         ssl:
-          additionalProperties: false
+          allOf:
+            - $ref: '#/components/schemas/Kibana_HTTP_APIs_output_ssl'
           nullable: true
-          type: object
-          properties:
-            certificate:
-              type: string
-            certificate_authorities:
-              items:
-                type: string
-              maxItems: 10
-              type: array
-            key:
-              type: string
-            verification_mode:
-              enum:
-                - full
-                - none
-                - certificate
-                - strict
-              type: string
         timeout:
           type: number
         topic:
@@ -93047,25 +92397,12 @@ components:
             - kafka
           type: string
         username:
-          anyOf:
-            - items: {}
-              type: array
-            - type: boolean
-            - type: number
-            - type: object
-            - type: string
           nullable: true
-          oneOf:
-            - type: string
-            - not: {}
+          type: string
         version:
           type: string
       required:
         - name
-        - compression_level
-        - connection_type
-        - username
-        - password
       title: update_output_kafka
       type: object
     Kibana_HTTP_APIs_update_output_logstash:
@@ -93130,72 +92467,13 @@ components:
                         - id
                     - type: string
         shipper:
-          additionalProperties: false
+          allOf:
+            - $ref: '#/components/schemas/Kibana_HTTP_APIs_output_shipper'
           nullable: true
-          type: object
-          properties:
-            compression_level:
-              nullable: true
-              type: number
-            disk_queue_compression_enabled:
-              nullable: true
-              type: boolean
-            disk_queue_enabled:
-              default: false
-              nullable: true
-              type: boolean
-            disk_queue_encryption_enabled:
-              nullable: true
-              type: boolean
-            disk_queue_max_size:
-              nullable: true
-              type: number
-            disk_queue_path:
-              nullable: true
-              type: string
-            loadbalance:
-              nullable: true
-              type: boolean
-            max_batch_bytes:
-              nullable: true
-              type: number
-            mem_queue_events:
-              nullable: true
-              type: number
-            queue_flush_timeout:
-              nullable: true
-              type: number
-          required:
-            - disk_queue_path
-            - disk_queue_max_size
-            - disk_queue_encryption_enabled
-            - disk_queue_compression_enabled
-            - compression_level
-            - loadbalance
-            - mem_queue_events
-            - queue_flush_timeout
-            - max_batch_bytes
         ssl:
-          additionalProperties: false
+          allOf:
+            - $ref: '#/components/schemas/Kibana_HTTP_APIs_output_ssl'
           nullable: true
-          type: object
-          properties:
-            certificate:
-              type: string
-            certificate_authorities:
-              items:
-                type: string
-              maxItems: 10
-              type: array
-            key:
-              type: string
-            verification_mode:
-              enum:
-                - full
-                - none
-                - certificate
-                - strict
-              type: string
         type:
           enum:
             - logstash
@@ -93294,72 +92572,13 @@ components:
           nullable: true
           type: string
         shipper:
-          additionalProperties: false
+          allOf:
+            - $ref: '#/components/schemas/Kibana_HTTP_APIs_output_shipper'
           nullable: true
-          type: object
-          properties:
-            compression_level:
-              nullable: true
-              type: number
-            disk_queue_compression_enabled:
-              nullable: true
-              type: boolean
-            disk_queue_enabled:
-              default: false
-              nullable: true
-              type: boolean
-            disk_queue_encryption_enabled:
-              nullable: true
-              type: boolean
-            disk_queue_max_size:
-              nullable: true
-              type: number
-            disk_queue_path:
-              nullable: true
-              type: string
-            loadbalance:
-              nullable: true
-              type: boolean
-            max_batch_bytes:
-              nullable: true
-              type: number
-            mem_queue_events:
-              nullable: true
-              type: number
-            queue_flush_timeout:
-              nullable: true
-              type: number
-          required:
-            - disk_queue_path
-            - disk_queue_max_size
-            - disk_queue_encryption_enabled
-            - disk_queue_compression_enabled
-            - compression_level
-            - loadbalance
-            - mem_queue_events
-            - queue_flush_timeout
-            - max_batch_bytes
         ssl:
-          additionalProperties: false
+          allOf:
+            - $ref: '#/components/schemas/Kibana_HTTP_APIs_output_ssl'
           nullable: true
-          type: object
-          properties:
-            certificate:
-              type: string
-            certificate_authorities:
-              items:
-                type: string
-              maxItems: 10
-              type: array
-            key:
-              type: string
-            verification_mode:
-              enum:
-                - full
-                - none
-                - certificate
-                - strict
-              type: string
         sync_integrations:
           type: boolean
         sync_uninstalled_integrations:
@@ -93407,6 +92626,12 @@ components:
               title:
                 description: A non-empty string.
                 minLength: 1
+                type: string
+              type:
+                default: match
+                enum:
+                  - match
+                  - stats
                 type: string
             required:
               - id
