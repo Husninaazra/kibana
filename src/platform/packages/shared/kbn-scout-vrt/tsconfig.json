@@ -14,9 +14,9 @@
     "target/**/*"
   ],
   "kbn_references": [
+    "@kbn/dev-cli-errors",
+    "@kbn/repo-info",
     "@kbn/scout",
-    "@kbn/scout-reporting",
-    "@kbn/scout-info",
-    "@kbn/repo-info"
+    "@kbn/scout-reporting"
   ]
 }
