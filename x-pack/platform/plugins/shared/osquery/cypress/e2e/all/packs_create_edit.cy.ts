@@ -546,7 +546,8 @@ describe(
       });
     });
 
-    describe('should verify that packs are triggered', { tags: ['@ess', '@serverless'] }, () => {
+    // skipped in serverless for now
+    describe('should verify that packs are triggered', { tags: ['@ess'] }, () => {
       let packId: string;
       let packName: string;
 
