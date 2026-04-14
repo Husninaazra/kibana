@@ -6,52 +6,102 @@
  */
 
 import { Observable } from 'rxjs';
+import { getLatestVersion } from '@kbn/agent-builder-common/attachments';
 import type { AgentBuilderPluginStart } from '@kbn/agent-builder-plugin/public';
-import type { DashboardAttachment } from '@kbn/dashboard-agent-common/types';
 import type { DashboardApi } from '@kbn/dashboard-plugin/public';
+import type { DashboardAttachment } from '@kbn/dashboard-agent-common/types';
+import {
+  isDashboardAttachment,
+  dashboardStateToAttachmentData,
+  DASHBOARD_ATTACHMENT_TYPE,
+} from '@kbn/dashboard-agent-common';
+import { v4 as uuidv4 } from 'uuid';
 import { createAgentLiveUpdatesSubscription } from './agent_live_updates_subscription';
 import { createManualChangesSubscription } from './manual_changes_subscription';
 import { createOriginSyncSubscription } from './origin_sync_subscription';
+import { selectDashboardAttachmentForSync } from './select_dashboard_attachment_for_sync';
 
 export interface DashboardAppIntegrationParams {
   agentBuilder: AgentBuilderPluginStart;
   api: DashboardApi;
-  getAttachment: () => DashboardAttachment;
-  getSyncAttachment: (currentSavedObjectId: string | undefined) => DashboardAttachment | undefined;
   checkSavedDashboardExist: (dashboardId: string) => Promise<boolean>;
-  updateOrigin: (origin: string) => Promise<unknown>;
 }
+
+// TODO: when should this be regenerated? when the attachment is added to the conversation?
+const newStableId = uuidv4();
 
 export const registerDashboardAppIntegration = ({
   agentBuilder,
   api,
-  getAttachment,
-  getSyncAttachment,
   checkSavedDashboardExist,
-  updateOrigin,
 }: DashboardAppIntegrationParams): (() => void) => {
-  const originSyncSubscription = createOriginSyncSubscription({
-    api,
-    getAttachment,
-    getSyncAttachment,
-    checkSavedDashboardExist,
-    updateOrigin,
-  });
+  const currentConversationIdRef: { current: string | undefined } = { current: undefined };
+  let dashboardAttachments: undefined | DashboardAttachment[];
+  const getAttachments = (): undefined | DashboardAttachment[] => dashboardAttachments;
+
   const agentLiveUpdatesSubscription = createAgentLiveUpdatesSubscription({
     agentBuilder,
     api,
   });
+
+  const originSyncSubscription = createOriginSyncSubscription({
+    api,
+    checkSavedDashboardExist,
+    getAttachments,
+    updateOrigin: (id: string, origin: string) =>
+      currentConversationIdRef.current
+        ? agentBuilder.updateAttachmentOrigin(currentConversationIdRef.current, id, origin)
+        : undefined,
+  });
+
   const manualChangesSubscription = createManualChangesSubscription({
     agentBuilder,
     api,
-    getAttachment,
-    getSyncAttachment,
+    getSyncAttachment: (currentSavedObjectId: string | undefined) =>
+      selectDashboardAttachmentForSync({
+        attachments: getAttachments(),
+        currentSavedObjectId,
+      }),
+    newStableId,
   });
 
+  const unsubscribeConversationChanges = agentBuilder.subscribeToConversationChanges(
+    ({ id: conversationId, attachments }) => {
+      currentConversationIdRef.current = conversationId;
+      dashboardAttachments = attachments
+        ?.filter(isDashboardAttachment)
+        .flatMap((attachment): DashboardAttachment[] => {
+          const latestVersionData = getLatestVersion(attachment)?.data;
+
+          return latestVersionData
+            ? [
+                {
+                  id: attachment.id,
+                  type: attachment.type,
+                  data: latestVersionData,
+                  origin: attachment.origin,
+                },
+              ]
+            : [];
+        });
+      // if the conversation id is new, attach it the dashboard attachment to the conversation immediately
+      if (!conversationId) {
+        const currentSavedObjectId = api.savedObjectId$.getValue();
+        agentBuilder.addAttachment({
+          id: newStableId,
+          type: DASHBOARD_ATTACHMENT_TYPE,
+          data: dashboardStateToAttachmentData(api.getSerializedState().attributes),
+          origin: currentSavedObjectId,
+        });
+      }
+    }
+  );
+
   return () => {
-    originSyncSubscription.unsubscribe();
     agentLiveUpdatesSubscription.unsubscribe();
+    originSyncSubscription.unsubscribe();
     manualChangesSubscription.unsubscribe();
+    unsubscribeConversationChanges();
   };
 };
 

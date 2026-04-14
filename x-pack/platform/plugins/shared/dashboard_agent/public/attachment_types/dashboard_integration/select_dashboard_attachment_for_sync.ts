@@ -7,19 +7,17 @@
 
 import type { DashboardAttachment } from '@kbn/dashboard-agent-common/types';
 
+// sync with the first attachment linked to the current saved object or the first unsaved attachment
 export const selectDashboardAttachmentForSync = ({
   attachments,
   currentSavedObjectId,
 }: {
-  attachments: readonly DashboardAttachment[];
+  attachments: DashboardAttachment[] | undefined;
   currentSavedObjectId: string | undefined;
 }): DashboardAttachment | undefined => {
-  if (currentSavedObjectId) {
-    return (
-      attachments.find(({ origin }) => origin === currentSavedObjectId) ??
-      (attachments.length === 1 ? attachments[0] : undefined)
-    );
-  }
-
-  return attachments.find(({ origin }) => origin === undefined) ?? attachments.at(0);
+  return attachments
+    ? attachments.find(({ origin }) => origin === currentSavedObjectId) ??
+        attachments.find(({ origin }) => origin === undefined) ??
+        attachments.at(0)
+    : undefined;
 };

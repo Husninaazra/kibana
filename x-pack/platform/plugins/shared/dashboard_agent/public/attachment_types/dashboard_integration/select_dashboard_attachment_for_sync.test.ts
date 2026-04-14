@@ -40,7 +40,7 @@ describe('selectDashboardAttachmentForSync', () => {
       expect(selectedAttachment?.id).toBe('attachment-b');
     });
 
-    it('does not select an unlinked attachment when no origins match', () => {
+    it('falls back to an unlinked attachment when no origins match', () => {
       const selectedAttachment = selectDashboardAttachmentForSync({
         attachments: [
           createAttachment({ id: 'attachment-a', origin: 'dashboard-a' }),
@@ -49,7 +49,7 @@ describe('selectDashboardAttachmentForSync', () => {
         currentSavedObjectId: 'dashboard-c',
       });
 
-      expect(selectedAttachment).toBeUndefined();
+      expect(selectedAttachment?.id).toBe('attachment-b');
     });
 
     it('falls back to the only attachment when there is a single stale-origin attachment', () => {
