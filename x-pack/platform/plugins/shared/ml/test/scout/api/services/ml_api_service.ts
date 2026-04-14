@@ -64,8 +64,12 @@ export const getMlApiService = ({
         });
         for (const job of dfaJobs) {
           log.debug(`[mlApi] Stopping and deleting DFA job: ${job.id}`);
-          await esClient.ml.stopDataFrameAnalytics({ id: job.id, force: true }).catch(() => {});
-          await esClient.ml.deleteDataFrameAnalytics({ id: job.id }).catch(() => {});
+          await esClient.ml.stopDataFrameAnalytics({ id: job.id, force: true }).catch((e) => {
+            log.debug(`[mlApi] Failed to stop DFA job ${job.id}: ${e.message}`);
+          });
+          await esClient.ml.deleteDataFrameAnalytics({ id: job.id }).catch((e) => {
+            log.debug(`[mlApi] Failed to delete DFA job ${job.id}: ${e.message}`);
+          });
         }
 
         // Phase 3: Trained Models — skip internal IDs, force-delete the rest
@@ -80,7 +84,9 @@ export const getMlApiService = ({
           log.debug(`[mlApi] Deleting trained model: ${model.model_id}`);
           await esClient.ml
             .deleteTrainedModel({ model_id: model.model_id, force: true })
-            .catch(() => {});
+            .catch((e) => {
+              log.debug(`[mlApi] Failed to delete trained model ${model.model_id}: ${e.message}`);
+            });
         }
 
         // Sync saved objects to reflect deletions
