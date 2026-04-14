@@ -51,6 +51,9 @@ export type EndpointGetActionsStatusRequestQuery = z.infer<
   typeof EndpointGetActionsStatusRequestQuery
 >;
 export const EndpointGetActionsStatusRequestQuery = z.object({
+  /**
+   * The query parameters for filtering action status.
+   */
   query: z.object({
     agent_ids: AgentIds.optional(),
   }),

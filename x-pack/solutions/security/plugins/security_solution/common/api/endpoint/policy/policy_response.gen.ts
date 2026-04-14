@@ -20,6 +20,9 @@ import { AgentId, SuccessResponse } from '../model/schema/common.gen';
 
 export type GetPolicyResponseRequestQuery = z.infer<typeof GetPolicyResponseRequestQuery>;
 export const GetPolicyResponseRequestQuery = z.object({
+  /**
+   * The query parameters for retrieving the policy response.
+   */
   query: z.object({
     agentId: AgentId.optional(),
   }),
