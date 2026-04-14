@@ -87,11 +87,11 @@ export const getFilteredLinks = async (
     entityAnalyticsLinks,
     assetInventoryLinks,
     rulesLinks,
-    siemMigrationsLinks,
-    onboardingLinks,
+    ...(isClassicNavUpdateEnabled ? [] : [siemMigrationsLinks]),
+    ...(isClassicNavUpdateEnabled ? [] : [onboardingLinks]),
     managementFilteredLinks,
-    siemReadinessLinks,
-    aiValueLinks,
+    ...(isClassicNavUpdateEnabled ? [] : [siemReadinessLinks]),
+    ...(isClassicNavUpdateEnabled ? [] : [aiValueLinks]),
     ...(isClassicNavUpdateEnabled ? [launchPadLinks] : []),
   ]);
 };
