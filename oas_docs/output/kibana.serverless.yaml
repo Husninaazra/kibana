@@ -59894,6 +59894,7 @@ paths:
           name: product_name
   /api/spaces/space:
     get:
+      description: Retrieve all available Kibana spaces. The list includes only the spaces that the user is authorized to access.
       operationId: get-spaces-space
       parameters:
         - description: Specifies which authorization checks are applied to the API call. The default value is `any`.
@@ -59929,6 +59930,7 @@ paths:
         - content: Kibana, Elastic Cloud Serverless
           name: product_name
     post:
+      description: Create a new Kibana space.
       operationId: post-spaces-space
       parameters:
         - description: A required header to protect against CSRF attacks
@@ -60022,6 +60024,7 @@ paths:
         - content: Kibana, Elastic Cloud Serverless
           name: product_name
     get:
+      description: Retrieve a single Kibana space by its identifier.
       operationId: get-spaces-space-id
       parameters:
         - description: The space identifier.
@@ -60045,6 +60048,7 @@ paths:
         - content: Kibana, Elastic Cloud Serverless
           name: product_name
     put:
+      description: Update an existing Kibana space.
       operationId: put-spaces-space-id
       parameters:
         - description: A required header to protect against CSRF attacks
