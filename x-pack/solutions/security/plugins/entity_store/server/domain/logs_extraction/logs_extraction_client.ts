@@ -53,6 +53,7 @@ import { parseDurationToMs } from '../../infra/time';
 import type { CcsLogsExtractionClient } from './ccs_logs_extraction_client';
 import { EntityStoreNotRunningError } from '../errors';
 import type { LogExtractionUpdateParams } from '../../routes/constants';
+import { isRequestAbortedError } from '@kbn/es-errors';
 
 interface LogsExtractionOptions {
   specificWindow?: {
@@ -726,6 +727,10 @@ export class LogsExtractionClient {
 
   private async handleError(error: any, type: EntityType): Promise<ExtractedLogsSummary> {
     this.logger.error(error);
+
+    if (isRequestAbortedError(error)) {
+      return { success: false, error };
+    }
 
     if (
       SavedObjectsErrorHelpers.isNotFoundError(error) ||
