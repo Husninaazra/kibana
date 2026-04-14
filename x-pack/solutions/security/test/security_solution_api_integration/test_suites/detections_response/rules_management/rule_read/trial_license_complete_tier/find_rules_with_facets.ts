@@ -61,12 +61,31 @@ export default ({ getService }: FtrProviderContext): void => {
       });
 
       const { body } = await findRulesWithFacets({
-        filter: 'alert.attributes.tags: match',
+        filter: 'tags: match',
         search: { term: 'Simple', mode: 'legacy' },
       }).expect(200);
 
       expect(body.total).to.be(1);
       expect(body.data[0].name).to.be('Simple Rule Match');
+    });
+
+    it('accepts both friendly and full-path KQL field names', async () => {
+      await createRule(supertest, log, {
+        ...getSimpleRule('friendly-test', true),
+        name: 'Friendly Field Test',
+      });
+
+      const friendly = await findRulesWithFacets({
+        filter: 'enabled: true',
+      }).expect(200);
+      expect(friendly.body.total).to.be(1);
+      expect(friendly.body.data[0].name).to.be('Friendly Field Test');
+
+      const fullPath = await findRulesWithFacets({
+        filter: 'alert.attributes.enabled: true',
+      }).expect(200);
+      expect(fullPath.body.total).to.be(1);
+      expect(fullPath.body.data[0].name).to.be('Friendly Field Test');
     });
 
     it('returns facet counts of filtered rules when aggregations.counts is set', async () => {
@@ -86,13 +105,51 @@ export default ({ getService }: FtrProviderContext): void => {
       expect(bucketValues['1']).to.be(2);
 
       const { body: filteredBody } = await findRulesWithFacets({
-        filter: 'alert.attributes.enabled: true',
+        filter: 'enabled: true',
         aggregations: { counts: ['enabled'] },
       }).expect(200);
       expect(filteredBody.counts.enabled).to.be.an('object');
       const filteredEnabledBuckets = filteredBody.counts.enabled as Record<string, number>;
       expect(filteredEnabledBuckets['1']).to.be(2);
       expect(filteredEnabledBuckets['0']).to.be(undefined);
+    });
+
+    it('returns only requested fields when fields parameter is provided', async () => {
+      await createRule(supertest, log, {
+        ...getSimpleRule('fields-test', true),
+        name: 'Fields Test Rule',
+        tags: ['field-test-tag'],
+      });
+
+      const { body } = await findRulesWithFacets({
+        fields: ['name', 'tags', 'enabled'],
+      }).expect(200);
+
+      expect(body.total).to.be(1);
+      const rule = body.data[0] as Record<string, unknown>;
+
+      expect(rule.name).to.be('Fields Test Rule');
+      expect(rule.tags).to.eql(['field-test-tag']);
+      expect(rule.enabled).to.be(true);
+
+      expect(rule.revision).to.be(undefined);
+      expect(rule.execution_summary).to.be(undefined);
+    });
+
+    it('returns all fields when fields parameter is omitted', async () => {
+      await createRule(supertest, log, getSimpleRule('all-fields-test', true));
+
+      const { body } = await findRulesWithFacets({}).expect(200);
+
+      expect(body.total).to.be(1);
+      const rule = body.data[0] as Record<string, unknown>;
+
+      // Core fields present without a fields filter.
+      // Note: the RuleResponse uses `interval` (not `schedule`) for the schedule.
+      expect(rule.name).not.to.be(undefined);
+      expect(rule.enabled).not.to.be(undefined);
+      expect(rule.interval).not.to.be(undefined);
+      expect(rule.actions).not.to.be(undefined);
     });
 
     it('returns 400 for invalid KQL filter', async () => {
