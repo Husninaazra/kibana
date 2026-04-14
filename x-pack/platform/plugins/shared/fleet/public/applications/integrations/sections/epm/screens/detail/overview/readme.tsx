@@ -120,9 +120,10 @@ export function Readme({
       {processedMarkdown !== undefined ? (
         <EuiText grow={true}>
           <ReactMarkdown
-            transformImageUri={handleImageUri}
-            components={markdownRenderers(refs)}
+            components={markdownRenderers(refs, handleImageUri)}
+            // @ts-expect-error unified plugin types are incompatible between versions
             rehypePlugins={[rehypeRaw, [rehypeSanitize]]}
+            // @ts-expect-error unified plugin types are incompatible between versions
             remarkPlugins={[remarkGfm]}
           >
             {processedMarkdown}
