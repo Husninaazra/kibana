@@ -26,6 +26,7 @@ plugins:
     - intercepts
     - lens
     - maps
+    - ml
     - navigation
     - observability
     - observability_onboarding
