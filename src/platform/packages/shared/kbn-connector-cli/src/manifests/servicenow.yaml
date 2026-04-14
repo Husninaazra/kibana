@@ -1,0 +1,18 @@
+# ServiceNow supports oauth_authorization_code and oauth_client_credentials.
+# Using oauth_client_credentials for now.
+# TODO: get a long-lived servicenow instance
+enabled: false
+spec_id: .servicenow_search
+name: "ServiceNow (testing)"
+auth_type: oauth_client_credentials
+config:
+  instanceUrl: "TODO"
+secrets:
+  tokenUrl:
+    value: "TODO"
+  clientId:
+    vault: TODO
+    field: client-id
+  clientSecret:
+    vault: TODO
+    field: client-secret

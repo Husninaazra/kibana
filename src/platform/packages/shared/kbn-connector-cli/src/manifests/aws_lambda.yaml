@@ -1,0 +1,14 @@
+# TODO: Sean to store AWS creds in vault (search-team#13913)
+enabled: false
+spec_id: .aws_lambda
+name: "AWS Lambda (testing)"
+auth_type: aws_credentials
+config:
+  region: "us-east-1"
+secrets:
+  accessKeyId:
+    vault: secret/ent-search-team/connectors-sources/aws-lambda
+    field: access-key-id
+  secretAccessKey:
+    vault: secret/ent-search-team/connectors-sources/aws-lambda
+    field: secret-key

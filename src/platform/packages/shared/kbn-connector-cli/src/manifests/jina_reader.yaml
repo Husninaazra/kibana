@@ -1,0 +1,9 @@
+# TODO: Sean to store API key in vault (search-team#13913)
+enabled: false
+spec_id: .jina
+name: "Jina Reader (testing)"
+auth_type: bearer
+secrets:
+  token:
+    vault: secret/ent-search-team/connectors-sources/jina
+    field: api-key

@@ -1,0 +1,15 @@
+# Uses spec-based .jira-cloud (not legacy .jira which needs apiUrl/projectKey).
+# Jira Cloud spec accepts basic or oauth_authorization_code.
+# Using basic auth since we have api-token in vault.
+# Requires connectorsFromSpecs experimental feature + Enterprise license
+spec_id: .jira-cloud
+name: "Jira Cloud (testing)"
+auth_type: basic
+config:
+  subdomain: "workplace-search"
+secrets:
+  username:
+    value: "workplace-search@elastic.co"
+  password:
+    vault: secret/ent-search-team/connectors-sources/jira-confluence-cloud
+    field: api-token

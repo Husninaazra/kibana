@@ -1,0 +1,21 @@
+# GCS spec only accepts bearer or oauth_authorization_code (not gcp_service_account).
+# The legacy service account JSON in vault can't be used directly.
+# TODO: Sean to store GSuite OAuth client creds in vault (search-team#13913)
+# Requires connectorsFromSpecs experimental feature + Enterprise license
+enabled: false
+spec_id: .google_cloud_storage
+name: "Google Cloud Storage (testing)"
+auth_type: oauth_authorization_code
+secrets:
+  authorizationUrl:
+    value: "https://accounts.google.com/o/oauth2/v2/auth"
+  tokenUrl:
+    value: "https://oauth2.googleapis.com/token"
+  scope:
+    value: "https://www.googleapis.com/auth/devstorage.read_only"
+  clientId:
+    vault: secret/ent-search-team/connectors-sources/gsuite-oauth
+    field: client-id
+  clientSecret:
+    vault: secret/ent-search-team/connectors-sources/gsuite-oauth
+    field: client-secret

@@ -1,0 +1,12 @@
+# TODO: Sean to store GCP service account JSON in vault (search-team#13913)
+enabled: false
+spec_id: .gcp_cloud_functions
+name: "GCP Cloud Functions (testing)"
+auth_type: gcp_service_account
+config:
+  projectId: ""
+  region: "us-central1"
+secrets:
+  serviceAccountJson:
+    vault: secret/ent-search-team/connectors-sources/gcp-cloud-functions
+    field: service-account-json
