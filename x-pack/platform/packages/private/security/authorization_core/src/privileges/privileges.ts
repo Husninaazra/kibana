@@ -22,6 +22,25 @@ import type { RawKibanaPrivileges, SecurityLicense } from '@kbn/security-plugin-
 import { featurePrivilegeBuilderFactory } from './feature_privilege_builder';
 import type { Actions } from '../actions';
 
+/**
+ * Security Solution feature id. Sub-feature privilege IDs below must stay in sync with
+ * `x-pack/solutions/security/packages/features/src/security/kibana_sub_features.ts`.
+ */
+const SIEM_V5_FEATURE_ID = 'siemV5';
+
+/** Space base "All": primary `all` plus these sub-feature privileges only. */
+const SIEM_V5_SPACE_BASE_ALL_ALLOWED_SUBFEATURE_IDS: ReadonlySet<string> = new Set([
+  'global_artifact_management_all',
+  'host_isolation_exceptions_all',
+  'host_isolation_exceptions_read',
+]);
+
+/** Space base "Read": primary `read` plus these sub-feature privileges only. */
+const SIEM_V5_SPACE_BASE_READ_ALLOWED_SUBFEATURE_IDS: ReadonlySet<string> = new Set([
+  'global_artifact_management_all',
+  'host_isolation_exceptions_read',
+]);
+
 export interface PrivilegesService {
   get(respectLicenseLevel?: boolean): RawKibanaPrivileges;
 }
@@ -55,15 +74,79 @@ export function privilegesFactory(
       const allActionsSet = new Set<string>();
       const readActionsSet = new Set<string>();
 
+      const basePrivilegePredicate = (_: string, featurePrivilege: FeatureKibanaPrivileges) =>
+        !featurePrivilege.excludeFromBasePrivileges;
+
+      const addSiemV5SpaceBasePrivilegeActions = (feature: KibanaFeature) => {
+        const canIncludeSubFeaturePrivileges =
+          (!respectLicenseLevel || allowSubFeaturePrivileges) &&
+          (feature.subFeatures?.length ?? 0) > 0;
+
+        for (const { privilege } of featuresService.featurePrivilegeIterator(feature, {
+          augmentWithSubFeaturePrivileges: false,
+          licenseHasAtLeast,
+          predicate: (id, p) => basePrivilegePredicate(id, p) && id === 'all',
+        })) {
+          featurePrivilegeBuilder.getActions(privilege, feature).forEach((action) => {
+            allActionsSet.add(action);
+          });
+        }
+
+        if (canIncludeSubFeaturePrivileges) {
+          for (const subFeaturePrivilege of featuresService.subFeaturePrivilegeIterator(
+            feature,
+            licenseHasAtLeast
+          )) {
+            if (!SIEM_V5_SPACE_BASE_ALL_ALLOWED_SUBFEATURE_IDS.has(subFeaturePrivilege.id)) {
+              continue;
+            }
+            featurePrivilegeBuilder
+              .getActions(subFeaturePrivilege, feature)
+              .forEach((action) => allActionsSet.add(action));
+          }
+        }
+
+        for (const { privilege } of featuresService.featurePrivilegeIterator(feature, {
+          augmentWithSubFeaturePrivileges: false,
+          licenseHasAtLeast,
+          predicate: (id, p) => basePrivilegePredicate(id, p) && id === 'read',
+        })) {
+          featurePrivilegeBuilder.getActions(privilege, feature).forEach((action) => {
+            allActionsSet.add(action);
+            readActionsSet.add(action);
+          });
+        }
+
+        if (canIncludeSubFeaturePrivileges) {
+          for (const subFeaturePrivilege of featuresService.subFeaturePrivilegeIterator(
+            feature,
+            licenseHasAtLeast
+          )) {
+            if (!SIEM_V5_SPACE_BASE_READ_ALLOWED_SUBFEATURE_IDS.has(subFeaturePrivilege.id)) {
+              continue;
+            }
+            featurePrivilegeBuilder.getActions(subFeaturePrivilege, feature).forEach((action) => {
+              allActionsSet.add(action);
+              readActionsSet.add(action);
+            });
+          }
+        }
+      };
+
       basePrivilegeFeatures.forEach((feature) => {
         if (feature.hidden) {
+          return;
+        }
+
+        if (feature.id === SIEM_V5_FEATURE_ID) {
+          addSiemV5SpaceBasePrivilegeActions(feature);
           return;
         }
 
         for (const { privilegeId, privilege } of featuresService.featurePrivilegeIterator(feature, {
           augmentWithSubFeaturePrivileges: true,
           licenseHasAtLeast,
-          predicate: (_, featurePrivilege) => !featurePrivilege.excludeFromBasePrivileges,
+          predicate: basePrivilegePredicate,
         })) {
           const privilegeActions = featurePrivilegeBuilder.getActions(privilege, feature);
           privilegeActions.forEach((action) => {

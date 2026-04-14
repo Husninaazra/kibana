@@ -3513,6 +3513,122 @@ describe('subFeatures', () => {
       sub_alpha: expectedSubFeaturePrivileges,
     });
   });
+
+  describe('siemV5 space base privilege restriction', () => {
+    const siemV5LikeFeature = new KibanaFeature({
+      id: 'siemV5',
+      name: 'Security (siemV5-like)',
+      app: [],
+      category: { id: 'security', label: 'security' },
+      privileges: {
+        all: {
+          savedObject: { all: [], read: [] },
+          ui: ['siemPrimaryAll'],
+        },
+        read: {
+          savedObject: { all: [], read: [] },
+          ui: ['siemPrimaryRead'],
+        },
+      },
+      subFeatures: [
+        {
+          name: 'Blocklist',
+          privilegeGroups: [
+            {
+              groupType: 'independent',
+              privileges: [
+                {
+                  id: 'blocklist_all',
+                  name: 'blocklist all',
+                  includeIn: 'none',
+                  savedObject: { all: [], read: [] },
+                  ui: ['blocklistUi'],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          name: 'Global Artifact Management',
+          privilegeGroups: [
+            {
+              groupType: 'independent',
+              privileges: [
+                {
+                  id: 'global_artifact_management_all',
+                  name: 'global artifact all',
+                  includeIn: 'none',
+                  savedObject: { all: [], read: [] },
+                  ui: ['globalArtifactUi'],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          name: 'Host Isolation Exceptions',
+          privilegeGroups: [
+            {
+              groupType: 'mutually_exclusive',
+              privileges: [
+                {
+                  id: 'host_isolation_exceptions_all',
+                  name: 'hie all',
+                  includeIn: 'none',
+                  savedObject: { all: [], read: [] },
+                  ui: ['hieAllUi'],
+                },
+                {
+                  id: 'host_isolation_exceptions_read',
+                  name: 'hie read',
+                  includeIn: 'none',
+                  savedObject: { all: [], read: [] },
+                  ui: ['hieReadUi'],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+
+    test('space.all and space.read include only allowlisted siemV5 sub-features (license allows sub-features)', () => {
+      const mockFeaturesPlugin = featuresPluginMock.createSetup();
+      mockFeaturesPlugin.getKibanaFeatures.mockReturnValue([siemV5LikeFeature]);
+      const privileges = privilegesFactory(actions, mockFeaturesPlugin, mockLicenseServiceGold);
+
+      const actual = privileges.get();
+
+      const blocklistAction = actions.ui.get('siemV5', 'blocklistUi');
+      expect(actual.space.all).not.toContain(blocklistAction);
+      expect(actual.space.read).not.toContain(blocklistAction);
+
+      expect(actual.space.all).toContain(actions.ui.get('siemV5', 'siemPrimaryAll'));
+      expect(actual.space.all).toContain(actions.ui.get('siemV5', 'siemPrimaryRead'));
+      expect(actual.space.all).toContain(actions.ui.get('siemV5', 'globalArtifactUi'));
+      expect(actual.space.all).toContain(actions.ui.get('siemV5', 'hieAllUi'));
+      expect(actual.space.all).toContain(actions.ui.get('siemV5', 'hieReadUi'));
+
+      expect(actual.space.read).toContain(actions.ui.get('siemV5', 'siemPrimaryRead'));
+      expect(actual.space.read).toContain(actions.ui.get('siemV5', 'globalArtifactUi'));
+      expect(actual.space.read).toContain(actions.ui.get('siemV5', 'hieReadUi'));
+      expect(actual.space.read).not.toContain(actions.ui.get('siemV5', 'siemPrimaryAll'));
+      expect(actual.space.read).not.toContain(actions.ui.get('siemV5', 'hieAllUi'));
+    });
+
+    test('registered feature privileges still expose full siemV5 sub-features for Customize', () => {
+      const mockFeaturesPlugin = featuresPluginMock.createSetup();
+      mockFeaturesPlugin.getKibanaFeatures.mockReturnValue([siemV5LikeFeature]);
+      const privileges = privilegesFactory(actions, mockFeaturesPlugin, mockLicenseServiceGold);
+
+      const actual = privileges.get();
+
+      expect(actual.features.siemV5).toHaveProperty('blocklist_all');
+      expect(actual.features.siemV5.blocklist_all).toContain(
+        actions.ui.get('siemV5', 'blocklistUi')
+      );
+    });
+  });
 });
 
 describe('#getReplacedByForPrivilege', () => {
