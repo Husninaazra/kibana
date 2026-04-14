@@ -44,24 +44,55 @@ export default ({ getService }: FtrProviderContext): void => {
     });
 
     it('filters with KQL and intersects legacy search', async () => {
-      await createRule(supertest, log, getSimpleRule('facets-kql-search', true));
+      await createRule(supertest, log, {
+        ...getSimpleRule('match-rule', true),
+        name: 'Simple Rule Match',
+        tags: ['match'],
+      });
+      await createRule(supertest, log, {
+        ...getSimpleRule('no-match-tag', true),
+        name: 'Simple Rule No Tag',
+        tags: ['other'],
+      });
+      await createRule(supertest, log, {
+        ...getSimpleRule('no-match-name', true),
+        name: 'Unrelated Detection Rule',
+        tags: ['match'],
+      });
+
       const { body } = await findRulesWithFacets({
-        filter: 'alert.attributes.enabled: true',
+        filter: 'alert.attributes.tags: match',
         search: { term: 'Simple', mode: 'legacy' },
       }).expect(200);
+
       expect(body.total).to.be(1);
+      expect(body.data[0].name).to.be('Simple Rule Match');
     });
 
-    it('returns facet counts when aggregations.counts is set', async () => {
-      await createRule(supertest, log, getSimpleRule());
+    it('returns facet counts of filtered rules when aggregations.counts is set', async () => {
+      await createRule(supertest, log, { ...getSimpleRule('enabled-rule'), enabled: true });
+      await createRule(supertest, log, { ...getSimpleRule('enabled-rule-2'), enabled: true });
+      await createRule(supertest, log, { ...getSimpleRule('disabled-rule'), enabled: false });
       const { body } = await findRulesWithFacets({
         aggregations: { counts: ['enabled'] },
       }).expect(200);
-      expect(body.total).to.be(1);
+      expect(body.total).to.be(3);
       expect(body.counts).to.be.an('object');
       expect(body.counts.enabled).to.be.an('object');
       const enabledBuckets = body.counts.enabled as Record<string, number>;
-      expect(Object.keys(enabledBuckets).length).to.be.equal(2);
+      const bucketValues = Object.values(enabledBuckets);
+      expect(bucketValues).to.have.length(2);
+      expect(bucketValues['0']).to.be(1);
+      expect(bucketValues['1']).to.be(2);
+
+      const { body: filteredBody } = await findRulesWithFacets({
+        filter: 'alert.attributes.enabled: true',
+        aggregations: { counts: ['enabled'] },
+      }).expect(200);
+      expect(filteredBody.counts.enabled).to.be.an('object');
+      const filteredEnabledBuckets = filteredBody.counts.enabled as Record<string, number>;
+      expect(filteredEnabledBuckets['1']).to.be(2);
+      expect(filteredEnabledBuckets['0']).to.be(undefined);
     });
 
     it('returns 400 for invalid KQL filter', async () => {
@@ -74,11 +105,10 @@ export default ({ getService }: FtrProviderContext): void => {
     });
 
     it('returns 400 for unsupported sort_field', async () => {
-      const { body } = await findRulesWithFacets({
+      await findRulesWithFacets({
         sort_field: 'not_a_supported_field',
         sort_order: 'asc',
       }).expect(400);
-      expect(body.status_code).to.be(400);
     });
 
     it('returns 400 when search_after is provided without sort_field and sort_order', async () => {
@@ -86,10 +116,15 @@ export default ({ getService }: FtrProviderContext): void => {
         search_after: ['nonsense-sort-token'],
       }).expect(400);
       expect(body.status_code).to.be(400);
-      expect(String(body.message)).to.contain('sort_field and sort_order');
+      expect(body.message).to.be.an('array');
+      expect(
+        (body.message as string[]).some((m) =>
+          m.includes('when search_after is provided, sort_field and sort_order must be set')
+        )
+      ).to.be(true);
     });
 
-    it('paginates with page under the max result window without response search_after', async () => {
+    it('paginates with page and returns results in sort order without a search_after cursor', async () => {
       await createRule(supertest, log, {
         ...getSimpleRule('cursor-rule-a'),
         name: 'Aaa facets cursor rule',
@@ -128,13 +163,15 @@ export default ({ getService }: FtrProviderContext): void => {
       const { body } = await findRulesWithFacets({
         search: { term: 'x'.repeat(MAX_FIND_RULES_WITH_FACETS_SEARCH_TERM_LENGTH + 1) },
       }).expect(400);
-      const status = body.status_code ?? body.statusCode;
-      expect(status).to.be(400);
-      const messageText = Array.isArray(body.message)
-        ? body.message.join(' ')
-        : String(body.message);
-      expect(messageText.toLowerCase()).to.match(/search\.term/);
-      expect(messageText.toLowerCase()).to.contain('length');
+      expect(body.status_code).to.be(400);
+      expect(body.message).to.be.an('array');
+      expect(
+        (body.message as string[]).some((m) =>
+          m.includes(
+            `search.term exceeds maximum length of ${MAX_FIND_RULES_WITH_FACETS_SEARCH_TERM_LENGTH}`
+          )
+        )
+      ).to.be(true);
     });
   });
 };

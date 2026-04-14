@@ -51,32 +51,23 @@ export const GranularRulesFacetCategory = z.enum([
   'type',
   'enabled',
   'gapFillStatuses',
-  'updatedAt',
   'updatedBy',
-  'createdAt',
   'createdBy',
   'lastRunOutcome',
-  'lastRunDuration',
-  'lastRunError',
-  'lastRunWarning',
   'lastRunStatus',
-  'lastRunStatusReason',
   'lastRunStatusReasonType',
-  'lastRunStatusReasonMessage',
-  'lastRunStatusReasonCode',
-  'name',
 ]);
 export type GranularRulesFacetCategoryEnum = typeof GranularRulesFacetCategory.enum;
 export const GranularRulesFacetCategoryEnum = GranularRulesFacetCategory.enum;
 
 /**
   * A rule attribute that can be requested via the `fields` parameter on `_find_with_facets`.
-When `fields` is provided, only the listed attributes are returned in each rule object,
-reducing response size for performance.
+When provided, only the listed attributes are returned in each rule object.
 
   */
 export type FindRulesWithFacetsField = z.infer<typeof FindRulesWithFacetsField>;
 export const FindRulesWithFacetsField = z.enum([
+  'id',
   'name',
   'tags',
   'enabled',

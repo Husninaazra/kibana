@@ -42,20 +42,11 @@ components:
         - type
         - enabled
         - gapFillStatuses
-        - updatedAt
         - updatedBy
-        - createdAt
         - createdBy
         - lastRunOutcome
-        - lastRunDuration
-        - lastRunError
-        - lastRunWarning
         - lastRunStatus
-        - lastRunStatusReason
         - lastRunStatusReasonType
-        - lastRunStatusReasonMessage
-        - lastRunStatusReasonCode
-        - name
 
     FindRulesWithFacetsField:
       type: string
@@ -63,6 +54,7 @@ components:
         A rule attribute that can be requested via the `fields` parameter on `_find_with_facets`.
         When provided, only the listed attributes are returned in each rule object.
       enum:
+        - id
         - name
         - tags
         - enabled
