@@ -15,7 +15,7 @@ import type { ExpressionRendererParams } from '@kbn/expressions-plugin/public';
 import { useExpressionRenderer } from '@kbn/expressions-plugin/public';
 import { i18n } from '@kbn/i18n';
 import { dispatchRenderComplete } from '@kbn/kibana-utils-plugin/public';
-import { apiPublishesSettings, initializeUnsavedChanges } from '@kbn/presentation-publishing';
+import { apiPublishesSettings } from '@kbn/presentation-publishing';
 import {
   apiHasDisableTriggers,
   apiHasExecutionContext,
@@ -62,6 +62,7 @@ export const visualizeEmbeddableFactory: EmbeddableFactory<VisualizeEmbeddableSt
     type: VISUALIZE_EMBEDDABLE_TYPE,
     buildEmbeddable: async ({
       initializeDrilldownsManager,
+      initializeStateApi,
       initialState,
       finalizeApi,
       parentApi,
@@ -190,12 +191,7 @@ export const visualizeEmbeddableFactory: EmbeddableFactory<VisualizeEmbeddableSt
         });
       };
 
-      const unsavedChangesApi = initializeUnsavedChanges<VisualizeEmbeddableState>({
-        uuid,
-        parentApi,
-        serializeState: () => {
-          return serializeVisualizeEmbeddable(savedObjectId$.getValue(), linkedToLibrary);
-        },
+      const unsavedChangesApi = initializeStateApi({
         anyStateChange$: merge(
           drilldownsManager.anyStateChange$,
           savedObjectId$,
@@ -235,14 +231,17 @@ export const visualizeEmbeddableFactory: EmbeddableFactory<VisualizeEmbeddableSt
                 },
           };
         },
-        onReset: async (lastSaved) => {
-          drilldownsManager.reinitializeState(lastSaved ?? {});
-          timeRangeManager.reinitializeState(lastSaved);
-          titleManager.reinitializeState(lastSaved);
+        serializeState: () => {
+          return serializeVisualizeEmbeddable(savedObjectId$.getValue(), linkedToLibrary);
+        },
+        applySerializedState: async (nextState) => {
+          drilldownsManager.reinitializeState(nextState ?? {});
+          timeRangeManager.reinitializeState(nextState);
+          titleManager.reinitializeState(nextState);
 
-          if (!lastSaved) return;
-          const lastSavedRuntimeState = await deserializeState(lastSaved);
-          serializedVis$.next(lastSavedRuntimeState.serializedVis);
+          if (!nextState) return;
+          const nextRuntimeState = await deserializeState(nextState);
+          serializedVis$.next(nextRuntimeState.serializedVis);
         },
       });
 

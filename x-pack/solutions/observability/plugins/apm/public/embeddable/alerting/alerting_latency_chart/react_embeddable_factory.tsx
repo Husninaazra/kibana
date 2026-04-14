@@ -12,7 +12,6 @@ import {
   titleComparators,
   useBatchedPublishingSubjects,
 } from '@kbn/presentation-publishing';
-import { initializeUnsavedChanges } from '@kbn/presentation-publishing';
 import { BehaviorSubject, map, merge } from 'rxjs';
 import type { EmbeddableApmAlertingLatencyVizProps } from '../types';
 import type { EmbeddableDeps } from '../../types';
@@ -26,9 +25,11 @@ export const getApmAlertingLatencyChartEmbeddableFactory = (deps: EmbeddableDeps
     DefaultEmbeddableApi<EmbeddableApmAlertingLatencyVizProps>
   > = {
     type: APM_ALERTING_LATENCY_CHART_EMBEDDABLE,
-    buildEmbeddable: async ({ initialState, finalizeApi, uuid, parentApi }) => {
+    buildEmbeddable: async ({ initialState, finalizeApi, initializeStateApi }) => {
       const state = initialState;
       const titleManager = initializeTitleManager(state);
+
+      // TODO, these behaviourSubjects should be replaced with a state manager.
       const serviceName$ = new BehaviorSubject(state.serviceName);
       const transactionType$ = new BehaviorSubject(state.transactionType);
       const transactionName$ = new BehaviorSubject(state.transactionName);
@@ -43,27 +44,7 @@ export const getApmAlertingLatencyChartEmbeddableFactory = (deps: EmbeddableDeps
       const kuery$ = new BehaviorSubject(state.kuery);
       const filters$ = new BehaviorSubject(state.filters);
 
-      function serializeState(): EmbeddableApmAlertingLatencyVizProps {
-        return {
-          ...titleManager.getLatestState(),
-          serviceName: serviceName$.getValue(),
-          transactionType: transactionType$.getValue(),
-          transactionName: transactionName$.getValue(),
-          environment: environment$.getValue(),
-          latencyThresholdInMicroseconds: latencyThresholdInMicroseconds$.getValue(),
-          rangeFrom: rangeFrom$.getValue(),
-          rangeTo: rangeTo$.getValue(),
-          rule: rule$.getValue(),
-          alert: alert$.getValue(),
-          kuery: kuery$.getValue(),
-          filters: filters$.getValue(),
-        };
-      }
-
-      const unsavedChangesApi = initializeUnsavedChanges<EmbeddableApmAlertingLatencyVizProps>({
-        parentApi,
-        uuid,
-        serializeState,
+      const stateApi = initializeStateApi({
         anyStateChange$: merge(
           titleManager.anyStateChange$,
           serviceName$,
@@ -92,26 +73,39 @@ export const getApmAlertingLatencyChartEmbeddableFactory = (deps: EmbeddableDeps
           kuery: 'referenceEquality',
           filters: 'referenceEquality',
         }),
-        onReset: (lastSaved) => {
-          titleManager.reinitializeState(lastSaved);
-          serviceName$.next(lastSaved?.serviceName ?? '');
-          transactionType$.next(lastSaved?.transactionType);
-          transactionName$.next(lastSaved?.transactionName);
-          environment$.next(lastSaved?.environment);
-          latencyThresholdInMicroseconds$.next(lastSaved?.latencyThresholdInMicroseconds);
-          rangeFrom$.next(lastSaved?.rangeFrom);
-          rangeTo$.next(lastSaved?.rangeTo);
-          rule$.next(lastSaved?.rule as EmbeddableApmAlertingLatencyVizProps['rule']);
-          alert$.next(lastSaved?.alert as EmbeddableApmAlertingLatencyVizProps['alert']);
-          kuery$.next(lastSaved?.kuery);
-          filters$.next(lastSaved?.filters);
+        serializeState: () => ({
+          ...titleManager.getLatestState(),
+          serviceName: serviceName$.getValue(),
+          transactionType: transactionType$.getValue(),
+          transactionName: transactionName$.getValue(),
+          environment: environment$.getValue(),
+          latencyThresholdInMicroseconds: latencyThresholdInMicroseconds$.getValue(),
+          rangeFrom: rangeFrom$.getValue(),
+          rangeTo: rangeTo$.getValue(),
+          rule: rule$.getValue(),
+          alert: alert$.getValue(),
+          kuery: kuery$.getValue(),
+          filters: filters$.getValue(),
+        }),
+        applySerializedState: (nextState) => {
+          titleManager.reinitializeState(nextState);
+          serviceName$.next(nextState?.serviceName ?? '');
+          transactionType$.next(nextState?.transactionType);
+          transactionName$.next(nextState?.transactionName);
+          environment$.next(nextState?.environment);
+          latencyThresholdInMicroseconds$.next(nextState?.latencyThresholdInMicroseconds);
+          rangeFrom$.next(nextState?.rangeFrom);
+          rangeTo$.next(nextState?.rangeTo);
+          kuery$.next(nextState?.kuery);
+          filters$.next(nextState?.filters);
+          if (nextState?.rule) rule$.next(nextState.rule);
+          if (nextState?.alert) alert$.next(nextState.alert);
         },
       });
 
       const api = finalizeApi({
         ...titleManager.api,
-        ...unsavedChangesApi,
-        serializeState,
+        ...stateApi,
       });
 
       return {

@@ -25,7 +25,6 @@ import {
   fetch$,
   titleComparators,
 } from '@kbn/presentation-publishing';
-import { initializeUnsavedChanges } from '@kbn/presentation-publishing';
 import { BehaviorSubject, Subject, map, merge } from 'rxjs';
 import type { StartServicesAccessor } from '@kbn/core-lifecycle-browser';
 import type { ClientPluginsStart } from '../../../plugin';
@@ -64,9 +63,9 @@ export const getStatsOverviewEmbeddableFactory = (
     type: SYNTHETICS_STATS_OVERVIEW_EMBEDDABLE,
     buildEmbeddable: async ({
       initializeDrilldownsManager,
+      initializeStateApi,
       initialState,
       finalizeApi,
-      parentApi,
       uuid,
     }) => {
       const [coreStart, pluginStart] = await getStartServices();
@@ -83,18 +82,7 @@ export const getStatsOverviewEmbeddableFactory = (
 
       const drilldownsManager = await initializeDrilldownsManager(uuid, initialState);
 
-      function serializeState(): OverviewStatsEmbeddableState {
-        return {
-          ...titleManager.getLatestState(),
-          filters: filters$.getValue(),
-          ...drilldownsManager.getLatestState(),
-        };
-      }
-
-      const unsavedChangesApi = initializeUnsavedChanges<OverviewStatsEmbeddableState>({
-        parentApi,
-        uuid,
-        serializeState,
+      const stateApi = initializeStateApi({
         anyStateChange$: merge(
           titleManager.anyStateChange$,
           filters$,
@@ -108,17 +96,22 @@ export const getStatsOverviewEmbeddableFactory = (
         defaultState: {
           filters: DEFAULT_FILTERS,
         },
-        onReset: (lastSaved) => {
-          drilldownsManager.reinitializeState(lastSaved ?? {});
-          titleManager.reinitializeState(lastSaved);
-          filters$.next(lastSaved?.filters ?? DEFAULT_FILTERS);
+        serializeState: () => ({
+          ...titleManager.getLatestState(),
+          filters: filters$.getValue(),
+          ...drilldownsManager.getLatestState(),
+        }),
+        applySerializedState: (nextState) => {
+          drilldownsManager.reinitializeState(nextState ?? {});
+          titleManager.reinitializeState(nextState);
+          filters$.next(nextState?.filters ?? DEFAULT_FILTERS);
         },
       });
 
       const api = finalizeApi({
         ...titleManager.api,
         ...drilldownsManager.api,
-        ...unsavedChangesApi,
+        ...stateApi,
         supportedTriggers: () => SYNTHETICS_STATS_SUPPORTED_TRIGGERS,
         defaultTitle$,
         getTypeDisplayName: () =>
@@ -145,7 +138,6 @@ export const getStatsOverviewEmbeddableFactory = (
             return Promise.reject();
           }
         },
-        serializeState,
       });
 
       const fetchSubscription = fetch$(api)

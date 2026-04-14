@@ -32,7 +32,10 @@ import type {
   SearchEmbeddableRuntimeState,
 } from './types';
 import { SolutionType } from '../context_awareness';
-import { mockInitializeDrilldownsManager } from '@kbn/embeddable-plugin/public/mocks';
+import {
+  mockInitializeDrilldownsManager,
+  getMockinitializeStateApi,
+} from '@kbn/embeddable-plugin/public/mocks';
 import { renderWithI18n } from '@kbn/test-jest-helpers';
 
 jest.mock('./utils/serialization_utils', () => ({}));
@@ -163,6 +166,8 @@ describe('saved search embeddable', () => {
     phase$: new BehaviorSubject<PhaseEvent | undefined>(undefined),
   });
 
+  const mockinitializeStateApi = getMockinitializeStateApi(factory);
+
   const waitOneTick = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 
   describe('search embeddable component', () => {
@@ -171,6 +176,7 @@ describe('saved search embeddable', () => {
       runtimeState = getInitialRuntimeState({ searchMock: search });
       const { Component, api } = await factory.buildEmbeddable({
         initializeDrilldownsManager: mockInitializeDrilldownsManager,
+        initializeStateApi: mockinitializeStateApi,
         initialState: { ref_id: 'id', overrides: {} },
         finalizeApi: finalizeApiMock,
         uuid,
@@ -207,6 +213,7 @@ describe('saved search embeddable', () => {
       const { Component, api } = await factory.buildEmbeddable({
         initializeDrilldownsManager: mockInitializeDrilldownsManager,
         initialState: { ref_id: 'id', overrides: {} },
+        initializeStateApi: mockinitializeStateApi,
         finalizeApi: finalizeApiMock,
         uuid,
         parentApi: mockedDashboardApi,
@@ -248,6 +255,7 @@ describe('saved search embeddable', () => {
       const { Component } = await factory.buildEmbeddable({
         initializeDrilldownsManager: mockInitializeDrilldownsManager,
         initialState: { savedObjectId: 'id' },
+        initializeStateApi: mockinitializeStateApi,
         finalizeApi: finalizeApiMock,
         uuid,
         parentApi: mockedDashboardApi,
@@ -268,6 +276,7 @@ describe('saved search embeddable', () => {
       const { api } = await factory.buildEmbeddable({
         initializeDrilldownsManager: mockInitializeDrilldownsManager,
         initialState: { savedObjectId: 'id' },
+        initializeStateApi: mockinitializeStateApi,
         finalizeApi: finalizeApiMock,
         uuid,
         parentApi: mockedDashboardApi,
@@ -289,6 +298,7 @@ describe('saved search embeddable', () => {
       const { api } = await factory.buildEmbeddable({
         initializeDrilldownsManager: mockInitializeDrilldownsManager,
         initialState: { ref_id: 'id', overrides: {} },
+        initializeStateApi: mockinitializeStateApi,
         finalizeApi: finalizeApiMock,
         uuid,
         parentApi: mockedDashboardApi,
@@ -326,6 +336,7 @@ describe('saved search embeddable', () => {
       const { api } = await factory.buildEmbeddable({
         initializeDrilldownsManager: mockInitializeDrilldownsManager,
         initialState: byValueInitialState,
+        initializeStateApi: mockinitializeStateApi,
         finalizeApi: finalizeEditableApiMock,
         uuid,
         parentApi: mockedEditableDashboardApi,
@@ -359,6 +370,7 @@ describe('saved search embeddable', () => {
       const { api, Component } = await factory.buildEmbeddable({
         initializeDrilldownsManager: mockInitializeDrilldownsManager,
         initialState: { savedObjectId: 'id' },
+        initializeStateApi: mockinitializeStateApi,
         finalizeApi: finalizeEditableApiMock,
         uuid,
         parentApi: mockedEditableDashboardApi,
@@ -412,6 +424,7 @@ describe('saved search embeddable', () => {
       const { Component } = await factory.buildEmbeddable({
         initializeDrilldownsManager: mockInitializeDrilldownsManager,
         initialState: { savedObjectId: 'id' },
+        initializeStateApi: mockinitializeStateApi,
         finalizeApi: finalizeApiMock,
         uuid,
         parentApi: mockedDashboardApi,
@@ -447,6 +460,7 @@ describe('saved search embeddable', () => {
       await factory.buildEmbeddable({
         initializeDrilldownsManager: mockInitializeDrilldownsManager,
         initialState: { ref_id: 'id', overrides: {} },
+        initializeStateApi: mockinitializeStateApi,
         finalizeApi: finalizeApiMock,
         uuid,
         parentApi: mockedDashboardApi,
@@ -472,6 +486,7 @@ describe('saved search embeddable', () => {
       await factory.buildEmbeddable({
         initializeDrilldownsManager: mockInitializeDrilldownsManager,
         initialState: { ref_id: 'id', overrides: {} },
+        initializeStateApi: mockinitializeStateApi,
         finalizeApi: finalizeApiMock,
         uuid,
         parentApi: mockedDashboardApi,
@@ -499,6 +514,7 @@ describe('saved search embeddable', () => {
       const { api } = await factory.buildEmbeddable({
         initializeDrilldownsManager: mockInitializeDrilldownsManager,
         initialState: { ref_id: 'id', overrides: {} },
+        initializeStateApi: mockinitializeStateApi,
         finalizeApi: finalizeApiMock,
         uuid,
         parentApi: mockedDashboardApi,
@@ -532,6 +548,7 @@ describe('saved search embeddable', () => {
       const { Component, api } = await factory.buildEmbeddable({
         initializeDrilldownsManager: mockInitializeDrilldownsManager,
         initialState: { ref_id: 'id', overrides: {} },
+        initializeStateApi: mockinitializeStateApi,
         finalizeApi: finalizeApiMock,
         uuid,
         parentApi: mockedDashboardApi,

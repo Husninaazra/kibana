@@ -13,6 +13,7 @@ export {
   type ComparatorFunction,
   type StateComparators,
   type WithAllKeys,
+  type StateManager,
   runComparator,
   areComparatorsEqual,
   diffComparators,
@@ -207,9 +208,7 @@ export {
   type HasSerializedChildState,
 } from './interfaces/containers/child_state';
 
-export { childrenUnsavedChanges$ } from './interfaces/containers/unsaved_changes/children_unsaved_changes';
-
-export { initializeUnsavedChanges } from './interfaces/containers/unsaved_changes/initialize_unsaved_changes';
+export { childrenUnsavedChanges$ } from './interfaces/containers/container_state/children_unsaved_changes';
 
 export {
   apiCanDuplicatePanels,

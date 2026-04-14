@@ -14,7 +14,6 @@ import {
   apiCanAddNewPanel,
   apiCanFocusPanel,
   apiIsPresentationContainer,
-  initializeUnsavedChanges,
   getViewModeSubject,
   initializeTitleManager,
   titleComparators,
@@ -50,7 +49,7 @@ export const markdownEmbeddableFactory: EmbeddableFactory<
   MarkdownEditorApi
 > = {
   type: MARKDOWN_EMBEDDABLE_TYPE,
-  buildEmbeddable: async ({ initialState, finalizeApi, parentApi, uuid }) => {
+  buildEmbeddable: async ({ initialState, finalizeApi, initializeStateApi, parentApi }) => {
     const libraryId = (initialState as MarkdownByReferenceState).ref_id;
     const isByReference = libraryId !== undefined;
     const initialLibraryState = isByReference
@@ -98,9 +97,6 @@ export const markdownEmbeddableFactory: EmbeddableFactory<
       };
     };
 
-    const serializeState = () =>
-      isByReference ? serializeByReference(libraryId) : serializeByValue();
-
     const resetEditingState = () => {
       isEditing$.next(false);
       overrideHoverActions$.next(false);
@@ -110,10 +106,7 @@ export const markdownEmbeddableFactory: EmbeddableFactory<
       }
     };
 
-    const unsavedChangesApi = initializeUnsavedChanges<MarkdownEmbeddableState>({
-      uuid,
-      parentApi,
-      serializeState,
+    const stateApi = initializeStateApi({
       anyStateChange$: merge(
         titleManager.anyStateChange$,
         content$.pipe(map(() => undefined)),
@@ -127,14 +120,15 @@ export const markdownEmbeddableFactory: EmbeddableFactory<
           ref_id: 'skip',
         };
       },
-      onReset: (lastSaved) => {
-        titleManager.reinitializeState(lastSaved);
+      serializeState: () => (isByReference ? serializeByReference(libraryId) : serializeByValue()),
+      applySerializedState: (nextState) => {
+        titleManager.reinitializeState(nextState);
         // There are no unsaved changes to reset for
         // by reference 'content' or 'settings' since they are saved on apply.
         if (!isByReference) {
-          content$.next((initialState as MarkdownByValueState).content);
+          content$.next((nextState as MarkdownByValueState).content);
           settings$.next(
-            (initialState as MarkdownByValueState).settings ?? {
+            (nextState as MarkdownByValueState).settings ?? {
               open_links_in_new_tab: true,
             }
           );
@@ -143,11 +137,10 @@ export const markdownEmbeddableFactory: EmbeddableFactory<
     });
 
     const api = finalizeApi({
-      ...unsavedChangesApi,
+      ...stateApi,
       ...titleManager.api,
       defaultTitle$,
       defaultDescription$,
-      serializeState,
       onEdit: async ({ isNewPanel = false } = {}) => {
         if (!apiCanAddNewPanel(parentApi)) throw new IncompatibleActionError();
         isEditing$.next(true);

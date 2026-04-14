@@ -22,7 +22,6 @@ import {
 import { QueryClient, QueryClientProvider } from '@kbn/react-query';
 import React, { useEffect } from 'react';
 import { BehaviorSubject, Subject, merge } from 'rxjs';
-import { initializeUnsavedChanges } from '@kbn/presentation-publishing';
 import { PluginContext } from '../../../context/plugin_context';
 import type { SLOPublicPluginsStart, SLORepositoryClient } from '../../../types';
 import {
@@ -54,10 +53,11 @@ export function getAlertsEmbeddableFactory({
     type: SLO_ALERTS_EMBEDDABLE_ID,
     buildEmbeddable: async ({
       initializeDrilldownsManager,
+      initializeStateApi,
       initialState,
       finalizeApi,
-      uuid,
       parentApi,
+      uuid,
     }) => {
       const deps = { ...coreStart, ...pluginsStart };
       const drilldownsManager = await initializeDrilldownsManager(uuid, initialState);
@@ -83,21 +83,10 @@ export function getAlertsEmbeddableFactory({
       const defaultTitle$ = new BehaviorSubject<string | undefined>(getAlertsPanelTitle());
       const reload$ = new Subject<FetchContext>();
 
-      function serializeState(): SloAlertsEmbeddableState {
-        return {
-          ...titleManager.getLatestState(),
-          ...drilldownsManager.getLatestState(),
-          ...sloAlertsStateManager.getLatestState(),
-        };
-      }
-
-      const unsavedChangesApi = initializeUnsavedChanges<SloAlertsEmbeddableState>({
-        uuid,
-        parentApi,
-        serializeState,
+      const stateApi = initializeStateApi({
         anyStateChange$: merge(
-          drilldownsManager.anyStateChange$,
           titleManager.anyStateChange$,
+          drilldownsManager.anyStateChange$,
           sloAlertsStateManager.anyStateChange$
         ),
         getComparators: () => ({
@@ -105,16 +94,20 @@ export function getAlertsEmbeddableFactory({
           ...drilldownsManager.comparators,
           slos: 'referenceEquality',
         }),
-        onReset: (lastSaved) => {
-          drilldownsManager.reinitializeState(lastSaved ?? {});
-          titleManager.reinitializeState(lastSaved);
-          sloAlertsStateManager.reinitializeState(lastSaved);
+        serializeState: () => ({
+          ...titleManager.getLatestState(),
+          ...drilldownsManager.getLatestState(),
+          ...sloAlertsStateManager.getLatestState(),
+        }),
+        applySerializedState: (nextState) => {
+          titleManager.reinitializeState(nextState);
+          sloAlertsStateManager.reinitializeState(nextState);
         },
       });
 
       const api = finalizeApi({
         ...titleManager.api,
-        ...unsavedChangesApi,
+        ...stateApi,
         ...drilldownsManager.api,
         defaultTitle$,
         supportedTriggers: () => SLO_ALERTS_SUPPORTED_TRIGGERS,
@@ -126,7 +119,6 @@ export function getAlertsEmbeddableFactory({
         onEdit: async () => {
           onEdit();
         },
-        serializeState,
         getSloAlertsConfig: () => ({
           slos: sloAlertsStateManager.api.slos$.getValue(),
         }),
