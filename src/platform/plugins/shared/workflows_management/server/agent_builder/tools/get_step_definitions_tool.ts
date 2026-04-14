@@ -33,7 +33,7 @@ import {
   getCachedAllConnectorsMap,
 } from '../../../common/schema';
 import type { WorkflowsManagementApi } from '../../api/workflows_management_api';
-import type { AgentBuilderPluginSetupContract } from '../../types';
+import type { AgentBuilderPluginSetup } from '../../types';
 
 interface StepDefinitionForAgent {
   id: string;
@@ -162,7 +162,7 @@ function formatDeprecationMetadata(
 }
 
 export function registerGetStepDefinitionsTool(
-  agentBuilder: AgentBuilderPluginSetupContract,
+  agentBuilder: AgentBuilderPluginSetup,
   api: WorkflowsManagementApi
 ): void {
   agentBuilder.tools.register({
