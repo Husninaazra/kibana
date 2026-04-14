@@ -24,6 +24,7 @@ import type { AttachmentInput } from '@kbn/agent-builder-common/attachments';
 import { SecurityPageName } from '../../../../app/types';
 import { SecuritySolutionLinkAnchor } from '../../../../common/components/links';
 import { useKibana } from '../../../../common/lib/kibana';
+import { RuleCreationEventTypes } from '../../../../common/lib/telemetry/types';
 import { useSecurityAgentId } from '../../../../agent_builder/hooks/use_security_agent_id';
 import {
   NEW_FEATURES_TOUR_STORAGE_KEYS,
@@ -92,7 +93,7 @@ export const CreateRuleMenu: React.FC<CreateRuleContextMenuProps> = ({ loading, 
     prefix: 'createRuleContextMenuLinks',
   });
   const { services } = useKibana();
-  const { agentBuilder, storage, notifications } = services;
+  const { agentBuilder, storage, notifications, telemetry, aiRuleCreation } = services;
   const agentId = useSecurityAgentId();
   const isTourEnabled = notifications.tours.isEnabled();
 
@@ -133,6 +134,12 @@ export const CreateRuleMenu: React.FC<CreateRuleContextMenuProps> = ({ loading, 
   const handleAiRuleCreation = useCallback(() => {
     closePopover();
 
+    const session = aiRuleCreation.startSession();
+    telemetry.reportEvent(RuleCreationEventTypes.CreationInitialized, {
+      creationSource: 'ai',
+      sessionId: session.sessionId,
+    });
+
     const emptyRuleAttachment: AttachmentInput = {
       id: SECURITY_RULE_ATTACHMENT_ID,
       type: SecurityAgentBuilderAttachments.rule,
@@ -152,7 +159,7 @@ export const CreateRuleMenu: React.FC<CreateRuleContextMenuProps> = ({ loading, 
         attachments: [emptyRuleAttachment],
       });
     }
-  }, [closePopover, agentBuilder, agentId]);
+  }, [closePopover, agentBuilder, agentId, aiRuleCreation, telemetry]);
 
   const createRuleButton = (
     <EuiButton
