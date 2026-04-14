@@ -165,6 +165,7 @@ export const EntityAnalyticsManagementPage = () => {
 
   return (
     <>
+      {/* Comment to trigger CI build */}
       <RiskEnginePrivilegesCallOut privileges={riskEnginePrivileges} />
       <EuiPageHeader
         data-test-subj={ENTITY_ANALYTICS_MANAGEMENT_PAGE_TEST_ID}
