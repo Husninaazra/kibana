@@ -3624,7 +3624,9 @@ describe('subFeatures', () => {
       const actual = privileges.get();
 
       expect(actual.features.siemV5).toHaveProperty('blocklist_all');
-      expect(actual.features.siemV5.blocklist_all).toContain(actions.ui.get('siemV5', 'blocklistUi'));
+      expect(actual.features.siemV5.blocklist_all).toContain(
+        actions.ui.get('siemV5', 'blocklistUi')
+      );
     });
   });
 });

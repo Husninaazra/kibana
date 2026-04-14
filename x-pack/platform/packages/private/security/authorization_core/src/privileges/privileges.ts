@@ -79,7 +79,8 @@ export function privilegesFactory(
 
       const addSiemV5SpaceBasePrivilegeActions = (feature: KibanaFeature) => {
         const canIncludeSubFeaturePrivileges =
-          (!respectLicenseLevel || allowSubFeaturePrivileges) && (feature.subFeatures?.length ?? 0) > 0;
+          (!respectLicenseLevel || allowSubFeaturePrivileges) &&
+          (feature.subFeatures?.length ?? 0) > 0;
 
         for (const { privilege } of featuresService.featurePrivilegeIterator(feature, {
           augmentWithSubFeaturePrivileges: false,
