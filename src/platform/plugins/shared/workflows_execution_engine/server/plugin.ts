@@ -34,20 +34,19 @@ import {
   resumeWorkflow,
   runWorkflow,
 } from './execution_functions';
-import { cancelWaitingWorkflow } from './lib/cancel_waiting_workflow';
 import { checkLicense } from './lib/check_license';
 import { getAuthenticatedUser } from './lib/get_user';
 import { WorkflowExecutionTelemetryClient } from './lib/telemetry/workflow_execution_telemetry_client';
 import { validateWorkflowInputs } from './lib/validate_workflow_inputs';
 import { WorkflowsMeteringService } from './metering/metering_service';
 import { initializeLogsRepositoryDataStream } from './repositories/logs_repository/data_stream';
-import { StepExecutionRepository } from './repositories/step_execution_repository';
 import { WorkflowExecutionRepository } from './repositories/workflow_execution_repository';
 import type {
   CancelAllActiveWorkflowExecutions,
   CancelWorkflowExecution,
   ExecuteWorkflow,
   ExecuteWorkflowStep,
+  InternalResumeWorkflowExecution,
   ResumeWorkflowExecution,
   ScheduleWorkflow,
   WorkflowsExecutionEnginePluginSetup,
@@ -804,7 +803,8 @@ export class WorkflowsExecutionEnginePlugin
 
     const cancelWorkflowExecution: CancelWorkflowExecution = async (
       workflowExecutionId,
-      spaceId
+      spaceId,
+      schedulingRequest
     ) => {
       await checkLicense(plugins.licensing);
 
@@ -829,17 +829,6 @@ export class WorkflowsExecutionEnginePlugin
 
       const cancelledAt = new Date().toISOString();
 
-      if (workflowExecution.status === ExecutionStatus.WAITING_FOR_INPUT) {
-        await cancelWaitingWorkflow({
-          workflowExecution,
-          workflowExecutionRepository,
-          stepExecutionRepository: new StepExecutionRepository(
-            coreStart.elasticsearch.client.asInternalUser
-          ),
-        });
-        return;
-      }
-
       await workflowExecutionRepository.updateWorkflowExecution({
         id: workflowExecution.id,
         cancelRequested: true,
@@ -847,7 +836,10 @@ export class WorkflowsExecutionEnginePlugin
         cancelledAt,
         cancelledBy: 'system', // TODO: set user if available
       });
-      await workflowTaskManager.forceRunIdleTasks(workflowExecution.id);
+      await workflowTaskManager.forceRunIdleTasks(workflowExecution.id, {
+        spaceId: workflowExecution.spaceId,
+        fakeRequest: schedulingRequest,
+      });
     };
 
     const cancelAllActiveWorkflowExecutions: CancelAllActiveWorkflowExecutions = async ({
@@ -916,10 +908,23 @@ export class WorkflowsExecutionEnginePlugin
         );
       }
 
-      await workflowExecutionRepository.updateWorkflowExecution({
-        id: executionId,
-        context: { ...workflowExecution.context, resumeInput: input },
-      });
+      const resumeContext = { ...workflowExecution.context, resumeInput: input };
+
+      await internalResumeWorkflowExecution(executionId, spaceId, resumeContext, request);
+    };
+
+    const internalResumeWorkflowExecution: InternalResumeWorkflowExecution = async (
+      executionId,
+      spaceId,
+      context,
+      request
+    ) => {
+      if (context) {
+        await workflowExecutionRepository.updateWorkflowExecution({
+          id: executionId,
+          context,
+        });
+      }
 
       await workflowTaskManager.scheduleImmediateResume({
         executionId,
@@ -942,6 +947,7 @@ export class WorkflowsExecutionEnginePlugin
       cancelWorkflowExecution,
       cancelAllActiveWorkflowExecutions,
       resumeWorkflowExecution,
+      internalResumeWorkflowExecution,
       isEventDrivenExecutionEnabled: this.isEventDrivenExecutionEnabled.bind(this),
       isLogTriggerEventsEnabled: this.isLogTriggerEventsEnabled.bind(this),
       getMaxEventChainDepth: this.getMaxEventChainDepth.bind(this),

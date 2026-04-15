@@ -8,6 +8,8 @@
  */
 
 import type { KibanaRequest, Logger } from '@kbn/core/server';
+import { isTerminalStatus } from '@kbn/workflows';
+import { handlePostExecutionLoop } from './handle_post_execution_loop';
 import { setupDependencies } from './setup_dependencies';
 import type { WorkflowsExecutionEngineConfig } from '../config';
 import { emitWorkflowExecutionFailedEventIfFailed } from '../lib/emit_workflow_execution_failed_event';
@@ -57,6 +59,14 @@ export async function resumeWorkflow({
     workflowsExecutionEngine
   );
 
+  const loadedExecution = workflowExecutionState.getWorkflowExecution();
+  if (isTerminalStatus(loadedExecution.status)) {
+    logger.info(
+      `Resume skipped for ${workflowRunId}: already in terminal status ${loadedExecution.status}`
+    );
+    return;
+  }
+
   await workflowRuntime.resume();
 
   try {
@@ -86,24 +96,15 @@ export async function resumeWorkflow({
     });
   }
 
-  // Report metering after execution completes and state is flushed.
-  // This is fire-and-forget: the metering service handles retries and
-  // will no-op for non-terminal states (e.g., WAITING for resume).
-  if (meteringService) {
-    try {
-      const finalExecution = await workflowExecutionRepository.getWorkflowExecutionById(
-        workflowRunId,
-        spaceId
-      );
-      if (finalExecution) {
-        void meteringService.reportWorkflowExecution(finalExecution, dependencies.cloudSetup);
-      }
-    } catch (err) {
-      logger.warn(
-        `Failed to fetch execution for metering (execution=${workflowRunId}): ${
-          err instanceof Error ? err.message : String(err)
-        }`
-      );
-    }
-  }
+  await handlePostExecutionLoop({
+    workflowRunId,
+    spaceId,
+    logger,
+    fakeRequest,
+    workflowExecutionRepository,
+    internalResumeWorkflowExecution: workflowsExecutionEngine?.internalResumeWorkflowExecution,
+    workflowTaskManager,
+    meteringService,
+    cloudSetup: dependencies.cloudSetup,
+  });
 }

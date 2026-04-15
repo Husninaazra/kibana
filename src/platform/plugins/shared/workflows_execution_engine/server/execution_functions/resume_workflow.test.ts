@@ -10,7 +10,7 @@
 import type { KibanaRequest, Logger } from '@kbn/core/server';
 import { elasticsearchServiceMock, loggingSystemMock } from '@kbn/core/server/mocks';
 import { ExecutionStatus } from '@kbn/workflows';
-import { WORKFLOW_EXECUTION_FAILED_TRIGGER_ID } from '@kbn/workflows-extensions/server';
+import { WORKFLOW_EXECUTION_FAILED_TRIGGER_ID } from '@kbn/workflows-extensions/common';
 import { mockContextDependencies } from './__mock__/context_dependencies';
 import { resumeWorkflow } from './resume_workflow';
 import { setupDependencies } from './setup_dependencies';
@@ -34,19 +34,32 @@ describe('resumeWorkflow', () => {
   let mockGetLastFailedStepContext: jest.Mock;
   let mockGetWorkflowExecutionStatus: jest.Mock;
   let mockGetWorkflowExecution: jest.Mock;
+  let mockStateGetWorkflowExecution: jest.Mock;
   let mockEmitEvent: jest.Mock;
+
+  /** After a successful loop, `emitWorkflowExecutionFailedEventIfFailed` still runs in `finally`. */
+  const nonFailedRuntimeMethods = () => ({
+    getWorkflowExecutionStatus: jest.fn().mockReturnValue(ExecutionStatus.COMPLETED),
+    getWorkflowExecution: jest.fn().mockReturnValue({
+      isTestRun: false,
+      status: ExecutionStatus.COMPLETED,
+    }),
+  });
 
   beforeEach(() => {
     jest.clearAllMocks();
     dependencies = mockContextDependencies();
     mockEmitEvent = jest.fn().mockResolvedValue(undefined);
-    (dependencies as any).workflowsExtensions = {
+    (
+      dependencies as unknown as { workflowsExtensions: { emitEvent: jest.Mock } }
+    ).workflowsExtensions = {
       emitEvent: mockEmitEvent,
     };
     mockGetWorkflowExecutionById = jest.fn();
     mockGetLastFailedStepContext = jest.fn().mockReturnValue(undefined);
     mockGetWorkflowExecutionStatus = jest.fn();
     mockGetWorkflowExecution = jest.fn();
+    mockStateGetWorkflowExecution = jest.fn().mockReturnValue({ status: ExecutionStatus.WAITING });
 
     mockSetupDependencies.mockResolvedValue({
       workflowRuntime: {
@@ -55,7 +68,10 @@ describe('resumeWorkflow', () => {
         getWorkflowExecution: mockGetWorkflowExecution,
       },
       stepExecutionRuntimeFactory: {},
-      workflowExecutionState: { getLastFailedStepContext: mockGetLastFailedStepContext },
+      workflowExecutionState: {
+        getLastFailedStepContext: mockGetLastFailedStepContext,
+        getWorkflowExecution: mockStateGetWorkflowExecution,
+      },
       workflowLogger: {},
       nodesFactory: {},
       workflowExecutionGraph: {},
@@ -64,7 +80,149 @@ describe('resumeWorkflow', () => {
         getWorkflowExecutionById: mockGetWorkflowExecutionById,
       },
       esClient: elasticsearchServiceMock.createElasticsearchClient(),
-    } as any);
+    } as never);
+  });
+
+  it('does not resume or run loop when execution is already terminal', async () => {
+    const resume = jest.fn().mockResolvedValue(undefined);
+    mockSetupDependencies.mockResolvedValue({
+      workflowRuntime: { resume, ...nonFailedRuntimeMethods() },
+      stepExecutionRuntimeFactory: {},
+      workflowExecutionState: {
+        getWorkflowExecution: () => ({
+          status: ExecutionStatus.COMPLETED,
+        }),
+      },
+      workflowLogger: {},
+      nodesFactory: {},
+      workflowExecutionGraph: {},
+      esClient: {},
+      workflowTaskManager: {},
+      workflowExecutionRepository: {},
+    } as never);
+
+    await resumeWorkflow({
+      workflowRunId,
+      spaceId,
+      taskAbortController: new AbortController(),
+      dependencies,
+      logger: logger as Logger,
+      config: { logging: { console: false }, http: { allowedHosts: ['*'] } } as never,
+      fakeRequest,
+    });
+
+    expect(resume).not.toHaveBeenCalled();
+    expect(mockWorkflowExecutionLoop).not.toHaveBeenCalled();
+  });
+
+  it('runs resume and loop when execution is not terminal', async () => {
+    const resume = jest.fn().mockResolvedValue(undefined);
+    mockSetupDependencies.mockResolvedValue({
+      workflowRuntime: {
+        resume,
+        ...nonFailedRuntimeMethods(),
+      },
+      stepExecutionRuntimeFactory: {},
+      workflowExecutionState: {
+        getWorkflowExecution: () => ({
+          status: ExecutionStatus.WAITING,
+        }),
+      },
+      workflowLogger: {},
+      nodesFactory: {},
+      workflowExecutionGraph: {},
+      esClient: {},
+      workflowTaskManager: {},
+      workflowExecutionRepository: {
+        getWorkflowExecutionById: jest.fn().mockResolvedValue(null),
+      },
+    } as never);
+
+    await resumeWorkflow({
+      workflowRunId,
+      spaceId,
+      taskAbortController: new AbortController(),
+      dependencies,
+      logger: logger as Logger,
+      config: { logging: { console: false }, http: { allowedHosts: ['*'] } } as never,
+      fakeRequest,
+    });
+
+    expect(resume).toHaveBeenCalledTimes(1);
+    expect(mockWorkflowExecutionLoop).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['FAILED', ExecutionStatus.FAILED],
+    ['CANCELLED', ExecutionStatus.CANCELLED],
+    ['SKIPPED', ExecutionStatus.SKIPPED],
+    ['COMPLETED', ExecutionStatus.COMPLETED],
+    ['TIMED_OUT', ExecutionStatus.TIMED_OUT],
+  ] as const)('skips resume when already %s (stale TM / duplicate resume)', async (_, status) => {
+    const resume = jest.fn().mockResolvedValue(undefined);
+    mockSetupDependencies.mockResolvedValue({
+      workflowRuntime: { resume, ...nonFailedRuntimeMethods() },
+      stepExecutionRuntimeFactory: {},
+      workflowExecutionState: {
+        getWorkflowExecution: () => ({ status }),
+      },
+      workflowLogger: {},
+      nodesFactory: {},
+      workflowExecutionGraph: {},
+      esClient: {},
+      workflowTaskManager: {},
+      workflowExecutionRepository: {},
+    } as never);
+
+    await resumeWorkflow({
+      workflowRunId,
+      spaceId,
+      taskAbortController: new AbortController(),
+      dependencies,
+      logger: logger as Logger,
+      config: { logging: { console: false }, http: { allowedHosts: ['*'] } } as never,
+      fakeRequest,
+    });
+
+    expect(resume).not.toHaveBeenCalled();
+    expect(mockWorkflowExecutionLoop).not.toHaveBeenCalled();
+  });
+
+  it('runs resume when status is RUNNING (e.g. mid-loop)', async () => {
+    const resume = jest.fn().mockResolvedValue(undefined);
+    mockSetupDependencies.mockResolvedValue({
+      workflowRuntime: {
+        resume,
+        ...nonFailedRuntimeMethods(),
+      },
+      stepExecutionRuntimeFactory: {},
+      workflowExecutionState: {
+        getWorkflowExecution: () => ({
+          status: ExecutionStatus.RUNNING,
+        }),
+      },
+      workflowLogger: {},
+      nodesFactory: {},
+      workflowExecutionGraph: {},
+      esClient: {},
+      workflowTaskManager: {},
+      workflowExecutionRepository: {
+        getWorkflowExecutionById: jest.fn().mockResolvedValue(null),
+      },
+    } as never);
+
+    await resumeWorkflow({
+      workflowRunId,
+      spaceId,
+      taskAbortController: new AbortController(),
+      dependencies,
+      logger: logger as Logger,
+      config: { logging: { console: false }, http: { allowedHosts: ['*'] } } as never,
+      fakeRequest,
+    });
+
+    expect(resume).toHaveBeenCalledTimes(1);
+    expect(mockWorkflowExecutionLoop).toHaveBeenCalledTimes(1);
   });
 
   it('emits workflow_execution_failed event when resumed execution fails', async () => {
@@ -97,7 +255,7 @@ describe('resumeWorkflow', () => {
         spaceId,
         taskAbortController: new AbortController(),
         logger: logger as Logger,
-        config: { logging: { console: false }, http: { allowedHosts: ['*'] } } as any,
+        config: { logging: { console: false }, http: { allowedHosts: ['*'] } } as never,
         fakeRequest,
         dependencies,
       })
@@ -151,7 +309,7 @@ describe('resumeWorkflow', () => {
         spaceId,
         taskAbortController: new AbortController(),
         logger: logger as Logger,
-        config: { logging: { console: false }, http: { allowedHosts: ['*'] } } as any,
+        config: { logging: { console: false }, http: { allowedHosts: ['*'] } } as never,
         fakeRequest,
         dependencies,
       })

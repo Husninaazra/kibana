@@ -22,6 +22,7 @@ export const workflowsExecutionEngineMock = {
     cancelWorkflowExecution: jest.fn(),
     cancelAllActiveWorkflowExecutions: jest.fn(),
     resumeWorkflowExecution: jest.fn(),
+    internalResumeWorkflowExecution: jest.fn(),
     scheduleWorkflow: jest.fn(),
     isEventDrivenExecutionEnabled: jest.fn().mockReturnValue(true),
     isLogTriggerEventsEnabled: jest.fn().mockReturnValue(true),

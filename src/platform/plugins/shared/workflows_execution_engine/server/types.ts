@@ -41,6 +41,7 @@ export interface WorkflowsExecutionEnginePluginStart {
   cancelWorkflowExecution: CancelWorkflowExecution;
   cancelAllActiveWorkflowExecutions: CancelAllActiveWorkflowExecutions;
   resumeWorkflowExecution: ResumeWorkflowExecution;
+  internalResumeWorkflowExecution: InternalResumeWorkflowExecution;
   workflowEventLoggerService: IWorkflowEventLoggerService;
   scheduleWorkflow: ScheduleWorkflow;
   isEventDrivenExecutionEnabled: () => boolean;
@@ -80,7 +81,8 @@ export type ExecuteWorkflowStep = (
 
 export type CancelWorkflowExecution = (
   workflowExecutionId: string,
-  spaceId: string
+  spaceId: string,
+  schedulingRequest?: KibanaRequest
 ) => Promise<void>;
 
 export type CancelAllActiveWorkflowExecutions = (params: {
@@ -92,6 +94,13 @@ export type ResumeWorkflowExecution = (
   executionId: string,
   spaceId: string,
   input: Record<string, unknown>,
+  request: KibanaRequest
+) => Promise<void>;
+
+export type InternalResumeWorkflowExecution = (
+  executionId: string,
+  spaceId: string,
+  context: Record<string, unknown> | undefined,
   request: KibanaRequest
 ) => Promise<void>;
 
