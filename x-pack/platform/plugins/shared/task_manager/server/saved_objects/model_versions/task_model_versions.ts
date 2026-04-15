@@ -15,7 +15,22 @@ import {
   taskSchemaV6,
   taskSchemaV7,
   taskSchemaV8,
+  taskSchemaV9,
 } from '../schemas/task';
+
+import { InstanceTaskCost } from '../../task';
+
+// the valid task costs baked into the v8 schema
+const v8Costs = new Set([
+  undefined, // to handle case of cost not set
+  `${InstanceTaskCost.Tiny}`,
+  `${InstanceTaskCost.Normal}`,
+  `${InstanceTaskCost.ExtraLarge}`,
+]);
+
+interface Costable {
+  cost?: string;
+}
 
 // IMPORTANT!!!
 // When adding new model versions, make sure to manually test
@@ -113,6 +128,22 @@ export const taskModelVersions: SavedObjectsModelVersionMap = {
     schemas: {
       forwardCompatibility: taskSchemaV8.extends({}, { unknowns: 'ignore' }),
       create: taskSchemaV8,
+    },
+  },
+  '9': {
+    changes: [],
+    schemas: {
+      // set cost to normal if it is not in the version 8 costs literals
+      forwardCompatibility: (attributes) => {
+        const costable = attributes as Costable;
+        if (v8Costs.has(costable.cost)) return attributes;
+
+        return {
+          ...(attributes as unknown as Record<string, unknown>),
+          cost: InstanceTaskCost.Normal,
+        };
+      },
+      create: taskSchemaV9,
     },
   },
 };
