@@ -45,6 +45,7 @@ import type {
 } from './types';
 
 import { AggsService } from './aggs';
+import { SearchSettingsCache } from './search_settings_cache';
 
 import { registerSearchRoute, registerSessionRoutes } from './routes';
 import { ES_SEARCH_STRATEGY, esSearchStrategyProvider } from './strategies/es_search';
@@ -100,13 +101,22 @@ import {
 } from './strategies/ese_search';
 import { eqlSearchStrategyProvider } from './strategies/eql_search';
 import { NoSearchIdInSessionError } from './errors/no_search_id_in_session';
-import { CachedUiSettingsClient } from './services';
 import { sqlSearchStrategyProvider } from './strategies/sql_search';
 import { searchSessionSavedObjectType } from './saved_objects';
 import { esqlSearchStrategyProvider } from './strategies/esql_search';
 import { esqlAsyncSearchStrategyProvider } from './strategies/esql_async_search';
 
 type StrategyMap = Map<string | symbol, ISearchStrategy<any, any>>;
+
+/**
+ * Minimal interface for the spaces service. This allows the data plugin
+ * to use spaces without having a direct dependency on the spaces plugin.
+ */
+interface SpacesService {
+  spacesService: {
+    getSpaceId(request: KibanaRequest): string;
+  };
+}
 
 /** @internal */
 export interface SearchServiceSetupDependencies {
@@ -118,6 +128,7 @@ export interface SearchServiceSetupDependencies {
 export interface SearchServiceStartDependencies {
   fieldFormats: FieldFormatsStart;
   indexPatterns: DataViewsServerPluginStart;
+  spaces?: SpacesService;
 }
 
 /** @internal */
@@ -135,6 +146,7 @@ export class SearchService {
   private searchAsInternalUser!: ISearchStrategy;
   private rollupsEnabled: boolean = false;
   private readonly isServerless: boolean;
+  private searchSettingsCache: SearchSettingsCache;
 
   constructor(
     private initializerContext: PluginInitializerContext<ConfigSchema>,
@@ -146,6 +158,7 @@ export class SearchService {
       initializerContext.config.get(),
       initializerContext.env.packageInfo.version
     );
+    this.searchSettingsCache = new SearchSettingsCache(logger);
   }
 
   public setup(
@@ -272,11 +285,18 @@ export class SearchService {
 
   public start(
     core: CoreStart,
-    { fieldFormats, indexPatterns }: SearchServiceStartDependencies
+    { fieldFormats, indexPatterns, spaces }: SearchServiceStartDependencies
   ): ISearchStart {
     const { elasticsearch, savedObjects, uiSettings } = core;
 
     this.sessionService.start(core, {});
+
+    // Initialize settings cache at startup
+    this.searchSettingsCache
+      .start(uiSettings, savedObjects, spaces?.spacesService)
+      .catch((error) => {
+        this.logger.error('Failed to initialize search settings cache on startup', error);
+      });
 
     const aggs = this.aggsService.start({
       fieldFormats,
@@ -328,7 +348,16 @@ export class SearchService {
   }
 
   public stop() {
+    this.searchSettingsCache.stop();
+    this.sessionService.stop();
     this.aggsService.stop();
+  }
+
+  public getSearchSettings(request: KibanaRequest): {
+    includeFrozen: boolean;
+    maxConcurrentShardRequests: number;
+  } {
+    return this.searchSettingsCache.getSettings(request);
   }
 
   private registerSearchStrategy = <
@@ -365,6 +394,8 @@ export class SearchService {
     options: ISearchOptions
   ) => {
     try {
+      this.searchSettingsCache.maybeRefresh(deps.request);
+
       const strategy = this.getSearchStrategy<SearchStrategyRequest, SearchStrategyResponse>(
         options.strategy
       );
@@ -550,7 +581,7 @@ export class SearchService {
   };
 
   private asScopedProvider = (core: CoreStart, rollupsEnabled: boolean = false) => {
-    const { elasticsearch, savedObjects, uiSettings } = core;
+    const { elasticsearch, savedObjects } = core;
     const getSessionAsScoped = this.sessionService.asScopedProvider(core);
     return (request: KibanaRequest, opts?: AsScopedOptions): IScopedSearchClient => {
       const savedObjectsClient = savedObjects.getScopedClient(request);
@@ -559,9 +590,7 @@ export class SearchService {
         searchSessionsClient,
         savedObjectsClient,
         esClient: this.createScopedEsClient({ client: elasticsearch.client, request, opts }),
-        uiSettingsClient: new CachedUiSettingsClient(
-          uiSettings.asScopedToClient(savedObjectsClient)
-        ),
+        getSearchSettings: () => this.getSearchSettings(request),
         request,
         rollupsEnabled,
       };
