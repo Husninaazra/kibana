@@ -14,7 +14,7 @@ import {
   type ToolIdMapping,
 } from '@kbn/agent-builder-genai-utils/langchain';
 import type { BrowserApiToolMetadata, ChatAgentEvent, RoundInput } from '@kbn/agent-builder-common';
-import { ConversationRoundStatus } from '@kbn/agent-builder-common';
+import { ConversationRoundStatus, agentBuilderDefaultAgentId } from '@kbn/agent-builder-common';
 import type { AgentEventEmitterFn, AgentHandlerContext } from '@kbn/agent-builder-server';
 import { HookLifecycle } from '@kbn/agent-builder-server';
 import type { ConversationInternalState, CompactionSummary } from '@kbn/agent-builder-common/chat';
@@ -42,6 +42,9 @@ import { convertGraphEvents } from './convert_graph_events';
 import type { RunAgentParams, RunAgentResponse } from './run_agent';
 import { steps } from './constants';
 import { createPromptFactory } from './prompts';
+import { createSubagentTool } from './tools/start_subagent';
+import { BackgroundExecutionService } from './background_execution_service';
+import { builtinToolToExecutable } from './utils/select_tools';
 import type { StateType } from './state';
 
 const chatAgentGraphName = 'default-agent-builder-agent';
@@ -79,6 +82,7 @@ export const runDefaultAgentMode: RunChatAgentFn = async (
     startTime = new Date(),
     configurationOverrides,
     action,
+    executionId,
   },
   context
 ) => {
@@ -109,6 +113,14 @@ export const runDefaultAgentMode: RunChatAgentFn = async (
     context.attachmentStateManager.clearAccessTracking();
   }
 
+  const roundId = uuidv4();
+
+  // Create background execution service from conversation state
+  const backgroundExecutionService = new BackgroundExecutionService({
+    subAgentExecutor: context.subAgentExecutor,
+    initialState: conversation?.state?.background_executions,
+  });
+
   const model = await modelProvider.getDefaultModel();
   const resolvedCapabilities = resolveCapabilities(capabilities);
   const resolvedConfiguration = resolveConfiguration(agentConfiguration);
@@ -132,11 +144,16 @@ export const runDefaultAgentMode: RunChatAgentFn = async (
   toolManager.setEventEmitter(eventEmitter);
 
   // Pass action so regenerate uses the last round's original input instead of request input
+  const completedBackgroundExecutions = Object.values(
+    conversation?.state?.background_executions ?? {}
+  ).filter((exec) => exec.completed_at !== undefined);
+
   let processedConversation = await prepareConversation({
     nextInput,
     previousRounds: conversation?.rounds ?? [],
     context,
     action,
+    backgroundExecutions: completedBackgroundExecutions,
   });
 
   const beforeHookResult = await context.hooks.run(HookLifecycle.beforeAgent, {
@@ -174,6 +191,24 @@ export const runDefaultAgentMode: RunChatAgentFn = async (
       tools: browserApiTools ?? [],
     }),
   ]);
+
+  // Register start_subagent tool if experimental features enabled and not already a sub-agent
+  if (experimentalFeatures.subagents && context.executionMode !== 'subagent') {
+    const subagentTool = createSubagentTool({
+      agentId: agentId ?? agentBuilderDefaultAgentId,
+      executionId: executionId ?? '',
+      connectorId: context.defaultConnectorId,
+      capabilities,
+      subAgentExecutor: context.subAgentExecutor,
+      abortSignal,
+      backgroundExecutionService,
+    });
+    await toolManager.addTools({
+      type: ToolManagerToolType.executable,
+      tools: [builtinToolToExecutable({ tool: subagentTool, runner: context.runner })],
+      logger,
+    });
+  }
 
   // Then add dynamic tools
   await toolManager.addTools(
@@ -239,6 +274,8 @@ export const runDefaultAgentMode: RunChatAgentFn = async (
     outputSchema,
     processedConversation,
     promptFactory,
+    backgroundExecutionService,
+    roundId,
   });
 
   logger.debug(`Running chat agent with graph: ${chatAgentGraphName}, runId: ${runId}`);
@@ -259,6 +296,12 @@ export const runDefaultAgentMode: RunChatAgentFn = async (
       },
       recursionLimit: graphRecursionLimit,
       callbacks: [],
+      // For sub-agent executions: prevent LangGraph from inheriting the parent graph's
+      // abort signals via the __pregel_abort_signals configurable key. Without this,
+      // the parent graph's cleanup abort cascades to the sub-agent.
+      ...(context.executionMode === 'subagent'
+        ? { configurable: { __pregel_abort_signals: undefined } }
+        : {}),
     }
   );
 
@@ -290,6 +333,7 @@ export const runDefaultAgentMode: RunChatAgentFn = async (
           promptManager,
           toolManager,
           compactionSummary: compactionResult.summary,
+          backgroundExecutionService,
         }),
       pendingRound,
       startTime,
@@ -298,6 +342,7 @@ export const runDefaultAgentMode: RunChatAgentFn = async (
       attachmentStateManager: context.attachmentStateManager,
       configurationOverrides: effectiveOverrides,
       compactionResult,
+      roundId,
     }),
     evictInternalEvents(),
     shareReplay()
@@ -320,15 +365,19 @@ const getConversationState = ({
   promptManager,
   toolManager,
   compactionSummary,
+  backgroundExecutionService,
 }: {
   promptManager: PromptManager;
   toolManager: ToolManager;
   compactionSummary?: CompactionSummary;
+  backgroundExecutionService?: BackgroundExecutionService;
 }): ConversationInternalState => {
+  const bgState = backgroundExecutionService?.getState();
   return {
     prompt: promptManager.dump(),
     dynamic_tool_ids: toolManager.getDynamicToolIds(),
     ...(compactionSummary ? { compaction_summary: compactionSummary } : {}),
+    ...(bgState ? { background_executions: bgState } : {}),
   };
 };
 

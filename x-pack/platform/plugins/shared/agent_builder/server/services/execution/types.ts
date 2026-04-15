@@ -13,20 +13,14 @@ import type {
   AgentConfigurationOverrides,
   BrowserApiToolMetadata,
   ConversationAction,
+  ExecutionMode,
+  SerializedExecutionError,
 } from '@kbn/agent-builder-common';
-import type { AgentBuilderErrorCode } from '@kbn/agent-builder-common';
+import { ExecutionStatus } from '@kbn/agent-builder-common';
 import type { KibanaRequest } from '@kbn/core-http-server';
 
-/**
- * Possible statuses for an agent execution.
- */
-export enum ExecutionStatus {
-  scheduled = 'scheduled',
-  running = 'running',
-  completed = 'completed',
-  failed = 'failed',
-  aborted = 'aborted',
-}
+export { ExecutionStatus };
+export type { SerializedExecutionError };
 
 /**
  * Serializable execution parameters.
@@ -62,18 +56,6 @@ export interface AgentExecutionParams {
 }
 
 /**
- * Serialized error stored in the execution document when the execution fails.
- */
-export interface SerializedExecutionError {
-  /** The error code. */
-  code: AgentBuilderErrorCode;
-  /** Human-readable error message. */
-  message: string;
-  /** Optional metadata associated with the error. */
-  meta?: Record<string, any>;
-}
-
-/**
  * The agent execution document persisted in the agent-executions index.
  */
 export interface AgentExecution {
@@ -85,10 +67,14 @@ export interface AgentExecution {
   status: ExecutionStatus;
   /** Id of the agent being executed. */
   agentId: string;
+  /** The execution mode: 'agent' for normal, 'subagent' for sub-agent executions. */
+  executionMode?: ExecutionMode;
+  /** For sub-agent executions, the ID of the parent execution. */
+  parentExecutionId?: string;
   /** Id of the space the execution was performed in. */
   spaceId: string;
   /** Serialized execution parameters. */
-  agentParams: AgentExecutionParams;
+  agentParams: AgentExecutionParams | SubAgentExecutionParams;
   /** Error details, present when status is 'failed'. */
   error?: SerializedExecutionError;
   /** Number of events stored on the document (kept in sync with `events.length`). */
@@ -134,6 +120,28 @@ export interface ExecuteAgentResult {
    * - TM mode: polls the data stream (equivalent to followExecution).
    */
   events$: Observable<ChatEvent>;
+}
+
+export interface SubAgentExecutionParams {
+  /** Id of the agent to execute as sub-agent. */
+  agentId: string;
+  /** Id of the genAI connector to use. */
+  connectorId?: string;
+  /** Capabilities to use for the sub-agent execution. */
+  capabilities?: AgentCapabilities;
+  /** Id of the parent execution that spawned this sub-agent. */
+  parentExecutionId: string;
+  /** The prompt to pass to the sub-agent. */
+  prompt: string;
+}
+
+export interface ExecuteSubAgentParams {
+  /** The request that initiated the execution. */
+  request: KibanaRequest;
+  /** Sub-agent execution parameters. */
+  params: SubAgentExecutionParams;
+  /** Optional abort signal. When aborted, the sub-agent execution will be cancelled. */
+  abortSignal?: AbortSignal;
 }
 
 /**
@@ -183,6 +191,12 @@ export interface AgentExecutionService {
    * Creates an execution document and returns the execution ID along with an events observable.
    */
   executeAgent(params: ExecuteAgentParams): Promise<ExecuteAgentResult>;
+
+  /**
+   * Execute a sub-agent locally. Creates an execution document with mode 'subagent'
+   * and returns the execution ID along with an events observable.
+   */
+  executeSubAgent(params: ExecuteSubAgentParams): Promise<ExecuteAgentResult>;
 
   /**
    * Retrieve an agent execution by its ID.

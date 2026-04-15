@@ -120,6 +120,9 @@ export {
   type AgentAnswerStepConfiguration,
   type AgentResearchStepConfiguration,
   agentIdRegexp,
+  type ExecutionMode,
+  ExecutionStatus,
+  type SerializedExecutionError,
 } from './agents';
 export {
   type RoundInput,
