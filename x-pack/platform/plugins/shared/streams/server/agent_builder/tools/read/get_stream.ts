@@ -11,15 +11,12 @@ import { ToolResultType } from '@kbn/agent-builder-common/tools/tool_result';
 import type { BuiltinToolDefinition } from '@kbn/agent-builder-server';
 import { Streams } from '@kbn/streams-schema';
 import dedent from 'dedent';
-import type { GetScopedClients } from '../../routes/types';
-import {
-  STREAMS_GET_STREAM_TOOL_ID as GET_STREAM,
-  STREAMS_LIST_STREAMS_TOOL_ID as LIST_STREAMS,
-} from './tool_ids';
-import { classifyError } from './error_utils';
+import type { GetScopedClients } from '../../../routes/types';
+import { STREAMS_GET_STREAM_TOOL_ID as GET_STREAM } from '../tool_ids';
+import { classifyError } from '../error_utils';
 
 const getStreamSchema = z.object({
-  name: z.string().describe('Exact stream name, e.g. "logs.nginx"'),
+  name: z.string().describe('Exact stream name, e.g. "logs.ecs.nginx"'),
 });
 
 export const createGetStreamTool = ({
@@ -39,6 +36,14 @@ export const createGetStreamTool = ({
 
     **When NOT to use:**
     - User only asks about one specific aspect (schema, quality, lifecycle, or documents) — use the focused tool instead
+
+    **Formatting:** Sectioned output with clear headings.
+    Processing steps — numbered list. Each step is either a processor or a condition:
+    - Processor: "action field (params)" e.g. "set attributes.secure = \\"false\\""
+    - Condition: "IF field operator value:" followed by indented child steps
+    - Omit { always: {} } conditions entirely — show their nested steps directly
+    Example: 1. IF user.name equals "user1": date user.name (format: UNIX_MS) / 2. set attributes.secure = "false"
+    Routing — show as a flow: "parent → child (WHERE condition)". One line per route. Omit { always: {} } conditions.
   `),
   tags: ['streams'],
   schema: getStreamSchema,
@@ -54,11 +59,16 @@ export const createGetStreamTool = ({
 
       if (Streams.WiredStream.Definition.is(definition)) {
         result.type = 'wired';
+        result.stream_hierarchy = 'wired';
         result.lifecycle = definition.ingest.lifecycle;
         result.processing = definition.ingest.processing;
         result.failure_store = definition.ingest.failure_store;
         result.fields = definition.ingest.wired.fields;
         result.routing = definition.ingest.wired.routing;
+
+        if (definition.ingest.processing.steps.length > 0) {
+          result.processing_format = 'streamlang';
+        }
 
         const [ancestors, descendants] = await Promise.all([
           streamsClient.getAncestors(name),
@@ -75,10 +85,15 @@ export const createGetStreamTool = ({
         }));
       } else if (Streams.ClassicStream.Definition.is(definition)) {
         result.type = 'classic';
+        result.stream_hierarchy = 'standalone';
         result.lifecycle = definition.ingest.lifecycle;
         result.processing = definition.ingest.processing;
         result.failure_store = definition.ingest.failure_store;
         result.field_overrides = definition.ingest.classic.field_overrides;
+
+        if (definition.ingest.processing.steps.length > 0) {
+          result.processing_format = 'streamlang';
+        }
       } else if (Streams.QueryStream.Definition.is(definition)) {
         result.type = 'query';
         result.query = definition.query;
@@ -97,7 +112,7 @@ export const createGetStreamTool = ({
               message: `Failed to get stream "${name}": ${message}`,
               stream: name,
               operation: 'get_stream',
-              likely_cause: classifyError(err, LIST_STREAMS),
+              likely_cause: classifyError(err),
             },
           },
         ],
