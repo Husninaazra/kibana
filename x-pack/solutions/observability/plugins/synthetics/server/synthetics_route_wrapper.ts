@@ -14,6 +14,9 @@ import { syntheticsServiceApiKey } from './saved_objects/service_api_key';
 import { isTestUser, SyntheticsEsClient } from './lib';
 import { SYNTHETICS_INDEX_PATTERN } from '../common/constants';
 import { checkIndicesReadPrivileges } from './synthetics_service/authentication/check_has_privilege';
+import { getSyntheticsDynamicSettings } from './saved_objects/synthetics_settings';
+import { getSyntheticsIndices } from './services/get_synthetics_indices';
+import { isCCSEnabled } from './lib/remote_result_utils';
 import type { SyntheticsRouteWrapper } from './routes/types';
 
 export const syntheticsRouteWrapper: SyntheticsRouteWrapper = (
@@ -46,6 +49,24 @@ export const syntheticsRouteWrapper: SyntheticsRouteWrapper = (
       // specifically needed for the synthetics service api key generation
       server.authSavedObjectsClient = savedObjectsClient;
 
+      let heartbeatIndices = SYNTHETICS_INDEX_PATTERN;
+      let remoteKibanaUrls: Record<string, string> = {};
+      if (isCCSEnabled(server)) {
+        try {
+          const dynamicSettings = await getSyntheticsDynamicSettings(savedObjectsClient);
+          const ccsSettings = {
+            useAllRemoteClusters: dynamicSettings.useAllRemoteClusters ?? false,
+            selectedRemoteClusters: dynamicSettings.selectedRemoteClusters ?? [],
+            remoteKibanaUrls: dynamicSettings.remoteKibanaUrls ?? {},
+          };
+          const { indices } = await getSyntheticsIndices(esClient.asCurrentUser, ccsSettings);
+          heartbeatIndices = indices;
+          remoteKibanaUrls = ccsSettings.remoteKibanaUrls;
+        } catch (e) {
+          server.logger.warn(`Failed to resolve CCS indices, falling back to local: ${e.message}`);
+        }
+      }
+
       const syntheticsEsClient = new SyntheticsEsClient(
         savedObjectsClient,
         esClient.asCurrentUser,
@@ -53,7 +74,7 @@ export const syntheticsRouteWrapper: SyntheticsRouteWrapper = (
           request,
           uiSettings,
           isDev: Boolean(server.isDev) && !isTestUser(server),
-          heartbeatIndices: SYNTHETICS_INDEX_PATTERN,
+          heartbeatIndices,
         }
       );
 
@@ -85,6 +106,7 @@ export const syntheticsRouteWrapper: SyntheticsRouteWrapper = (
           syntheticsMonitorClient,
           monitorConfigRepository,
           monitorIntegrationHealthApi,
+          remoteKibanaUrls,
         };
 
         const res = await server.fleet.runWithCache(() => syntheticsRoute.handler(data));
