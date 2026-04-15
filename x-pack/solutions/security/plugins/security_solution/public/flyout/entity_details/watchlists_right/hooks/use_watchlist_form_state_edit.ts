@@ -9,11 +9,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { CreateWatchlistRequestBodyInput } from '../../../../../common/api/entity_analytics/watchlists/management/create.gen';
 import { useGetWatchlistFormData } from './use_get_watchlist_form_data';
 import type { WatchlistFormState } from './use_watchlist_form_state';
-import {
-  getDefaultWatchlist,
-  getWatchlistNameValidation,
-  useResetEditsOnFlyoutOpen,
-} from './use_watchlist_form_state_shared';
+import { getDefaultWatchlist, useResetEditsOnFlyoutOpen } from './use_watchlist_form_state_shared';
 
 export interface UseEditWatchlistFormStateParams {
   watchlistId?: string;
@@ -66,16 +62,13 @@ export const useEditWatchlistFormState = ({
     }
   }, [normalizedWatchlistId]);
 
-  const isNameChanged = watchlist.name.trim() !== initialWatchlist.name.trim();
-  const { isNameInvalid } = getWatchlistNameValidation(watchlist.name, isNameChanged);
-
   const isMissingId = !normalizedWatchlistId;
   const hasChanges =
     watchlist.name.trim() !== initialWatchlist.name.trim() ||
     watchlist.description?.trim() !== initialWatchlist.description?.trim() ||
     watchlist.riskModifier !== initialWatchlist.riskModifier ||
     JSON.stringify(watchlist.entitySources) !== JSON.stringify(initialWatchlist.entitySources);
-  const isDisabled = isMissingId || isNameInvalid || !hasChanges;
+  const isDisabled = isMissingId || !watchlist.name.trim() || !hasChanges;
 
   return {
     watchlist,
@@ -83,7 +76,6 @@ export const useEditWatchlistFormState = ({
     ruleBasedSourceIds: ruleBasedSourceIds ?? {},
     isEditMode: true,
     isDisabled,
-    isNameInvalid,
     setWatchlistField,
   };
 };
