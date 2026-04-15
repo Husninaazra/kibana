@@ -18,3 +18,33 @@ jest.mock('../layouts/layouts', () => {
     },
   };
 });
+
+jest.mock('@opentelemetry/sdk-logs', () => ({
+  LoggerProvider: jest.fn(() => ({ getLogger: jest.fn(() => ({ emit: jest.fn() })) })),
+  BatchLogRecordProcessor: jest.fn(),
+}));
+jest.mock('@opentelemetry/exporter-logs-otlp-http', () => ({
+  OTLPLogExporter: jest.fn(),
+}));
+jest.mock('@opentelemetry/resources', () => {
+  interface MockResource {
+    merge: jest.Mock<MockResource>;
+  }
+  const makeMergeableResource = (): MockResource => ({ merge: jest.fn(makeMergeableResource) });
+  return {
+    detectResources: jest.fn(makeMergeableResource),
+    resourceFromAttributes: jest.fn(makeMergeableResource),
+    envDetector: 'envDetector',
+    hostDetector: 'hostDetector',
+    osDetector: 'osDetector',
+    processDetector: 'processDetector',
+  };
+});
+jest.mock('@opentelemetry/api', () => ({
+  ROOT_CONTEXT: 'root-context',
+  TraceFlags: { SAMPLED: 1 },
+  trace: { setSpanContext: jest.fn() },
+}));
+jest.mock('@kbn/apm-config-loader', () => ({
+  getConfiguration: jest.fn(() => ({ serviceName: 'kibana', serviceVersion: '9.0.0' })),
+}));
