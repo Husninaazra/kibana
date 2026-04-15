@@ -6,11 +6,18 @@
  */
 
 import { v4 as uuidv4 } from 'uuid';
-import type { IKibanaResponse, Logger, StartServicesAccessor } from '@kbn/core/server';
+import type {
+  IKibanaResponse,
+  KibanaRequest,
+  Logger,
+  StartServicesAccessor,
+} from '@kbn/core/server';
+import type { InferenceChatModel } from '@kbn/inference-langchain';
 import { buildSiemResponse } from '@kbn/lists-plugin/server/routes/utils';
 import { transformError } from '@kbn/securitysolution-es-utils';
 import { buildRouteValidationWithZod } from '@kbn/zod-helpers/v4';
 
+import type { InferenceServerStart } from '@kbn/inference-plugin/server';
 import { GENERATE_LEADS_URL } from '../../../../../common/entity_analytics/lead_generation/constants';
 import { generateLeadsRequestSchema } from '../../../../../common/entity_analytics/lead_generation/types';
 import { API_VERSIONS } from '../../../../../common/entity_analytics/constants';
@@ -46,7 +53,7 @@ export const generateLeadsRoute = (
         },
       },
 
-      withMinimumLicense(async (context, _request, response): Promise<IKibanaResponse> => {
+      withMinimumLicense(async (context, request, response): Promise<IKibanaResponse> => {
         const siemResponse = buildSiemResponse(response);
 
         try {
@@ -58,6 +65,14 @@ export const generateLeadsRoute = (
 
           const [, startPlugins] = await getStartServices();
           const crudClient = startPlugins.entityStore.createCRUDClient(esClient, spaceId);
+          const { connectorId } = request.body;
+          logger.info(
+            `[LeadGeneration] Resolving connector (connectorId=${connectorId}, executionUuid=${executionUuid})`
+          );
+          const chatModel = await resolveChatModel(startPlugins.inference, request, connectorId);
+          logger.info(
+            `[LeadGeneration] Connector resolved successfully (connectorId=${connectorId}, executionUuid=${executionUuid})`
+          );
 
           void (async () => {
             try {
@@ -69,9 +84,10 @@ export const generateLeadsRoute = (
                 riskScoreDataClient,
                 executionId: executionUuid,
                 sourceType: 'adhoc',
+                chatModel,
               });
               logger.info(
-                `[LeadGeneration] Background generation completed (executionUuid=${executionUuid})`
+                `[LeadGeneration] Background generation completed (connectorId=${connectorId}, executionUuid=${executionUuid})`
               );
             } catch (pipelineError) {
               logger.error(
@@ -89,3 +105,20 @@ export const generateLeadsRoute = (
       })
     );
 };
+
+const resolveChatModel = async (
+  inference: InferenceServerStart,
+  request: KibanaRequest,
+  connectorId: string
+): Promise<InferenceChatModel> =>
+  inference.getChatModel({
+    request,
+    connectorId,
+    chatModelOptions: {
+      temperature: 0,
+      maxRetries: 0,
+      telemetryMetadata: {
+        pluginId: 'securitySolution',
+      },
+    },
+  });

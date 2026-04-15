@@ -10,6 +10,38 @@ import type { EntityStoreCRUDClient } from '@kbn/entity-store/server';
 import type { Entity } from '../../../../common/api/entity_analytics/entity_store/entities/common.gen';
 import type { LeadEntity } from './types';
 
+const MAX_CANDIDATE_ENTITIES = 500;
+
+const getRiskScoreNorm = (entity: LeadEntity): number => {
+  const r = entity.record as Record<string, unknown>;
+  const entityField = r.entity as { risk?: { calculated_score_norm?: number } } | undefined;
+  return entityField?.risk?.calculated_score_norm ?? 0;
+};
+
+/**
+ * Prioritize entities before they enter the observation modules.
+ *
+ * - Sorts entities by risk score descending (missing risk score treated as 0)
+ * - Entities with risk scores are prioritized but entities without are still included
+ * - Caps the total at {@link MAX_CANDIDATE_ENTITIES} to bound observation-module cost
+ */
+export const selectCandidateEntities = (entities: LeadEntity[], logger?: Logger): LeadEntity[] => {
+  const sorted = [...entities]
+    .sort((a, b) => getRiskScoreNorm(b) - getRiskScoreNorm(a))
+    .slice(0, MAX_CANDIDATE_ENTITIES);
+
+  const withScore = sorted.filter((e) => getRiskScoreNorm(e) > 0).length;
+  logger?.debug(
+    `[LeadGeneration] Entity selection: ${entities.length} total -> ${
+      sorted.length
+    } candidates (${withScore} with risk score, ${
+      sorted.length - withScore
+    } without, cap ${MAX_CANDIDATE_ENTITIES})`
+  );
+
+  return sorted;
+};
+
 /** Row shape returned by {@link EntityStoreCRUDClient.listEntities}. */
 type EntityStoreEntity = Awaited<
   ReturnType<EntityStoreCRUDClient['listEntities']>
