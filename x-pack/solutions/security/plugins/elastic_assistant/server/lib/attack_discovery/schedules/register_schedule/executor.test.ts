@@ -60,6 +60,13 @@ jest.mock('../../persistence/deduplication', () => ({
   ...jest.requireActual('../../persistence/deduplication'),
   deduplicateAttackDiscoveries: jest.fn(),
 }));
+jest.mock('../../persistence/transforms/transform_to_alert_documents', () => ({
+  ...jest.requireActual('../../persistence/transforms/transform_to_alert_documents'),
+  transformToBaseAlertDocument: jest.fn(
+    jest.requireActual('../../persistence/transforms/transform_to_alert_documents')
+      .transformToBaseAlertDocument
+  ),
+}));
 
 jest.mock(
   '../../../../routes/attack_discovery/public/post/helpers/throw_if_invalid_anonymization',
@@ -191,7 +198,8 @@ describe('attackDiscoveryScheduleExecutor', () => {
     } as unknown as RuleExecutorOptions;
 
     const attackDiscoveryScheduleExecutorPromise = attackDiscoveryScheduleExecutor({
-      inference: mockInference,
+      getInference: () => mockInference,
+      getWorkflowExecutorFactory: () => undefined,
       options,
       logger: mockLogger,
       publicBaseUrl: undefined,
@@ -206,7 +214,8 @@ describe('attackDiscoveryScheduleExecutor', () => {
     } as unknown as RuleExecutorOptions;
 
     const attackDiscoveryScheduleExecutorPromise = attackDiscoveryScheduleExecutor({
-      inference: mockInference,
+      getInference: () => mockInference,
+      getWorkflowExecutorFactory: () => undefined,
       options,
       logger: mockLogger,
       publicBaseUrl: undefined,
@@ -221,7 +230,8 @@ describe('attackDiscoveryScheduleExecutor', () => {
     const options = { ...executorOptions } as unknown as RuleExecutorOptions;
 
     await attackDiscoveryScheduleExecutor({
-      inference: mockInference,
+      getInference: () => mockInference,
+      getWorkflowExecutorFactory: () => undefined,
       options,
       logger: mockLogger,
       publicBaseUrl: undefined,
@@ -241,7 +251,8 @@ describe('attackDiscoveryScheduleExecutor', () => {
     const options = { ...executorOptions } as unknown as RuleExecutorOptions;
 
     await attackDiscoveryScheduleExecutor({
-      inference: mockInference,
+      getInference: () => mockInference,
+      getWorkflowExecutorFactory: () => undefined,
       options,
       logger: mockLogger,
       publicBaseUrl: undefined,
@@ -276,7 +287,8 @@ describe('attackDiscoveryScheduleExecutor', () => {
 
     await expect(async () => {
       await attackDiscoveryScheduleExecutor({
-        inference: mockInference,
+        getInference: () => mockInference,
+        getWorkflowExecutorFactory: () => undefined,
         options,
         logger: mockLogger,
         publicBaseUrl: undefined,
@@ -296,7 +308,8 @@ describe('attackDiscoveryScheduleExecutor', () => {
     const options = { ...executorOptions } as unknown as RuleExecutorOptions;
 
     await attackDiscoveryScheduleExecutor({
-      inference: mockInference,
+      getInference: () => mockInference,
+      getWorkflowExecutorFactory: () => undefined,
       options,
       logger: mockLogger,
       publicBaseUrl: undefined,
@@ -307,7 +320,9 @@ describe('attackDiscoveryScheduleExecutor', () => {
       alertsContextCount: 2,
       apiConfig: params.apiConfig,
       attackDiscoveries: mockAttackDiscoveries,
+      duplicatesDroppedCount: 0,
       durationMs: 0,
+      end: undefined,
       hasFilter: true,
       scheduleInfo: { id: 'rule-1', interval: '12m', actions: ['.slack', '.jest'] },
       size: 123,
@@ -323,7 +338,8 @@ describe('attackDiscoveryScheduleExecutor', () => {
     const options = { ...executorOptions } as unknown as RuleExecutorOptions;
 
     await attackDiscoveryScheduleExecutor({
-      inference: mockInference,
+      getInference: () => mockInference,
+      getWorkflowExecutorFactory: () => undefined,
       options,
       logger: mockLogger,
       publicBaseUrl: undefined,
@@ -342,7 +358,8 @@ describe('attackDiscoveryScheduleExecutor', () => {
     const options = { ...executorOptions } as unknown as RuleExecutorOptions;
 
     await attackDiscoveryScheduleExecutor({
-      inference: mockInference,
+      getInference: () => mockInference,
+      getWorkflowExecutorFactory: () => undefined,
       options,
       logger: mockLogger,
       publicBaseUrl: undefined,
@@ -440,7 +457,8 @@ describe('attackDiscoveryScheduleExecutor', () => {
     const options = { ...executorOptions } as unknown as RuleExecutorOptions;
 
     await attackDiscoveryScheduleExecutor({
-      inference: mockInference,
+      getInference: () => mockInference,
+      getWorkflowExecutorFactory: () => undefined,
       options,
       logger: mockLogger,
       publicBaseUrl: 'http://fake-host.io/test',
@@ -464,7 +482,8 @@ describe('attackDiscoveryScheduleExecutor', () => {
     options.services.shouldStopExecution = () => true;
 
     const attackDiscoveryScheduleExecutorPromise = attackDiscoveryScheduleExecutor({
-      inference: mockInference,
+      getInference: () => mockInference,
+      getWorkflowExecutorFactory: () => undefined,
       options,
       logger: mockLogger,
       publicBaseUrl: undefined,
@@ -479,7 +498,8 @@ describe('attackDiscoveryScheduleExecutor', () => {
     const options = { ...executorOptions } as unknown as RuleExecutorOptions;
 
     await attackDiscoveryScheduleExecutor({
-      inference: mockInference,
+      getInference: () => mockInference,
+      getWorkflowExecutorFactory: () => undefined,
       options,
       logger: mockLogger,
       publicBaseUrl: undefined,
@@ -506,7 +526,8 @@ describe('attackDiscoveryScheduleExecutor', () => {
     (deduplicateAttackDiscoveries as jest.Mock).mockResolvedValue([]);
 
     await attackDiscoveryScheduleExecutor({
-      inference: mockInference,
+      getInference: () => mockInference,
+      getWorkflowExecutorFactory: () => undefined,
       options,
       logger: mockLogger,
       publicBaseUrl: undefined,
@@ -523,7 +544,8 @@ describe('attackDiscoveryScheduleExecutor', () => {
     ]);
 
     await attackDiscoveryScheduleExecutor({
-      inference: mockInference,
+      getInference: () => mockInference,
+      getWorkflowExecutorFactory: () => undefined,
       options,
       logger: mockLogger,
       publicBaseUrl: undefined,
@@ -554,7 +576,8 @@ describe('attackDiscoveryScheduleExecutor', () => {
     (deduplicateAttackDiscoveries as jest.Mock).mockResolvedValue(mockAttackDiscoveries);
 
     await attackDiscoveryScheduleExecutor({
-      inference: mockInference,
+      getInference: () => mockInference,
+      getWorkflowExecutorFactory: () => undefined,
       options,
       logger: mockLogger,
       publicBaseUrl: undefined,
@@ -581,42 +604,40 @@ describe('attackDiscoveryScheduleExecutor', () => {
 
   it('should call transformToBaseAlertDocument with alertsParams.withReplacements set to false', async () => {
     const options = { ...executorOptions } as unknown as RuleExecutorOptions;
-    const spy = jest.spyOn(transforms, 'transformToBaseAlertDocument');
+    const mockTransform = transforms.transformToBaseAlertDocument as jest.Mock;
 
     await attackDiscoveryScheduleExecutor({
-      inference: mockInference,
+      getInference: () => mockInference,
+      getWorkflowExecutorFactory: () => undefined,
       options,
       logger: mockLogger,
       publicBaseUrl: undefined,
       telemetry: mockTelemetry,
     });
 
-    const firstCallArg = spy.mock.calls[0][0] as {
+    const firstCallArg = mockTransform.mock.calls[0][0] as {
       alertsParams: { withReplacements?: boolean };
     };
     expect(firstCallArg.alertsParams.withReplacements).toBe(false);
-
-    spy.mockRestore();
   });
 
   it('should call transformToBaseAlertDocument with alertsParams.enableFieldRendering set to true', async () => {
     const options = { ...executorOptions } as unknown as RuleExecutorOptions;
-    const spy = jest.spyOn(transforms, 'transformToBaseAlertDocument');
+    const mockTransform = transforms.transformToBaseAlertDocument as jest.Mock;
 
     await attackDiscoveryScheduleExecutor({
-      inference: mockInference,
+      getInference: () => mockInference,
+      getWorkflowExecutorFactory: () => undefined,
       options,
       logger: mockLogger,
       publicBaseUrl: undefined,
       telemetry: mockTelemetry,
     });
 
-    const firstCallArg = spy.mock.calls[0][0] as {
+    const firstCallArg = mockTransform.mock.calls[0][0] as {
       alertsParams: { enableFieldRendering?: boolean };
     };
     expect(firstCallArg.alertsParams.enableFieldRendering).toBe(true);
-
-    spy.mockRestore();
   });
 
   it('throws TaskRunError when isInvalidAnonymizationError returns true', async () => {
@@ -627,7 +648,8 @@ describe('attackDiscoveryScheduleExecutor', () => {
 
     await expect(
       attackDiscoveryScheduleExecutor({
-        inference: mockInference,
+        getInference: () => mockInference,
+        getWorkflowExecutorFactory: () => undefined,
         options,
         logger: mockLogger,
         publicBaseUrl: undefined,
@@ -653,7 +675,8 @@ describe('attackDiscoveryScheduleExecutor', () => {
     } as unknown as RuleExecutorOptions;
 
     await attackDiscoveryScheduleExecutor({
-      inference: mockInference,
+      getInference: () => mockInference,
+      getWorkflowExecutorFactory: () => undefined,
       options,
       logger: mockLogger,
       publicBaseUrl: undefined,
