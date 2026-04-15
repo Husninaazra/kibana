@@ -8,6 +8,19 @@
 import { z } from '@kbn/zod/v4';
 import * as i18n from './translations';
 
+export const SystemField = {
+  STATUS: 'status',
+} as const;
+
+export type SystemField = (typeof SystemField)[keyof typeof SystemField];
+
+export const SystemFieldMappingSchema = z.object({
+  maps_to: z.literal('status'),
+  value_map: z.record(z.string(), z.enum(['open', 'in-progress', 'closed'])),
+});
+
+export type SystemFieldMapping = z.infer<typeof SystemFieldMappingSchema>;
+
 export const FieldType = {
   INPUT_TEXT: 'INPUT_TEXT',
   INPUT_NUMBER: 'INPUT_NUMBER',
@@ -74,6 +87,7 @@ const BaseFieldSchema = z.object({
   name: z.string(),
   label: z.string().optional(),
   type: z.literal('keyword'),
+  system: SystemFieldMappingSchema.optional(),
   display: DisplaySchema.optional(),
   validation: ValidationSchema.optional(),
   metadata: z
@@ -201,3 +215,5 @@ export const FieldSchema = z.discriminatedUnion('control', [
   CheckboxGroupFieldSchema,
   RadioGroupFieldSchema,
 ]);
+
+export type FieldDefinition = z.infer<typeof FieldSchema>;

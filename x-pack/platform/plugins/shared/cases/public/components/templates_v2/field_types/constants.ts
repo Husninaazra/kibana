@@ -23,6 +23,25 @@ category: General
 tags:
   - example
 fields:
+  # system.maps_to: status with value_map — maps template-specific labels
+  # to the case status enum (open, in-progress, closed).
+  # value_map is required when maps_to is 'status'.
+  - name: state
+    control: SELECT_BASIC
+    label: State
+    type: keyword
+    system:
+      maps_to: status
+      value_map:
+        new: open
+        wip: in-progress
+        done: closed
+    metadata:
+      default: new
+      options:
+        - new
+        - wip
+        - done
   - name: start_date
     control: DATE_PICKER
     label: Start date
@@ -32,7 +51,7 @@ fields:
       # set to true to include time selection
       # show_time: true
       # 'utc' (default) or 'local' to use the browser's timezone
-      # timezone: local     
+      # timezone: local
   - name: summary
     control: INPUT_TEXT
     label: Summary
@@ -56,7 +75,6 @@ fields:
     label: Priority
     type: keyword
     metadata:
-      default: medium
       options:
         - low
         - medium
@@ -196,6 +214,6 @@ fields:
             operator: contains
             value: ui
           - field: environment
-            operator: eq 
+            operator: eq
             value: production
 `.trimStart();

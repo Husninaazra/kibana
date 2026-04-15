@@ -18,6 +18,7 @@ import { isEqual } from 'lodash';
 
 import { nodeBuilder } from '@kbn/es-query';
 
+import { load as parseYaml } from 'js-yaml';
 import type { AlertService, CasesService, CaseUserActionService } from '../../services';
 import type { UpdateAlertStatusRequest } from '../alerts/types';
 import type { CasesClient, CasesClientArgs } from '..';
@@ -36,6 +37,7 @@ import {
   CASE_COMMENT_SAVED_OBJECT,
   CASE_SAVED_OBJECT,
   MAX_USER_ACTIONS_PER_CASE,
+  CASE_EXTENDED_FIELDS,
 } from '../../../common/constants';
 import { Operations } from '../../authorization';
 import { createCaseError, isSOError } from '../../common/error';
@@ -55,6 +57,9 @@ import {
   getTimingMetricsForUpdate,
 } from './utils';
 import { LICENSING_CASE_ASSIGNMENT_FEATURE } from '../../common/constants';
+import { ParsedTemplateDefinitionSchema } from '../../../common/types/domain/template/v1';
+import { applySystemFieldMappings } from '../../../common/utils/apply_system_field_mappings';
+import type { FieldDefinition } from '../../../common/types/domain/template/fields';
 import type { LicensingService } from '../../services/licensing';
 import type { CaseSavedObjectTransformed } from '../../common/types/case';
 import { decodeWithExcessOrThrow, decodeOrThrow } from '../../common/runtime_types';
@@ -418,6 +423,7 @@ export const bulkUpdate = async (
       licensingService,
       notificationService,
       attachmentService,
+      templatesService,
     },
     user,
     logger,
@@ -509,14 +515,71 @@ export const bulkUpdate = async (
       throw Boom.notAcceptable('All update fields are identical to current version.');
     }
 
+    /**
+     * Apply system field mappings from the template definition for cases that
+     * include extended_fields in the update. The template ID is taken from the
+     * update request (if being changed) or from the original case.
+     */
+    const uniqueTemplateIds = new Set(
+      casesToUpdate
+        .filter(({ updateReq, originalCase }) => {
+          const hasExtendedFields = updateReq[CASE_EXTENDED_FIELDS] != null;
+          const templateId = updateReq.template?.id ?? originalCase.attributes.template?.id ?? null;
+          return hasExtendedFields && templateId != null;
+        })
+        .map(
+          ({ updateReq, originalCase }) =>
+            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+            updateReq.template?.id ?? originalCase.attributes.template?.id!
+        )
+    );
+
+    const templateFieldsMap = new Map<string, FieldDefinition[]>();
+    if (uniqueTemplateIds.size > 0) {
+      await Promise.all(
+        [...uniqueTemplateIds].map(async (templateId) => {
+          try {
+            const templateSO = await templatesService.getTemplate(templateId);
+            if (templateSO?.attributes.definition) {
+              const parsedResult = ParsedTemplateDefinitionSchema.safeParse(
+                parseYaml(templateSO.attributes.definition)
+              );
+              if (parsedResult.success) {
+                templateFieldsMap.set(templateId, parsedResult.data.fields);
+              }
+            }
+          } catch (err) {
+            logger.warn(`Failed to fetch template ${templateId} for system field mappings: ${err}`);
+          }
+        })
+      );
+    }
+
+    const casesToUpdateWithMappings = casesToUpdate.map(({ updateReq, originalCase }) => {
+      const extendedFields = updateReq[CASE_EXTENDED_FIELDS];
+      if (extendedFields == null) return { updateReq, originalCase };
+
+      const templateId = updateReq.template?.id ?? originalCase.attributes.template?.id ?? null;
+      if (templateId == null) return { updateReq, originalCase };
+
+      const fields = templateFieldsMap.get(templateId);
+      if (fields == null) return { updateReq, originalCase };
+
+      const systemOverrides = applySystemFieldMappings(
+        fields,
+        extendedFields as Record<string, unknown>
+      );
+      return { updateReq: { ...updateReq, ...systemOverrides } as CasePatchRequest, originalCase };
+    }) as UpdateRequestWithOriginalCase[];
+
     const hasPlatinumLicense = await licensingService.isAtLeastPlatinum();
 
-    throwIfUpdateOwner(casesToUpdate);
-    throwIfUpdateAssigneesWithoutValidLicense(casesToUpdate, hasPlatinumLicense);
+    throwIfUpdateOwner(casesToUpdateWithMappings);
+    throwIfUpdateAssigneesWithoutValidLicense(casesToUpdateWithMappings, hasPlatinumLicense);
 
     // Validate close reasons
     await Promise.all(
-      casesToUpdate.map(async ({ updateReq, originalCase }) => {
+      casesToUpdateWithMappings.map(async ({ updateReq, originalCase }) => {
         const { closeReason } = updateReq;
         if (closeReason == null) {
           return;
@@ -540,11 +603,14 @@ export const bulkUpdate = async (
       })
     );
 
-    await validateCustomFieldsInRequest({ casesToUpdate, customFieldsConfigurationMap });
+    await validateCustomFieldsInRequest({
+      casesToUpdate: casesToUpdateWithMappings,
+      customFieldsConfigurationMap,
+    });
 
     const patchCasesPayload = createPatchCasesPayload({
       user,
-      casesToUpdate,
+      casesToUpdate: casesToUpdateWithMappings,
       customFieldsConfigurationMap,
     });
     let userActionsDict = userActionService.creator.buildUserActions({
@@ -559,25 +625,29 @@ export const bulkUpdate = async (
 
     // If a status update occurred and the case is synced then we need to update all alerts' status
     // attached to the case to the new status.
-    const casesWithStatusChangedAndSynced = casesToUpdate.filter(({ updateReq, originalCase }) => {
-      return (
-        originalCase != null &&
-        updateReq.status != null &&
-        originalCase.attributes.status !== updateReq.status &&
-        originalCase.attributes.settings.syncAlerts
-      );
-    });
+    const casesWithStatusChangedAndSynced = casesToUpdateWithMappings.filter(
+      ({ updateReq, originalCase }) => {
+        return (
+          originalCase != null &&
+          updateReq.status != null &&
+          originalCase.attributes.status !== updateReq.status &&
+          originalCase.attributes.settings.syncAlerts
+        );
+      }
+    );
 
     // If syncAlerts setting turned on we need to update all alerts' status
     // attached to the case to the current status.
-    const casesWithSyncSettingChangedToOn = casesToUpdate.filter(({ updateReq, originalCase }) => {
-      return (
-        originalCase != null &&
-        updateReq.settings?.syncAlerts != null &&
-        originalCase.attributes.settings.syncAlerts !== updateReq.settings.syncAlerts &&
-        updateReq.settings.syncAlerts
-      );
-    });
+    const casesWithSyncSettingChangedToOn = casesToUpdateWithMappings.filter(
+      ({ updateReq, originalCase }) => {
+        return (
+          originalCase != null &&
+          updateReq.settings?.syncAlerts != null &&
+          originalCase.attributes.settings.syncAlerts !== updateReq.settings.syncAlerts &&
+          updateReq.settings.syncAlerts
+        );
+      }
+    );
 
     // Update the alert's status to match any case status or sync settings changes
     const syncedAlertCountCountByCaseId = await updateAlerts({
