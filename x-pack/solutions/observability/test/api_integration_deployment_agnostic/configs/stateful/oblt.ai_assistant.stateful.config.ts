@@ -14,19 +14,4 @@ export default createStatefulTestConfig<typeof services>({
   junit: {
     reportName: 'Stateful Observability - Deployment-agnostic API Integration Tests',
   },
-  // @ts-expect-error
-  kbnTestServer: {
-    serverArgs: [
-      `--logging.loggers=${JSON.stringify([
-        {
-          name: 'plugins.observabilityAIAssistant',
-          level: 'all',
-          appenders: ['default'],
-        },
-      ])}`,
-      `--xpack.fleet.experimentalFeatures=${JSON.stringify({
-        integrationKnowledge: false,
-      })}`,
-    ],
-  },
 });
