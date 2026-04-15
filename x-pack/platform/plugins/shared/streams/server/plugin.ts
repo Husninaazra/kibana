@@ -29,6 +29,8 @@ import { isNotFoundError } from '@kbn/es-errors';
 import type { StreamsConfig } from '../common/config';
 import { configSchema, exposeToBrowserConfig } from '../common/config';
 import {
+  type FeaturesIdentificationWorkflowInputs,
+  KI_FEATURES_IDENTIFICATION_WORKFLOW_ID,
   STREAMS_API_PRIVILEGES,
   STREAMS_CONSUMER,
   STREAMS_FEATURE_ID,
@@ -75,6 +77,8 @@ import {
   createContinuousKiExtractionWorkflowService,
   type ContinuousKiExtractionWorkflowService,
 } from './lib/workflows/continuous_extraction_workflow';
+import { createWorkflowClient, type WorkflowClient } from './lib/workflows/workflow_client';
+import FEATURES_IDENTIFICATION_WORKFLOW_YAML from './lib/workflows/features_identification_workflow.yaml';
 import { createInferenceResolver } from './lib/streams/assets/query/helpers/inference_availability';
 
 // eslint-disable-next-line @typescript-eslint/no-empty-interface
@@ -278,12 +282,21 @@ export class StreamsPlugin
     }
 
     let continuousKiExtractionWorkflowService: ContinuousKiExtractionWorkflowService | undefined;
+    let featuresIdentificationWorkflowClient:
+      | WorkflowClient<FeaturesIdentificationWorkflowInputs>
+      | undefined;
 
     if (plugins.workflowsManagement) {
       continuousKiExtractionWorkflowService = createContinuousKiExtractionWorkflowService(
         this.logger,
         plugins.workflowsManagement.management
       );
+      featuresIdentificationWorkflowClient = createWorkflowClient({
+        workflowId: KI_FEATURES_IDENTIFICATION_WORKFLOW_ID,
+        yaml: FEATURES_IDENTIFICATION_WORKFLOW_YAML,
+        logger: this.logger,
+        managementApi: plugins.workflowsManagement.management,
+      });
     }
 
     const telemetryClient = this.ebtTelemetryService.getClient();
@@ -301,6 +314,7 @@ export class StreamsPlugin
         return startPlugins.agentBuilder.conversations.getScopedClient({ request });
       },
       server: this.server,
+      featuresIdentificationWorkflowClient,
     });
 
     plugins.features.registerKibanaFeature({
@@ -363,6 +377,7 @@ export class StreamsPlugin
         patternExtractionService: this.patternExtractionService,
         getScopedClients,
         continuousKiExtractionWorkflowService,
+        featuresIdentificationWorkflowClient,
       },
       core,
       logger: this.logger,

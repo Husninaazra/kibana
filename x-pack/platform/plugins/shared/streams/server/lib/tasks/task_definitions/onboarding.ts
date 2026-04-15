@@ -19,6 +19,7 @@ import { v4 } from 'uuid';
 import { getDeleteTaskRunResult } from '@kbn/task-manager-plugin/server/task';
 import type { LogMeta } from '@kbn/logging';
 import { OBSERVABILITY_STREAMS_ENABLE_MEMORY } from '@kbn/management-settings-ids';
+import { ExecutionStatus, isTerminalStatus } from '@kbn/workflows';
 import type { StreamsTaskType, TaskContext } from '.';
 import { getErrorMessage, parseError } from '../../streams/errors/parse_error';
 import type { QueryClient } from '../../streams/assets/query/query_client';
@@ -26,11 +27,6 @@ import type { StreamsClient } from '../../streams/client';
 import { cancellableTask } from '../cancellable_task';
 import type { TaskClient } from '../task_client';
 import type { TaskParams } from '../types';
-import type { FeaturesIdentificationTaskParams } from './features_identification';
-import {
-  FEATURES_IDENTIFICATION_TASK_TYPE,
-  getFeaturesIdentificationTaskId,
-} from './features_identification';
 import type { MemoryGenerationTaskParams } from './memory_generation';
 import { MEMORY_GENERATION_TASK_TYPE } from './memory_generation';
 import type { SignificantEventsQueriesGenerationTaskParams } from '../../sig_events/tasks/significant_events_queries_generation';
@@ -38,6 +34,9 @@ import {
   getSignificantEventsQueriesGenerationTaskId,
   SIGNIFICANT_EVENTS_QUERIES_GENERATION_TASK_TYPE,
 } from '../../sig_events/tasks/significant_events_queries_generation';
+import { type WorkflowClient, streamNamePredicate } from '../../workflows/workflow_client';
+import type { FeaturesIdentificationWorkflowInputs } from '../../../../common/constants';
+import { workflowExecutionToTaskResult } from '../../../routes/utils/workflow_execution_to_task_result';
 
 export interface OnboardingTaskParams {
   streamName: string;
@@ -60,29 +59,6 @@ export function getOnboardingTaskId(streamName: string, saveQueries: boolean = t
 
 const FEATURES_IDENTIFICATION_RECENCY_MS = 12 * 60 * 60 * 1000; // 12 hours
 
-async function areFeaturesUpToDate({
-  taskClient,
-  featuresTaskId,
-}: {
-  taskClient: TaskClient<StreamsTaskType>;
-  featuresTaskId: string;
-}) {
-  const featuresTask = await taskClient.get<
-    FeaturesIdentificationTaskParams,
-    IdentifyFeaturesResult
-  >(featuresTaskId);
-
-  if (featuresTask.status !== TaskStatus.Completed) {
-    return false;
-  }
-
-  return Boolean(
-    featuresTask.last_completed_at &&
-      Date.now() - new Date(featuresTask.last_completed_at).getTime() <
-        FEATURES_IDENTIFICATION_RECENCY_MS
-  );
-}
-
 export function createStreamsOnboardingTask(taskContext: TaskContext) {
   return {
     [STREAMS_ONBOARDING_TASK_TYPE]: {
@@ -104,6 +80,8 @@ export function createStreamsOnboardingTask(taskContext: TaskContext) {
                   request: fakeRequest,
                 });
 
+              const { featuresIdentificationWorkflowClient: workflowClient } = taskContext;
+
               try {
                 let featuresTaskResult: TaskResult<IdentifyFeaturesResult> | undefined;
                 let queriesTaskResult:
@@ -113,34 +91,43 @@ export function createStreamsOnboardingTask(taskContext: TaskContext) {
                 for (const step of steps) {
                   switch (step) {
                     case OnboardingStep.FeaturesIdentification: {
-                      const featuresTaskId = getFeaturesIdentificationTaskId(streamName);
+                      if (!workflowClient) {
+                        throw new Error(
+                          'KI features identification workflow client is not available'
+                        );
+                      }
+
                       const isFeaturesOnlyStep =
                         steps.length === 1 && steps[0] === OnboardingStep.FeaturesIdentification;
 
-                      if (
-                        !isFeaturesOnlyStep &&
-                        (await areFeaturesUpToDate({ taskClient, featuresTaskId }))
-                      ) {
-                        featuresTaskResult = await taskClient.getStatus<
-                          FeaturesIdentificationTaskParams,
-                          IdentifyFeaturesResult
-                        >(featuresTaskId);
-                      } else {
-                        await scheduleFeaturesIdentificationTask(
+                      if (!isFeaturesOnlyStep) {
+                        const lastExec = await workflowClient.getLastCompletedExecution(
+                          streamNamePredicate(streamName),
+                          { maxAgeMs: FEATURES_IDENTIFICATION_RECENCY_MS }
+                        );
+
+                        if (lastExec) {
+                          const status = await workflowClient.getStatus(lastExec.id);
+                          featuresTaskResult = workflowExecutionToTaskResult(status);
+                        }
+                      }
+
+                      if (!featuresTaskResult) {
+                        const { executionId } = await workflowClient.run(
                           {
+                            streamName,
                             start: from,
                             end: to,
-                            streamName,
                             connectorId: connectors?.features,
                           },
-                          taskClient,
                           fakeRequest
                         );
 
-                        featuresTaskResult = await waitForSubtask<
-                          FeaturesIdentificationTaskParams,
-                          IdentifyFeaturesResult
-                        >(featuresTaskId, runContext.taskInstance.id, taskClient);
+                        featuresTaskResult = await waitForWorkflowExecution(
+                          executionId,
+                          runContext.taskInstance.id,
+                          { workflowClient, taskClient }
+                        );
                       }
 
                       if (featuresTaskResult.status !== TaskStatus.Completed) {
@@ -243,8 +230,9 @@ export function createStreamsOnboardingTask(taskContext: TaskContext) {
                   }
                 }
               } catch (error) {
-                // Errors here originate from waitForSubtask (plain Error), not from inference calls.
-                // isInferenceProviderError is always false, so no connector enrichment is needed.
+                // Errors here originate from waitForSubtask / waitForWorkflowExecution (plain Error),
+                // not from inference calls. isInferenceProviderError is always false, so no connector
+                // enrichment is needed.
                 const errorMessage = parseError(error).message;
 
                 if (
@@ -313,24 +301,42 @@ async function waitForSubtask<TParams extends {} = {}, TPayload extends {} = {}>
   }
 }
 
-async function scheduleFeaturesIdentificationTask(
-  params: FeaturesIdentificationTaskParams,
-  taskClient: TaskClient<StreamsTaskType>,
-  request: KibanaRequest
-): Promise<string> {
-  const id = getFeaturesIdentificationTaskId(params.streamName);
+async function waitForWorkflowExecution(
+  executionId: string,
+  parentTaskId: string,
+  deps: {
+    workflowClient: WorkflowClient<FeaturesIdentificationWorkflowInputs>;
+    taskClient: TaskClient<StreamsTaskType>;
+  }
+): Promise<TaskResult<IdentifyFeaturesResult>> {
+  const { workflowClient, taskClient } = deps;
+  let cancelRequested = false;
 
-  await taskClient.schedule<FeaturesIdentificationTaskParams>({
-    task: {
-      type: FEATURES_IDENTIFICATION_TASK_TYPE,
-      id,
-      space: '*',
-    },
-    params,
-    request,
-  });
+  while (true) {
+    const parentTask = await taskClient.get(parentTaskId);
 
-  return id;
+    if (parentTask.status === TaskStatus.BeingCanceled && !cancelRequested) {
+      await workflowClient.cancel(executionId);
+      cancelRequested = true;
+    }
+
+    const execution = await workflowClient.getStatus(executionId);
+
+    if (isTerminalStatus(execution.status)) {
+      if (execution.status === ExecutionStatus.COMPLETED) {
+        return workflowExecutionToTaskResult(execution);
+      }
+
+      if (cancelRequested) {
+        return { status: TaskStatus.Canceled };
+      }
+
+      const errorMsg = execution.error ?? `Workflow execution ${executionId} ${execution.status}`;
+      throw new Error(errorMsg);
+    }
+
+    await sleep(SUBTASK_POLL_INTERVAL_MS);
+  }
 }
 
 async function scheduleQueriesGenerationTask(

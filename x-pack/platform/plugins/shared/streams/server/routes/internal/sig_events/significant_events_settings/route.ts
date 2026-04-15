@@ -48,25 +48,14 @@ export const putSignificantEventsSettingsRoute = createServerRoute({
     getScopedClients,
     server,
     continuousKiExtractionWorkflowService,
+    featuresIdentificationWorkflowClient,
   }): Promise<{ success: true }> => {
-    const { licensing, uiSettingsClient, globalUiSettingsClient, taskClient } =
-      await getScopedClients({ request });
+    const { licensing, uiSettingsClient, globalUiSettingsClient } = await getScopedClients({
+      request,
+    });
     await assertSignificantEventsAccess({ server, licensing, uiSettingsClient });
 
     const { continuousKiExtraction } = params.body;
-
-    if (continuousKiExtractionWorkflowService) {
-      const enabled =
-        continuousKiExtraction.enabled ??
-        (await globalUiSettingsClient.get<boolean>(
-          OBSERVABILITY_STREAMS_CONTINUOUS_KI_EXTRACTION_ENABLED
-        ));
-      await continuousKiExtractionWorkflowService.ensureWorkflow({
-        enabled,
-        request,
-        taskClient,
-      });
-    }
 
     const updates: Record<string, boolean | number | string> = {};
 
@@ -85,6 +74,19 @@ export const putSignificantEventsSettingsRoute = createServerRoute({
 
     if (Object.keys(updates).length > 0) {
       await globalUiSettingsClient.setMany(updates);
+    }
+
+    if (continuousKiExtractionWorkflowService) {
+      const enabled =
+        continuousKiExtraction.enabled ??
+        (await globalUiSettingsClient.get<boolean>(
+          OBSERVABILITY_STREAMS_CONTINUOUS_KI_EXTRACTION_ENABLED
+        ));
+      await continuousKiExtractionWorkflowService.ensureWorkflow({
+        enabled,
+        request,
+        featuresWorkflowClient: featuresIdentificationWorkflowClient,
+      });
     }
 
     return { success: true };

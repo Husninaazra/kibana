@@ -19,10 +19,6 @@ import {
   DEFAULT_EXTRACTION_INTERVAL_HOURS,
   MAX_SCHEDULED_STREAMS,
 } from '../../../../../common/constants';
-import {
-  type FeaturesIdentificationTaskParams,
-  FEATURES_IDENTIFICATION_TASK_TYPE,
-} from '../../../../lib/tasks/task_definitions/features_identification';
 import { StatusError } from '../../../../lib/streams/errors/status_error';
 import {
   classifyStreams,
@@ -67,7 +63,7 @@ const eligibleStreamsRoute = createServerRoute({
     access: 'internal',
     summary: 'List streams eligible for KI extraction',
     description:
-      'Classifies streams into eligible candidates, already-running, up-to-date, and excluded buckets based on extraction settings and task state.',
+      'Classifies streams into eligible candidates, already-running, up-to-date, and excluded buckets based on extraction settings and workflow execution state.',
   },
   security: {
     authz: {
@@ -89,11 +85,16 @@ const eligibleStreamsRoute = createServerRoute({
     request,
     getScopedClients,
     server,
+    featuresIdentificationWorkflowClient: workflowClient,
   }): Promise<EligibleStreamsResponse> => {
-    const { streamsClient, taskClient, globalUiSettingsClient, uiSettingsClient, licensing } =
+    const { streamsClient, globalUiSettingsClient, uiSettingsClient, licensing } =
       await getScopedClients({ request });
 
     await assertSignificantEventsAccess({ server, licensing, uiSettingsClient });
+
+    if (!workflowClient) {
+      throw new StatusError('KI features identification workflow client is not available', 500);
+    }
 
     const query = params?.query ?? {};
 
@@ -116,36 +117,35 @@ const eligibleStreamsRoute = createServerRoute({
 
     const maxStreams = query.maxScheduledStreams ?? MAX_SCHEDULED_STREAMS;
     const lookbackHours = query.lookbackHours ?? DEFAULT_LOOKBACK_HOURS;
-
-    const [connectorId, sortedTasks, allStreams] = await Promise.all([
-      resolveConnectorForFeature({
-        searchInferenceEndpoints: server.searchInferenceEndpoints,
-        featureId: STREAMS_SIG_EVENTS_KI_EXTRACTION_INFERENCE_FEATURE_ID,
-        featureName: 'knowledge indicator extraction',
-        request,
-      }),
-      taskClient.findByType<FeaturesIdentificationTaskParams>(FEATURES_IDENTIFICATION_TASK_TYPE, {
-        sort: [
-          {
-            last_completed_at: {
-              order: 'asc',
-              missing: '_first',
-              unmapped_type: 'date',
-            },
-          },
-        ],
-      }),
-      streamsClient.listStreams(),
-    ]);
-
     const intervalHours =
       query.extractionIntervalHours ?? intervalHoursSetting ?? DEFAULT_EXTRACTION_INTERVAL_HOURS;
 
+    const [connectorId, { results: runningExecutions }, completedExecutions, allStreams] =
+      await Promise.all([
+        resolveConnectorForFeature({
+          searchInferenceEndpoints: server.searchInferenceEndpoints,
+          featureId: STREAMS_SIG_EVENTS_KI_EXTRACTION_INFERENCE_FEATURE_ID,
+          featureName: 'knowledge indicator extraction',
+          request,
+        }),
+        workflowClient.getNonTerminalExecutions(),
+        workflowClient.getCompletedExecutions({ maxAgeMs: intervalHours * 3_600_000 }),
+        streamsClient.listStreams(),
+      ]);
+
     const resolvedExcludedPatterns = query.excludedStreamPatterns ?? excludedStreamPatterns ?? '';
+
+    // The workflow API returns executions sorted by createdAt desc, not finishedAt desc.
+    // classifyStreams uses first-match-per-stream semantics, so sort by finishedAt desc
+    // to ensure the most recently finished execution is picked for each stream.
+    completedExecutions.sort(
+      (a, b) => new Date(b.finishedAt).getTime() - new Date(a.finishedAt).getTime()
+    );
 
     const { alreadyRunning, candidates, upToDate, excluded, unsupported } = classifyStreams({
       allStreams,
-      sortedTasks,
+      runningExecutions,
+      completedExecutions,
       excludedStreamPatterns: resolvedExcludedPatterns,
       intervalHours,
     });
