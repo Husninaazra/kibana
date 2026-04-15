@@ -15,9 +15,20 @@ import {
   type PluginInitializerContext,
 } from '@kbn/core/public';
 import { i18n } from '@kbn/i18n';
+import { KibanaContextProvider } from '@kbn/kibana-react-plugin/public';
 import { INGEST_HUB_APP_ID } from '@kbn/deeplinks-observability';
 import type { Observable } from 'rxjs';
-import { catchError, from, map, of, switchMap } from 'rxjs';
+import {
+  BehaviorSubject,
+  catchError,
+  firstValueFrom,
+  from,
+  map,
+  of,
+  shareReplay,
+  switchMap,
+} from 'rxjs';
+import { once } from 'lodash';
 import { dynamic } from '@kbn/shared-ux-utility';
 import type {
   IngestHubSetup,
@@ -31,42 +42,45 @@ const IngestHubApp = dynamic(() =>
   import('./application').then((mod) => ({ default: mod.IngestHubApp }))
 );
 
-const createNavigationAvailable$ = (
-  coreStart: CoreStart,
-  deps: IngestHubStartDependencies,
-  isServerless: boolean
-): Observable<boolean> => {
-  const projectType = deps.cloud?.serverless.projectType;
+const ALLOWED_SPACE_SOLUTIONS = new Set(['classic', 'oblt']);
 
-  return coreStart.featureFlags.getBooleanValue$(INGEST_HUB_ENABLED_FLAG, false).pipe(
-    switchMap((enabled) => {
-      if (!enabled) return of(false);
+const getAppEnabled$ = once(
+  (
+    coreStart: CoreStart,
+    deps: IngestHubStartDependencies,
+    isServerless: boolean
+  ): Observable<boolean> => {
+    const projectType = deps.cloud?.serverless.projectType;
 
-      if (isServerless) {
-        return of(projectType === 'observability');
-      }
+    return coreStart.featureFlags.getBooleanValue$(INGEST_HUB_ENABLED_FLAG, false).pipe(
+      switchMap((enabled) => {
+        if (!enabled) return of(false);
 
-      if (!deps.spaces?.getActiveSpace) return of(true);
+        if (isServerless) {
+          return of(projectType === 'observability');
+        }
 
-      return from(deps.spaces.getActiveSpace()).pipe(
-        map((space) => {
-          const solution = space?.solution;
-          return !solution || solution === 'classic' || solution === 'oblt';
-        }),
-        catchError(() => of(true))
-      );
-    })
-  );
-};
+        if (!deps.spaces?.getActiveSpace) return of(true);
+
+        return from(deps.spaces.getActiveSpace()).pipe(
+          map((space) => ALLOWED_SPACE_SOLUTIONS.has(space.solution ?? '')),
+          catchError(() => of(true))
+        );
+      }),
+      shareReplay(1)
+    );
+  }
+);
 
 export class IngestHubPlugin
   implements Plugin<IngestHubSetup, IngestHubStart, object, IngestHubStartDependencies>
 {
-  private readonly ingestFlows: IngestFlow[] = [];
+  private readonly ingestFlows$ = new BehaviorSubject<IngestFlow[]>([]);
 
   constructor(private readonly context: PluginInitializerContext) {}
 
   setup(coreSetup: CoreSetup<IngestHubStartDependencies>): IngestHubSetup {
+    const isServerless = this.context.env.packageInfo.buildFlavor === 'serverless';
     const startServicesPromise = coreSetup.getStartServices();
 
     coreSetup.application.register({
@@ -78,22 +92,23 @@ export class IngestHubPlugin
       appRoute: '/app/ingest-hub',
       category: DEFAULT_APP_CATEGORIES.management,
       updater$: from(startServicesPromise).pipe(
-        switchMap(([coreStart]) =>
-          coreStart.featureFlags.getBooleanValue$(INGEST_HUB_ENABLED_FLAG, false).pipe(
-            map((enabled): AppUpdater => {
-              return () => ({
-                visibleIn: enabled ? ['sideNav', 'globalSearch'] : [],
-              });
-            })
+        switchMap(([coreStart, deps]) =>
+          getAppEnabled$(coreStart, deps, isServerless).pipe(
+            map(
+              (appEnabled): AppUpdater =>
+                () => ({
+                  visibleIn: appEnabled ? ['sideNav', 'globalSearch'] : [],
+                })
+            )
           )
         )
       ),
       mount: async (params: AppMountParameters) => {
-        const [coreStart] = await startServicesPromise;
-        const isEnabled = coreStart.featureFlags.getBooleanValue(INGEST_HUB_ENABLED_FLAG, false);
+        const [coreStart, deps] = await startServicesPromise;
+        const appEnabled = await firstValueFrom(getAppEnabled$(coreStart, deps, isServerless));
         const { element, history } = params;
 
-        if (!isEnabled) {
+        if (!appEnabled) {
           coreStart.application.navigateToApp('discover');
           return () => {};
         }
@@ -101,7 +116,9 @@ export class IngestHubPlugin
         const root = createRoot(element);
         root.render(
           coreStart.rendering.addContext(
-            <IngestHubApp ingestFlows={this.ingestFlows} history={history} />
+            <KibanaContextProvider services={coreStart}>
+              <IngestHubApp ingestFlows$={this.ingestFlows$} history={history} />
+            </KibanaContextProvider>
           )
         );
         return () => root.unmount();
@@ -115,9 +132,15 @@ export class IngestHubPlugin
     const isServerless = this.context.env.packageInfo.buildFlavor === 'serverless';
     return {
       registerIngestFlow: (flow: IngestFlow) => {
-        this.ingestFlows.push(flow);
+        const existing = this.ingestFlows$.value;
+        if (existing.some((f) => f.id === flow.id)) {
+          // eslint-disable-next-line no-console
+          console.warn(`[IngestHub] Duplicate flow id "${flow.id}" — skipping registration.`);
+          return;
+        }
+        this.ingestFlows$.next([...existing, flow]);
       },
-      navigationAvailable$: createNavigationAvailable$(coreStart, deps, isServerless),
+      appEnabled$: getAppEnabled$(coreStart, deps, isServerless),
     };
   }
 }
