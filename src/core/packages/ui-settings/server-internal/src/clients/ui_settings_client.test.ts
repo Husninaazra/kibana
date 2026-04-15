@@ -19,6 +19,7 @@ import {
   ValidationBadValueError,
   ValidationSettingNotFoundError,
 } from '../ui_settings_errors';
+import { NamespacedCache } from '../namespaced_cache';
 
 const logger = loggingSystemMock.create().get();
 
@@ -31,11 +32,12 @@ interface SetupOptions {
   defaults?: Record<string, any>;
   esDocSource?: Record<string, any>;
   overrides?: Record<string, any>;
+  namespace?: string;
 }
 
 describe('ui settings', () => {
   function setup(options: SetupOptions = {}) {
-    const { defaults = {}, overrides = {}, esDocSource = {} } = options;
+    const { defaults = {}, overrides = {}, esDocSource = {}, namespace = 'default' } = options;
 
     const savedObjectsClient = savedObjectsClientMock.create();
     savedObjectsClient.get.mockReturnValue({ attributes: esDocSource } as any);
@@ -48,6 +50,7 @@ describe('ui settings', () => {
       savedObjectsClient,
       overrides,
       log: logger,
+      namespace,
     });
 
     return {
@@ -681,6 +684,27 @@ describe('ui settings', () => {
         ]
       `);
     });
+
+    it('returns the fallback value if getValue() throws an error', async () => {
+      const defaults = {
+        dynamicSetting: {
+          value: 'fallback-value',
+          getValue: jest.fn().mockRejectedValue(new Error('getValue failed')),
+        },
+      };
+
+      const { uiSettings } = setup({ defaults });
+      const result = await uiSettings.get('dynamicSetting');
+
+      expect(result).toBe('fallback-value');
+      expect(loggingSystemMock.collect(logger).error).toMatchInlineSnapshot(`
+        Array [
+          Array [
+            "[UiSettingsClient] Failed to get value for key \\"dynamicSetting\\": Error: getValue failed",
+          ],
+        ]
+      `);
+    });
   });
 
   describe('#isSensitive()', () => {
@@ -883,6 +907,550 @@ describe('ui settings', () => {
         await uiSettings.get('foo');
         expect(savedObjectsClient.get).toHaveBeenCalledTimes(2);
       });
+    });
+  });
+
+  describe('shared getUserProvided() cache', () => {
+    function setupWithSharedCache(
+      options: SetupOptions & { sharedCache?: NamespacedCache<Record<string, any>> } = {}
+    ) {
+      const {
+        defaults = {},
+        overrides = {},
+        esDocSource = {},
+        namespace = 'default',
+        sharedCache,
+      } = options;
+      const sharedUserProvidedCache = sharedCache || new NamespacedCache<Record<string, any>>();
+
+      const savedObjectsClient = savedObjectsClientMock.create();
+      savedObjectsClient.get.mockReturnValue({ attributes: esDocSource } as any);
+      savedObjectsClient.update.mockResolvedValue({} as any);
+
+      const uiSettings = new UiSettingsClient({
+        type: TYPE,
+        id: ID,
+        buildNum: BUILD_NUM,
+        defaults,
+        savedObjectsClient,
+        overrides,
+        log: logger,
+        namespace,
+        sharedUserProvidedCache,
+      });
+
+      return {
+        uiSettings,
+        savedObjectsClient,
+        sharedUserProvidedCache,
+      };
+    }
+
+    afterEach(() => {
+      jest.clearAllMocks();
+      jest.useRealTimers();
+    });
+
+    describe('cross-request caching', () => {
+      it('caches getUserProvided() results across multiple client instances', async () => {
+        const sharedCache = new NamespacedCache<Record<string, any>>();
+
+        const { uiSettings: client1, savedObjectsClient: soClient1 } = setupWithSharedCache({
+          namespace: 'default',
+          sharedCache,
+          esDocSource: { foo: 'bar' },
+        });
+
+        const { uiSettings: client2, savedObjectsClient: soClient2 } = setupWithSharedCache({
+          namespace: 'default',
+          sharedCache,
+          esDocSource: { foo: 'bar' },
+        });
+
+        await client1.getUserProvided();
+        expect(soClient1.get).toHaveBeenCalledTimes(1);
+
+        await client2.getUserProvided();
+        expect(soClient2.get).toHaveBeenCalledTimes(0);
+      });
+
+      it('shares cache within same namespace', async () => {
+        const sharedCache = new NamespacedCache<Record<string, any>>();
+
+        const { uiSettings: client1, savedObjectsClient: soClient1 } = setupWithSharedCache({
+          namespace: 'space-a',
+          sharedCache,
+          esDocSource: { setting1: 'value1' },
+        });
+
+        const { uiSettings: client2, savedObjectsClient: soClient2 } = setupWithSharedCache({
+          namespace: 'space-a',
+          sharedCache,
+          esDocSource: { setting1: 'value1' },
+        });
+
+        await client1.getUserProvided();
+        expect(soClient1.get).toHaveBeenCalledTimes(1);
+
+        await client2.getUserProvided();
+        expect(soClient2.get).toHaveBeenCalledTimes(0);
+      });
+    });
+
+    describe('in-flight request deduplication', () => {
+      it('deduplicates concurrent getUserProvided() calls', async () => {
+        const sharedCache = new NamespacedCache<Record<string, any>>();
+        const savedObjectsClient = savedObjectsClientMock.create();
+
+        let resolvePromise: (value: any) => void;
+        const delayedPromise = new Promise((resolve) => {
+          resolvePromise = resolve;
+        });
+
+        savedObjectsClient.get.mockReturnValue(delayedPromise as any);
+
+        const uiSettings = new UiSettingsClient({
+          type: TYPE,
+          id: ID,
+          buildNum: BUILD_NUM,
+          defaults: {},
+          savedObjectsClient,
+          overrides: {},
+          log: logger,
+          namespace: 'default',
+          sharedUserProvidedCache: sharedCache,
+        });
+
+        const call1 = uiSettings.getUserProvided();
+        const call2 = uiSettings.getUserProvided();
+        const call3 = uiSettings.getUserProvided();
+
+        resolvePromise!({ attributes: { foo: 'bar' } });
+
+        const [result1, result2, result3] = await Promise.all([call1, call2, call3]);
+
+        expect(savedObjectsClient.get).toHaveBeenCalledTimes(1);
+        expect(result1).toEqual(result2);
+        expect(result2).toEqual(result3);
+      });
+    });
+
+    describe('cache invalidation', () => {
+      it('invalidates shared cache on set()', async () => {
+        const { uiSettings, savedObjectsClient } = setupWithSharedCache({
+          esDocSource: { foo: 'original' },
+        });
+
+        await uiSettings.getUserProvided();
+        expect(savedObjectsClient.get).toHaveBeenCalledTimes(1);
+
+        await uiSettings.set('foo', 'updated');
+
+        await uiSettings.getUserProvided();
+        expect(savedObjectsClient.get).toHaveBeenCalledTimes(2);
+      });
+
+      it('invalidates shared cache on setMany()', async () => {
+        const { uiSettings, savedObjectsClient } = setupWithSharedCache({
+          esDocSource: { foo: 'original', bar: 'original' },
+        });
+
+        await uiSettings.getUserProvided();
+        expect(savedObjectsClient.get).toHaveBeenCalledTimes(1);
+
+        await uiSettings.setMany({ foo: 'updated', bar: 'updated' });
+
+        await uiSettings.getUserProvided();
+        expect(savedObjectsClient.get).toHaveBeenCalledTimes(2);
+      });
+
+      it('invalidates shared cache on remove()', async () => {
+        const { uiSettings, savedObjectsClient } = setupWithSharedCache({
+          esDocSource: { foo: 'value' },
+        });
+
+        await uiSettings.getUserProvided();
+        expect(savedObjectsClient.get).toHaveBeenCalledTimes(1);
+
+        await uiSettings.remove('foo');
+
+        await uiSettings.getUserProvided();
+        expect(savedObjectsClient.get).toHaveBeenCalledTimes(2);
+      });
+
+      it('invalidates shared cache on removeMany()', async () => {
+        const { uiSettings, savedObjectsClient } = setupWithSharedCache({
+          esDocSource: { foo: 'value', bar: 'value' },
+        });
+
+        await uiSettings.getUserProvided();
+        expect(savedObjectsClient.get).toHaveBeenCalledTimes(1);
+
+        await uiSettings.removeMany(['foo', 'bar']);
+
+        await uiSettings.getUserProvided();
+        expect(savedObjectsClient.get).toHaveBeenCalledTimes(2);
+      });
+    });
+
+    describe('namespace isolation', () => {
+      it('isolates cache by namespace', async () => {
+        const sharedCache = new NamespacedCache<Record<string, any>>();
+
+        const { uiSettings: clientA, savedObjectsClient: soClientA } = setupWithSharedCache({
+          namespace: 'space-a',
+          sharedCache,
+          esDocSource: { setting: 'value-a' },
+        });
+
+        const { uiSettings: clientB, savedObjectsClient: soClientB } = setupWithSharedCache({
+          namespace: 'space-b',
+          sharedCache,
+          esDocSource: { setting: 'value-b' },
+        });
+
+        await clientA.getUserProvided();
+        expect(soClientA.get).toHaveBeenCalledTimes(1);
+
+        await clientB.getUserProvided();
+        expect(soClientB.get).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    describe('TTL expiry', () => {
+      it('expires shared cache after TTL (30s)', async () => {
+        jest.useFakeTimers();
+
+        const { uiSettings, savedObjectsClient } = setupWithSharedCache({
+          esDocSource: { foo: 'bar' },
+        });
+
+        await uiSettings.getUserProvided();
+        expect(savedObjectsClient.get).toHaveBeenCalledTimes(1);
+
+        jest.advanceTimersByTime(29_000);
+
+        await uiSettings.getUserProvided();
+        expect(savedObjectsClient.get).toHaveBeenCalledTimes(1);
+
+        jest.advanceTimersByTime(2_000);
+
+        await uiSettings.getUserProvided();
+        expect(savedObjectsClient.get).toHaveBeenCalledTimes(2);
+      });
+    });
+
+    describe('integration with per-request cache', () => {
+      it('uses per-request cache before shared cache', async () => {
+        const { uiSettings, savedObjectsClient } = setupWithSharedCache({
+          esDocSource: { foo: 'bar' },
+        });
+
+        await uiSettings.getUserProvided();
+        await uiSettings.getUserProvided();
+
+        expect(savedObjectsClient.get).toHaveBeenCalledTimes(1);
+      });
+
+      it('per-request cache expires faster than shared cache', async () => {
+        jest.useFakeTimers();
+
+        const sharedCache = new NamespacedCache<Record<string, any>>();
+
+        const { uiSettings: clientA, savedObjectsClient } = setupWithSharedCache({
+          namespace: 'default',
+          sharedCache,
+          esDocSource: { foo: 'bar' },
+        });
+
+        await clientA.getUserProvided();
+        expect(savedObjectsClient.get).toHaveBeenCalledTimes(1);
+
+        jest.advanceTimersByTime(6_000);
+
+        await clientA.getUserProvided();
+
+        expect(savedObjectsClient.get).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    describe('graceful degradation', () => {
+      it('works without shared cache', async () => {
+        const savedObjectsClient = savedObjectsClientMock.create();
+        savedObjectsClient.get.mockReturnValue({ attributes: { foo: 'bar' } } as any);
+
+        const uiSettings = new UiSettingsClient({
+          type: TYPE,
+          id: ID,
+          buildNum: BUILD_NUM,
+          defaults: {},
+          savedObjectsClient,
+          overrides: {},
+          log: logger,
+          namespace: 'default',
+        });
+
+        await uiSettings.getUserProvided();
+        await uiSettings.getUserProvided();
+
+        expect(savedObjectsClient.get).toHaveBeenCalledTimes(1);
+      });
+
+      it('each client instance fetches independently without shared cache', async () => {
+        const soClient1 = savedObjectsClientMock.create();
+        soClient1.get.mockReturnValue({ attributes: { foo: 'bar' } } as any);
+
+        const soClient2 = savedObjectsClientMock.create();
+        soClient2.get.mockReturnValue({ attributes: { foo: 'bar' } } as any);
+
+        const client1 = new UiSettingsClient({
+          type: TYPE,
+          id: ID,
+          buildNum: BUILD_NUM,
+          defaults: {},
+          savedObjectsClient: soClient1,
+          overrides: {},
+          log: logger,
+          namespace: 'default',
+        });
+
+        const client2 = new UiSettingsClient({
+          type: TYPE,
+          id: ID,
+          buildNum: BUILD_NUM,
+          defaults: {},
+          savedObjectsClient: soClient2,
+          overrides: {},
+          log: logger,
+          namespace: 'default',
+        });
+
+        await client1.getUserProvided();
+        await client2.getUserProvided();
+
+        expect(soClient1.get).toHaveBeenCalledTimes(1);
+        expect(soClient2.get).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    describe('in-flight cleanup', () => {
+      it('invalidates cache after setMany completes', async () => {
+        const savedObjectsClient = savedObjectsClientMock.create();
+        const sharedCache = new NamespacedCache<Record<string, any>>();
+
+        savedObjectsClient.get.mockResolvedValueOnce({
+          attributes: { foo: 'before-write' },
+        } as any);
+        savedObjectsClient.get.mockResolvedValueOnce({ attributes: { foo: 'after-write' } } as any);
+        savedObjectsClient.update.mockResolvedValue({} as any);
+
+        const uiSettings = new UiSettingsClient({
+          type: TYPE,
+          id: ID,
+          buildNum: BUILD_NUM,
+          defaults: {},
+          savedObjectsClient,
+          overrides: {},
+          log: logger,
+          namespace: 'default',
+          sharedUserProvidedCache: sharedCache,
+        });
+
+        // First call caches data
+        const firstResult = await uiSettings.getUserProvided();
+        expect(firstResult.foo).toEqual({ userValue: 'before-write' });
+
+        // setMany should invalidate cache
+        await uiSettings.setMany({ foo: 'new-value' });
+
+        // Next getUserProvided should fetch fresh data (not cached)
+        const result = await uiSettings.getUserProvided();
+
+        expect(result.foo).toEqual({ userValue: 'after-write' });
+        expect(savedObjectsClient.get).toHaveBeenCalledTimes(2);
+      });
+
+      it('does not allow old promise cleanup to delete new promise', async () => {
+        const sharedCache = new NamespacedCache<Record<string, any>>();
+
+        let resolveOld: (value: any) => void;
+        let resolveNew: (value: any) => void;
+
+        const oldPromise = new Promise<Record<string, any>>((resolve) => {
+          resolveOld = resolve;
+        });
+
+        const newPromise = new Promise<Record<string, any>>((resolve) => {
+          resolveNew = resolve;
+        });
+
+        sharedCache.setInflightRead('test-namespace', oldPromise);
+        expect(sharedCache.getInflightRead('test-namespace')).toBe(oldPromise);
+
+        sharedCache.del('test-namespace');
+        expect(sharedCache.getInflightRead('test-namespace')).toBeNull();
+
+        sharedCache.setInflightRead('test-namespace', newPromise);
+        expect(sharedCache.getInflightRead('test-namespace')).toBe(newPromise);
+
+        resolveOld!('old-value');
+        await oldPromise;
+
+        await new Promise((resolve) => setTimeout(resolve, 10));
+
+        expect(sharedCache.getInflightRead('test-namespace')).toBe(newPromise);
+
+        resolveNew!('new-value');
+        await newPromise;
+
+        await new Promise((resolve) => setTimeout(resolve, 10));
+
+        expect(sharedCache.getInflightRead('test-namespace')).toBeNull();
+      });
+    });
+  });
+
+  describe('read-write synchronization', () => {
+    it('prevents setMany from writing to savedObjects until getUserProvided completes', async () => {
+      const sharedCache = new NamespacedCache();
+      const executionOrder: string[] = [];
+
+      const { uiSettings: uiSettings1, savedObjectsClient: soClient1 } = setup({
+        namespace: 'sync-test',
+      });
+      (uiSettings1 as any).sharedUserProvidedCache = sharedCache;
+
+      const { uiSettings: uiSettings2, savedObjectsClient: soClient2 } = setup({
+        namespace: 'sync-test',
+      });
+      (uiSettings2 as any).sharedUserProvidedCache = sharedCache;
+
+      // Mock savedObjectsClient.get to simulate a slow read
+      let resolveRead: (value: any) => void;
+      const readPromise = new Promise<any>((resolve) => {
+        resolveRead = resolve;
+      });
+
+      soClient1.get.mockImplementation(() => {
+        executionOrder.push('read-start');
+        return readPromise.then((result) => {
+          executionOrder.push('read-complete');
+          return result;
+        });
+      });
+
+      // Also mock soClient2 to track when write happens
+      soClient2.update.mockImplementation((...args) => {
+        executionOrder.push('write-start');
+        return Promise.resolve({ attributes: {} } as any);
+      });
+
+      // Start getUserProvided in background
+      executionOrder.push('getUserProvided-called');
+      const getUserProvidedPromise = uiSettings1.getUserProvided();
+
+      // Wait a tick for read to start
+      await new Promise((resolve) => setImmediate(resolve));
+
+      // Try to setMany while read is in-flight
+      executionOrder.push('setMany-called');
+      const setManyPromise = uiSettings2.setMany({ foo: 'bar' });
+
+      // Wait a bit to ensure setMany is waiting
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
+      // Verify that write hasn't started yet
+      expect(executionOrder).not.toContain('write-start');
+
+      // Complete the read
+      resolveRead!({ attributes: {} });
+      await getUserProvidedPromise;
+
+      // Now setMany should proceed
+      await setManyPromise;
+      executionOrder.push('setMany-complete');
+
+      // Verify execution order
+      expect(executionOrder).toEqual([
+        'getUserProvided-called',
+        'read-start',
+        'setMany-called',
+        'read-complete',
+        'write-start',
+        'setMany-complete',
+      ]);
+    });
+
+    it('prevents getUserProvided from reading savedObjects until setMany completes', async () => {
+      const sharedCache = new NamespacedCache();
+      const executionOrder: string[] = [];
+
+      const { uiSettings: uiSettings1, savedObjectsClient: soClient1 } = setup({
+        namespace: 'sync-test-2',
+      });
+      (uiSettings1 as any).sharedUserProvidedCache = sharedCache;
+
+      const { uiSettings: uiSettings2, savedObjectsClient: soClient2 } = setup({
+        namespace: 'sync-test-2',
+      });
+      (uiSettings2 as any).sharedUserProvidedCache = sharedCache;
+
+      // Mock savedObjectsClient.update to simulate a slow write
+      let resolveWrite: (value: any) => void;
+      const writePromise = new Promise<any>((resolve) => {
+        resolveWrite = resolve;
+      });
+
+      soClient1.update.mockImplementation(() => {
+        executionOrder.push('write-start');
+        return writePromise.then((result) => {
+          executionOrder.push('write-complete');
+          return result;
+        });
+      });
+
+      // Mock soClient2.get to track when read happens
+      soClient2.get.mockImplementation(() => {
+        executionOrder.push('read-start');
+        return Promise.resolve({ attributes: {} } as any);
+      });
+
+      // Start setMany in background
+      executionOrder.push('setMany-called');
+      const setManyPromise = uiSettings1.setMany({ foo: 'bar' });
+
+      // Wait a tick for write to start
+      await new Promise((resolve) => setImmediate(resolve));
+
+      // Try to getUserProvided while write is in-flight
+      executionOrder.push('getUserProvided-called');
+      const getUserProvidedPromise = uiSettings2.getUserProvided();
+
+      // Wait a bit
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
+      // Verify that read hasn't started yet (waiting for write)
+      expect(executionOrder).not.toContain('read-start');
+
+      // Complete the write
+      resolveWrite!({ attributes: {} });
+      await setManyPromise;
+      executionOrder.push('setMany-complete');
+
+      // Now getUserProvided should proceed
+      await getUserProvidedPromise;
+      executionOrder.push('getUserProvided-complete');
+
+      // Verify execution order
+      expect(executionOrder).toEqual([
+        'setMany-called',
+        'write-start',
+        'getUserProvided-called',
+        'write-complete',
+        'setMany-complete',
+        'read-start',
+        'getUserProvided-complete',
+      ]);
     });
   });
 });

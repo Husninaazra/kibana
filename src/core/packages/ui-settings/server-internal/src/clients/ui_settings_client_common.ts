@@ -34,23 +34,71 @@ export abstract class UiSettingsClientCommon extends BaseUiSettingsClient {
   private readonly buildNum: UiSettingsServiceOptions['buildNum'];
   private readonly savedObjectsClient: UiSettingsServiceOptions['savedObjectsClient'];
   private readonly cache: Cache;
+  private readonly sharedUserProvidedCache?: UiSettingsServiceOptions['sharedUserProvidedCache'];
+  private readonly namespace: string;
 
   constructor(options: UiSettingsServiceOptions) {
     super(options);
-    const { savedObjectsClient, type, id, buildNum } = options;
+    const { savedObjectsClient, type, id, buildNum, sharedUserProvidedCache, namespace } = options;
     this.type = type;
     this.id = id;
     this.buildNum = buildNum;
     this.savedObjectsClient = savedObjectsClient;
     this.cache = new Cache();
+    this.sharedUserProvidedCache = sharedUserProvidedCache;
+    this.namespace = namespace;
   }
 
   async getUserProvided<T = unknown>(): Promise<UserProvided<T>> {
-    const cachedValue = this.cache.get();
-    if (cachedValue) {
-      return cachedValue;
+    // 1. Check shared process-wide cache
+    if (this.sharedUserProvidedCache) {
+      // await any in-flight write to prevent reading stale data while a write is in progress
+      await this.sharedUserProvidedCache.awaitInflightWrite(this.namespace);
+
+      const sharedCached = this.sharedUserProvidedCache.get(this.namespace);
+      if (sharedCached) {
+        this.log.info(
+          `[UiSettings] getUserProvided cache HIT (shared) for namespace=${this.namespace}`
+        );
+        return sharedCached as UserProvided<T>;
+      }
+
+      // check for in-flight read request (deduplication)
+      const inflightRead = this.sharedUserProvidedCache.getInflightRead(this.namespace);
+      if (inflightRead) {
+        this.log.info(
+          `[UiSettings] getUserProvided using IN-FLIGHT READ for namespace=${this.namespace}`
+        );
+        return inflightRead as Promise<UserProvided<T>>;
+      }
     }
 
+    // 4. Check per-instance cache (within same request)
+    const instanceCached = this.cache.get();
+    if (instanceCached) {
+      this.log.info(
+        `[UiSettings] getUserProvided cache HIT (instance) for namespace=${this.namespace}`
+      );
+      return instanceCached;
+    }
+
+    this.log.info(
+      `[UiSettings] getUserProvided cache MISS - fetching from ES for namespace=${this.namespace}`
+    );
+
+    // 5. Fetch from ES, process, and cache at all levels
+    const promise = this.computeUserProvided<T>();
+
+    // Register in-flight promise for deduplication
+    if (this.sharedUserProvidedCache) {
+      this.sharedUserProvidedCache.setInflightRead(this.namespace, promise);
+    }
+
+    return promise;
+  }
+
+  private async computeUserProvided<T = unknown>(): Promise<UserProvided<T>> {
+    this.log.info(`[UiSettings] computeUserProvided START for namespace=${this.namespace}`);
     const userProvided: UserProvided<T> = this.onReadHook(await this.read());
 
     // write all overridden keys, dropping the userValue is override is null and
@@ -60,7 +108,18 @@ export abstract class UiSettingsClientCommon extends BaseUiSettingsClient {
         value === null ? { isOverridden: true } : { isOverridden: true, userValue: value };
     }
 
+    // Cache at instance level (per-request, 5s TTL)
     this.cache.set(userProvided);
+
+    // Cache at shared level (cross-request)
+    if (this.sharedUserProvidedCache) {
+      this.sharedUserProvidedCache.set(this.namespace, userProvided, 30_000);
+      this.log.info(
+        `[UiSettings] computeUserProvided CACHED (30s TTL) for namespace=${
+          this.namespace
+        }, keys=${JSON.stringify(Object.keys(userProvided))}`
+      );
+    }
 
     return userProvided;
   }
@@ -69,9 +128,42 @@ export abstract class UiSettingsClientCommon extends BaseUiSettingsClient {
     changes: Record<string, any>,
     { handleWriteErrors }: { validateKeys?: boolean; handleWriteErrors?: boolean } = {}
   ) {
+    this.log.info(
+      `[UiSettings] setMany START for namespace=${this.namespace}, changes=${JSON.stringify(
+        changes
+      )}`
+    );
+
+    // check if a read is currently in progress, wait for it to complete before proceeding
+    if (this.sharedUserProvidedCache) {
+      await this.sharedUserProvidedCache.awaitInflightRead(this.namespace);
+      this.log.info(
+        `[UiSettings] setMany invalidating SHARED cache for namespace=${this.namespace}`
+      );
+      this.sharedUserProvidedCache.del(this.namespace);
+    }
+
+    this.log.info(
+      `[UiSettings] setMany invalidating instance cache for namespace=${this.namespace}`
+    );
     this.cache.del();
+
     this.onWriteHook(changes);
-    await this.write({ changes, handleWriteErrors });
+
+    // Register write operation as in-flight so concurrent reads will wait
+    const writePromise = this.write({ changes, handleWriteErrors });
+    if (this.sharedUserProvidedCache) {
+      this.sharedUserProvidedCache.setInflightWrite(this.namespace, writePromise);
+      this.log.info(
+        `[UiSettings] setMany registered IN-FLIGHT WRITE for namespace=${this.namespace}`
+      );
+    }
+
+    this.log.info(`[UiSettings] setMany writing to ES for namespace=${this.namespace}`);
+    await writePromise;
+    this.log.info(`[UiSettings] setMany ES write COMPLETED for namespace=${this.namespace}`);
+
+    this.log.info(`[UiSettings] setMany COMPLETED for namespace=${this.namespace}`);
   }
 
   async set(key: string, value: any) {
