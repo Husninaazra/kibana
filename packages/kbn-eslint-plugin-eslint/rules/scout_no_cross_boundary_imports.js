@@ -44,10 +44,10 @@ const getAllowedPackage = (filePath) => {
 
   // example plugins (OSS and x-pack)
   if (/\/examples\/[^/]+\/test\/(?:scout|scout_\w+)\//.test(filePath)) {
-    return { package: '@kbn/scout' };
+    return { packages: ['@kbn/scout'] };
   }
   if (/\/x-pack\/examples\/[^/]+\/test\/(?:scout|scout_\w+)\//.test(filePath)) {
-    return { package: '@kbn/scout' };
+    return { packages: ['@kbn/scout'] };
   }
 
   return null;

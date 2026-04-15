@@ -40,7 +40,11 @@ const readJsonFile = <T>(filePath: string): T | undefined => {
     return undefined;
   }
 
-  return JSON.parse(fs.readFileSync(filePath, 'utf8')) as T;
+  try {
+    return JSON.parse(fs.readFileSync(filePath, 'utf8')) as T;
+  } catch {
+    return undefined;
+  }
 };
 
 const readGitValue = (args: string[]): string => {
@@ -132,6 +136,10 @@ export class ScoutVisualRegressionReporter implements Reporter {
     fs.mkdirSync(path.dirname(manifestPath), { recursive: true });
     fs.writeFileSync(manifestPath, JSON.stringify(this.manifest, null, 2));
 
+    // The run manifest is upserted per-package. Configs run sequentially via
+    // scout_vrt run-tests, so concurrent writes to the same runId should not
+    // occur. If parallelism is added in the future, this read-modify-write
+    // will need a file lock or atomic write mechanism.
     const runManifestPath = getVisualRegressionRunManifestPath(this.options.runId);
     const existingRunManifest = readJsonFile<VisualRegressionRunManifest>(runManifestPath);
     const nextRunManifest = upsertVisualRegressionRunManifest({

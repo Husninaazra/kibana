@@ -25,13 +25,31 @@ export function createPlaywrightConfig(
   }
 
   const runId = ensureVisualRegressionRunId(generateTestRunId);
-  const reporters = (
-    Array.isArray(baseConfig.reporter)
-      ? [...baseConfig.reporter]
-      : baseConfig.reporter
-      ? [baseConfig.reporter]
-      : []
-  ) as ReporterDescription[];
+  const normalizeReporters = (): ReporterDescription[] => {
+    const { reporter } = baseConfig;
+
+    if (!reporter) {
+      return [];
+    }
+
+    if (typeof reporter === 'string') {
+      return [[reporter]];
+    }
+
+    if (!Array.isArray(reporter)) {
+      return [];
+    }
+
+    // Distinguish a single reporter tuple ['html', { open: 'never' }]
+    // from an array of reporters [['html', {...}], ['json', {...}]]
+    if (reporter.length > 0 && typeof reporter[0] === 'string') {
+      return [reporter as unknown as ReporterDescription];
+    }
+
+    return reporter as unknown as ReporterDescription[];
+  };
+
+  const reporters = normalizeReporters();
 
   return {
     ...baseConfig,

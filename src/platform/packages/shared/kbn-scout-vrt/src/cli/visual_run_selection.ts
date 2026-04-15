@@ -57,10 +57,12 @@ const listSpecFilesInDirectory = async (directoryPath: string): Promise<string[]
   return specFiles;
 };
 
+const repoRootPrefix = REPO_ROOT.endsWith(path.sep) ? REPO_ROOT : `${REPO_ROOT}${path.sep}`;
+
 const ensureRepoPath = (inputPath: string): string => {
   const absolutePath = path.resolve(REPO_ROOT, inputPath);
 
-  if (!absolutePath.startsWith(REPO_ROOT)) {
+  if (!absolutePath.startsWith(repoRootPrefix) && absolutePath !== REPO_ROOT) {
     throw createFlagError(`Path must be within the repository: ${inputPath}`);
   }
 
@@ -72,7 +74,7 @@ const ensureRepoPath = (inputPath: string): string => {
 };
 
 const ensureRepoAbsolutePath = (absolutePath: string, inputPath: string): string => {
-  if (!absolutePath.startsWith(REPO_ROOT)) {
+  if (!absolutePath.startsWith(repoRootPrefix) && absolutePath !== REPO_ROOT) {
     throw createFlagError(`Path must be within the repository: ${inputPath}`);
   }
 
