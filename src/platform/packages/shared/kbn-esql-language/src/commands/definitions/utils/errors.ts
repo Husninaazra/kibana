@@ -17,6 +17,7 @@ import type {
   ESQLLocation,
   ESQLSource,
 } from '@elastic/esql/types';
+import { EsqlQuery, mutate } from '@elastic/esql';
 import type {
   ErrorTypes,
   ErrorValues,
@@ -25,6 +26,9 @@ import type {
   Signature,
   SupportedDataType,
 } from '../types';
+import { EsqlSettingNames } from '../generated/settings';
+import { UnmappedFieldsStrategy } from '../../registry/types';
+import { hasWiredStreamsInQuery } from './sources';
 
 function getMessageAndTypeFromId<K extends ErrorTypes>({
   messageId,
@@ -32,7 +36,12 @@ function getMessageAndTypeFromId<K extends ErrorTypes>({
 }: {
   messageId: K;
   values: ErrorValues<K>;
-}): { message: string; type?: 'error' | 'warning'; underlinedWarning?: boolean } {
+}): {
+  message: string;
+  type?: ESQLMessage['type'];
+  underlinedWarning?: ESQLMessage['underlinedWarning'];
+  quickFix?: ESQLMessage['quickFix'];
+} {
   // Use a less strict type instead of doing a typecast on each message type
   const out = values as unknown as Record<string, string>;
   // i18n validation wants to the values prop to be declared inline, so need to unpack and redeclare again all props
@@ -43,6 +52,21 @@ function getMessageAndTypeFromId<K extends ErrorTypes>({
           defaultMessage: 'Unknown column "{name}"',
           values: { name: out.name },
         }),
+        quickFix: {
+          title: i18n.translate('kbn-esql-language.esql.validation.unknownColumn.quickFix', {
+            defaultMessage: 'Load unmapped fields',
+          }),
+          displayCondition: hasWiredStreamsInQuery,
+          fixQuery: (query: string) => {
+            const esqlQuery = EsqlQuery.fromSrc(query, { withFormatting: true });
+            mutate.commands.set.upsert(
+              esqlQuery.ast,
+              EsqlSettingNames.UNMAPPED_FIELDS,
+              `"${UnmappedFieldsStrategy.LOAD}"`
+            );
+            return esqlQuery.print({ multiline: true });
+          },
+        },
       };
     case 'unmappedColumnWarning':
       return {
@@ -514,16 +538,17 @@ export function getMessageFromId<K extends ErrorTypes>({
   values: ErrorValues<K>;
   locations: ESQLLocation;
 }): ESQLMessage {
-  const { message, type = 'error', underlinedWarning } = getMessageAndTypeFromId(payload);
-  return createMessage(type, message, locations, payload.messageId, underlinedWarning);
+  const { message, type = 'error', underlinedWarning, quickFix } = getMessageAndTypeFromId(payload);
+  return createMessage(type, message, locations, payload.messageId, underlinedWarning, quickFix);
 }
 
 export function createMessage(
-  type: 'error' | 'warning',
+  type: ESQLMessage['type'],
   message: string,
-  location: ESQLLocation,
+  location: ESQLMessage['location'],
   messageId: string,
-  underlinedWarning?: boolean
+  underlinedWarning?: ESQLMessage['underlinedWarning'],
+  quickFix?: ESQLMessage['quickFix']
 ): ESQLMessage {
   return {
     type,
@@ -531,6 +556,7 @@ export function createMessage(
     location,
     code: messageId,
     underlinedWarning,
+    quickFix,
   };
 }
 
