@@ -39,7 +39,7 @@ import type {
   EncryptedSavedObjectsClientOptions,
 } from '@kbn/encrypted-saved-objects-shared';
 import { TaskValidator } from './task_validator';
-import { bulkMarkApiKeysForInvalidation } from './lib/bulk_mark_api_keys_for_invalidation';
+import { EsApiKeyStrategy } from './api_key_strategy';
 
 let mockGetValidatedTaskInstanceFromReading: jest.SpyInstance;
 let mockGetValidatedTaskInstanceForUpdating: jest.SpyInstance;
@@ -47,12 +47,6 @@ let mockGetValidatedTaskInstanceForUpdating: jest.SpyInstance;
 jest.mock('./lib/api_key_utils', () => ({
   getApiKeyAndUserScope: jest.fn(),
 }));
-
-jest.mock('./lib/bulk_mark_api_keys_for_invalidation', () => ({
-  bulkMarkApiKeysForInvalidation: jest.fn(),
-}));
-
-(bulkMarkApiKeysForInvalidation as jest.Mock).mockResolvedValue(void 0);
 
 function createEncryptedSavedObjectsClientMock(opts?: EncryptedSavedObjectsClientOptions) {
   return {
@@ -66,6 +60,7 @@ function createEncryptedSavedObjectsClientMock(opts?: EncryptedSavedObjectsClien
 const savedObjectsClient = savedObjectsRepositoryMock.create();
 const scopedSavedObjectsClient = savedObjectsRepositoryMock.create();
 const esoClient = createEncryptedSavedObjectsClientMock();
+const invalidationSoClientMock = savedObjectsClientMock.create();
 
 const serializer = savedObjectsServiceMock.createSerializer();
 const adHocTaskCounter = new AdHocTaskCounter();
@@ -154,6 +149,7 @@ describe('TaskStore', () => {
         getIsSecurityEnabled: () => true,
         basePath: basePathMock,
         executionContext: mockExecutionContextStart,
+        apiKeyStrategy: new EsApiKeyStrategy(),
       });
 
       store.registerEncryptedSavedObjectsClient(esoClient);
@@ -284,6 +280,7 @@ describe('TaskStore', () => {
         getIsSecurityEnabled: () => false,
         basePath: basePathMock,
         executionContext: mockExecutionContextStart,
+        apiKeyStrategy: new EsApiKeyStrategy(),
       });
 
       store.registerEncryptedSavedObjectsClient(esoClient);
@@ -439,6 +436,7 @@ describe('TaskStore', () => {
         getIsSecurityEnabled: () => true,
         basePath: basePathMock,
         executionContext: mockExecutionContextStart,
+        apiKeyStrategy: new EsApiKeyStrategy(),
       });
 
       const task = {
@@ -563,6 +561,7 @@ describe('TaskStore', () => {
         getIsSecurityEnabled: () => true,
         basePath: basePathMock,
         executionContext: mockExecutionContextStart,
+        apiKeyStrategy: new EsApiKeyStrategy(),
       });
     });
 
@@ -691,6 +690,7 @@ describe('TaskStore', () => {
         getIsSecurityEnabled: () => true,
         basePath: basePathMock,
         executionContext: mockExecutionContextStart,
+        apiKeyStrategy: new EsApiKeyStrategy(),
       });
 
       esoClient.createPointInTimeFinderDecryptedAsInternalUser = jest.fn().mockResolvedValue({
@@ -860,6 +860,7 @@ describe('TaskStore', () => {
         getIsSecurityEnabled: () => true,
         basePath: basePathMock,
         executionContext: mockExecutionContextStart,
+        apiKeyStrategy: new EsApiKeyStrategy(),
       });
 
       let getApiKeysCallCount = 0;
@@ -965,6 +966,7 @@ describe('TaskStore', () => {
         getIsSecurityEnabled: () => true,
         basePath: basePathMock,
         executionContext: mockExecutionContextStart,
+        apiKeyStrategy: new EsApiKeyStrategy(),
       });
 
       let getApiKeysCallCount = 0;
@@ -1064,6 +1066,7 @@ describe('TaskStore', () => {
         getIsSecurityEnabled: () => true,
         basePath: basePathMock,
         executionContext: mockExecutionContextStart,
+        apiKeyStrategy: new EsApiKeyStrategy(),
       });
 
       let getApiKeysCallCount = 0;
@@ -1182,6 +1185,7 @@ describe('TaskStore', () => {
         getIsSecurityEnabled: () => true,
         basePath: basePathMock,
         executionContext: mockExecutionContextStart,
+        apiKeyStrategy: new EsApiKeyStrategy(),
       });
     });
 
@@ -1311,6 +1315,7 @@ describe('TaskStore', () => {
         getIsSecurityEnabled: () => true,
         basePath: basePathMock,
         executionContext: mockExecutionContextStart,
+        apiKeyStrategy: new EsApiKeyStrategy(),
       });
     });
 
@@ -1522,6 +1527,7 @@ describe('TaskStore', () => {
       mockGetScopedClient = jest.fn();
       const mockSavedObjectsService = {
         getScopedClient: mockGetScopedClient,
+        getUnsafeInternalClient: jest.fn().mockReturnValue(invalidationSoClientMock),
       };
       store = new TaskStore({
         logger,
@@ -1541,6 +1547,7 @@ describe('TaskStore', () => {
         getIsSecurityEnabled: () => true,
         basePath: basePathMock,
         executionContext: mockExecutionContextStart,
+        apiKeyStrategy: new EsApiKeyStrategy(),
       });
       store.registerEncryptedSavedObjectsClient(esoClient);
     });
@@ -1863,11 +1870,12 @@ describe('TaskStore', () => {
         excludedExtensions: ['security', 'spaces'],
       });
 
-      expect(bulkMarkApiKeysForInvalidation).toHaveBeenCalledWith({
-        apiKeyIds: ['apiKeyId'],
-        logger,
-        savedObjectsClient,
-      });
+      expect(invalidationSoClientMock.bulkCreate).toHaveBeenCalledWith([
+        {
+          attributes: { apiKeyId: 'apiKeyId', createdAt: expect.any(String) },
+          type: 'api_key_to_invalidate',
+        },
+      ]);
       expect(getApiKeyAndUserScope).toHaveBeenCalledWith(
         [{ ...bulkUpdateTask, apiKey: mockApiKey, userScope: mockUserScope }],
         mockRequest,
@@ -1962,7 +1970,7 @@ describe('TaskStore', () => {
         excludedExtensions: ['security', 'spaces'],
       });
 
-      expect(bulkMarkApiKeysForInvalidation).not.toHaveBeenCalled();
+      expect(invalidationSoClientMock.bulkCreate).not.toHaveBeenCalled();
       expect(getApiKeyAndUserScope).toHaveBeenCalledWith(
         [
           {
@@ -2070,7 +2078,7 @@ describe('TaskStore', () => {
         excludedExtensions: ['security', 'spaces'],
       });
 
-      expect(bulkMarkApiKeysForInvalidation).not.toHaveBeenCalled();
+      expect(invalidationSoClientMock.bulkCreate).not.toHaveBeenCalled();
       expect(getApiKeyAndUserScope).toHaveBeenCalledWith(
         [
           {
@@ -2134,7 +2142,7 @@ describe('TaskStore', () => {
 
       expect(mockGetScopedClient).not.toHaveBeenCalled();
 
-      expect(bulkMarkApiKeysForInvalidation).not.toHaveBeenCalled();
+      expect(invalidationSoClientMock.bulkCreate).not.toHaveBeenCalled();
       expect(getApiKeyAndUserScope).not.toHaveBeenCalled();
 
       expect(savedObjectsClient.bulkUpdate).toHaveBeenCalledWith(
@@ -2303,6 +2311,7 @@ describe('TaskStore', () => {
         getIsSecurityEnabled: () => false,
         basePath: basePathMock,
         executionContext: mockExecutionContextStart,
+        apiKeyStrategy: new EsApiKeyStrategy(),
       });
 
       savedObjectsClient.bulkUpdate.mockResolvedValue({
@@ -2378,6 +2387,7 @@ describe('TaskStore', () => {
         getIsSecurityEnabled: () => true,
         basePath: basePathMock,
         executionContext: mockExecutionContextStart,
+        apiKeyStrategy: new EsApiKeyStrategy(),
       });
     });
 
@@ -2912,6 +2922,9 @@ describe('TaskStore', () => {
     };
 
     beforeEach(() => {
+      (coreStart.savedObjects.getUnsafeInternalClient as jest.Mock).mockReturnValue(
+        invalidationSoClientMock
+      );
       store = new TaskStore({
         logger,
         index: 'tasky',
@@ -2931,6 +2944,7 @@ describe('TaskStore', () => {
         getIsSecurityEnabled: () => true,
         basePath: basePathMock,
         executionContext: mockExecutionContextStart,
+        apiKeyStrategy: new EsApiKeyStrategy(),
       });
 
       esoClient.createPointInTimeFinderDecryptedAsInternalUser = jest.fn().mockResolvedValue({
@@ -2957,11 +2971,12 @@ describe('TaskStore', () => {
       const result = await store.remove(id);
       expect(result).toBeUndefined();
       expect(savedObjectsClient.delete).toHaveBeenCalledWith('task', id, { refresh: false });
-      expect(bulkMarkApiKeysForInvalidation).toHaveBeenCalledWith({
-        apiKeyIds: ['apiKeyId'],
-        logger,
-        savedObjectsClient,
-      });
+      expect(invalidationSoClientMock.bulkCreate).toHaveBeenCalledWith([
+        {
+          attributes: { apiKeyId: 'apiKeyId', createdAt: expect.any(String) },
+          type: 'api_key_to_invalidate',
+        },
+      ]);
     });
 
     test('pushes error from saved objects client to errors$', async () => {
@@ -3037,6 +3052,9 @@ describe('TaskStore', () => {
     const tasksIdsToDelete = [randomId(), randomId()];
 
     beforeEach(() => {
+      (coreStart.savedObjects.getUnsafeInternalClient as jest.Mock).mockReturnValue(
+        invalidationSoClientMock
+      );
       store = new TaskStore({
         logger,
         index: 'tasky',
@@ -3056,6 +3074,7 @@ describe('TaskStore', () => {
         getIsSecurityEnabled: () => true,
         basePath: basePathMock,
         executionContext: mockExecutionContextStart,
+        apiKeyStrategy: new EsApiKeyStrategy(),
       });
 
       esoClient.createPointInTimeFinderDecryptedAsInternalUser = jest.fn().mockResolvedValue({
@@ -3089,11 +3108,16 @@ describe('TaskStore', () => {
       });
       const result = await store.bulkRemove(['task1', 'task2']);
       expect(result).toBeUndefined();
-      expect(bulkMarkApiKeysForInvalidation).toHaveBeenCalledWith({
-        apiKeyIds: ['apiKeyId1', 'apiKeyId2'],
-        logger,
-        savedObjectsClient,
-      });
+      expect(invalidationSoClientMock.bulkCreate).toHaveBeenCalledWith([
+        {
+          attributes: { apiKeyId: 'apiKeyId1', createdAt: expect.any(String) },
+          type: 'api_key_to_invalidate',
+        },
+        {
+          attributes: { apiKeyId: 'apiKeyId2', createdAt: expect.any(String) },
+          type: 'api_key_to_invalidate',
+        },
+      ]);
     });
 
     test('pushes error from saved objects client to errors$', async () => {
@@ -3131,6 +3155,7 @@ describe('TaskStore', () => {
         getIsSecurityEnabled: () => true,
         basePath: basePathMock,
         executionContext: mockExecutionContextStart,
+        apiKeyStrategy: new EsApiKeyStrategy(),
       });
     });
 
@@ -3199,6 +3224,7 @@ describe('TaskStore', () => {
         getIsSecurityEnabled: () => true,
         basePath: basePathMock,
         executionContext: mockExecutionContextStart,
+        apiKeyStrategy: new EsApiKeyStrategy(),
       });
     });
 
@@ -3302,6 +3328,7 @@ describe('TaskStore', () => {
             getIsSecurityEnabled: () => true,
             basePath: basePathMock,
             executionContext: mockExecutionContextStart,
+            apiKeyStrategy: new EsApiKeyStrategy(),
           });
 
           expect(await store.getLifecycle(task.id)).toEqual(status);
@@ -3332,6 +3359,7 @@ describe('TaskStore', () => {
         getIsSecurityEnabled: () => true,
         basePath: basePathMock,
         executionContext: mockExecutionContextStart,
+        apiKeyStrategy: new EsApiKeyStrategy(),
       });
 
       expect(await store.getLifecycle(randomId())).toEqual(TaskLifecycleResult.NotFound);
@@ -3360,6 +3388,7 @@ describe('TaskStore', () => {
         getIsSecurityEnabled: () => true,
         basePath: basePathMock,
         executionContext: mockExecutionContextStart,
+        apiKeyStrategy: new EsApiKeyStrategy(),
       });
 
       return expect(store.getLifecycle(randomId())).rejects.toThrow('Bad Request');
@@ -3390,6 +3419,7 @@ describe('TaskStore', () => {
         getIsSecurityEnabled: () => true,
         basePath: basePathMock,
         executionContext: mockExecutionContextStart,
+        apiKeyStrategy: new EsApiKeyStrategy(),
       });
 
       store.registerEncryptedSavedObjectsClient(esoClient);
@@ -3664,6 +3694,7 @@ describe('TaskStore', () => {
         getIsSecurityEnabled: () => true,
         basePath: basePathMock,
         executionContext: mockExecutionContextStart,
+        apiKeyStrategy: new EsApiKeyStrategy(),
       });
 
       const task1 = {
@@ -3700,6 +3731,7 @@ describe('TaskStore', () => {
         getIsSecurityEnabled: () => false,
         basePath: basePathMock,
         executionContext: mockExecutionContextStart,
+        apiKeyStrategy: new EsApiKeyStrategy(),
       });
 
       store.registerEncryptedSavedObjectsClient(esoClient);
@@ -3959,6 +3991,7 @@ describe('TaskStore', () => {
         getIsSecurityEnabled: () => true,
         basePath: basePathMock,
         executionContext: mockExecutionContextStart,
+        apiKeyStrategy: new EsApiKeyStrategy(),
       });
 
       savedObjectsClient.create.mockImplementation(async (type: string, attributes: unknown) => ({
@@ -4012,6 +4045,7 @@ describe('TaskStore', () => {
         getIsSecurityEnabled: () => true,
         basePath: basePathMock,
         executionContext: mockExecutionContextStart,
+        apiKeyStrategy: new EsApiKeyStrategy(),
       });
 
       savedObjectsClient.create.mockImplementation(async (type: string, attributes: unknown) => ({
@@ -4061,6 +4095,7 @@ describe('TaskStore', () => {
         getIsSecurityEnabled: () => true,
         basePath: basePathMock,
         executionContext: mockExecutionContextStart,
+        apiKeyStrategy: new EsApiKeyStrategy(),
       });
     });
     test('should pass requestTimeout and retryOnTimeout', async () => {
@@ -4099,6 +4134,7 @@ describe('TaskStore', () => {
         getIsSecurityEnabled: () => true,
         basePath: basePathMock,
         executionContext: mockExecutionContextStart,
+        apiKeyStrategy: new EsApiKeyStrategy(),
       });
     });
 
@@ -4217,6 +4253,7 @@ describe('TaskStore', () => {
         getIsSecurityEnabled: () => true,
         basePath: basePathMock,
         executionContext: mockExecutionContextStart,
+        apiKeyStrategy: new EsApiKeyStrategy(),
       });
     });
 
