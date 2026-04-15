@@ -19,6 +19,9 @@ import type {
   ChromeGlobalHelpExtensionMenuLink,
   ChromeHelpExtension,
   ChromeNavLink,
+  ChromeNextAiButton,
+  ChromeNextGlobalSearchConfig,
+  ChromeNextSpaceSelectorConfig,
   ChromeUserBanner,
 } from '@kbn/core-chrome-browser';
 import type { AppMenuConfig } from '@kbn/core-chrome-app-menu-components';
@@ -64,6 +67,10 @@ export interface ChromeState {
   globalFooter: State<ReactNode>;
   customNavLink: State<ChromeNavLink | undefined>;
   appMenu: State<AppMenuConfig | undefined>;
+  aiButton: State<ReadonlySet<ChromeNextAiButton>>;
+  globalSearch: State<ChromeNextGlobalSearchConfig | undefined>;
+  userMenu: State<ReactNode>;
+  spaceSelector: State<ChromeNextSpaceSelectorConfig | undefined>;
 
   /** Help system */
   help: {
@@ -107,6 +114,10 @@ export function createChromeState({ application, docLinks }: ChromeStateDeps): C
 
   // UI Elements (not reset on app change)
   const globalFooter = createState<ReactNode>(null);
+  const aiButton = createState<ReadonlySet<ChromeNextAiButton>>(new Set());
+  const globalSearch = createState<ChromeNextGlobalSearchConfig | undefined>(undefined);
+  const userMenu = createState<ReactNode>(null);
+  const spaceSelector = createState<ChromeNextSpaceSelectorConfig | undefined>(undefined);
   const customNavLink = createState<ChromeNavLink | undefined>(undefined);
 
   // Help System
@@ -130,6 +141,10 @@ export function createChromeState({ application, docLinks }: ChromeStateDeps): C
     },
     headerBanner,
     globalFooter,
+    aiButton,
+    globalSearch,
+    userMenu,
+    spaceSelector,
     customNavLink,
     appMenu,
     help: {

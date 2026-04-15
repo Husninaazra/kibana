@@ -15,7 +15,7 @@ import type { SolutionId } from '@kbn/core-chrome-browser';
 import { useObservable } from '@kbn/use-observable';
 import { useChromeService } from '@kbn/core-chrome-browser-context';
 import { KibanaSectionErrorBoundary } from '@kbn/shared-ux-error-boundary';
-import { useBasePath } from '../../../shared/chrome_hooks';
+import { useBasePath, useIsNextChrome } from '../../../shared/chrome_hooks';
 import type { NavigationItems } from './to_navigation_items';
 import { toNavigationItems } from './to_navigation_items';
 import { PanelStateManager } from './panel_state_manager';
@@ -28,6 +28,7 @@ export interface ChromeNavigationProps {
 
 export const Navigation = (props: ChromeNavigationProps) => {
   const state = useNavigationItems();
+  const isNextChrome = useIsNextChrome();
 
   if (!state) {
     return null;
@@ -44,6 +45,7 @@ export const Navigation = (props: ChromeNavigationProps) => {
         setWidth={props.setWidth}
         onToggleCollapsed={props.onToggleCollapsed}
         activeItemId={activeItemId}
+        showTopSeparator={isNextChrome}
         data-test-subj={classnames(`${solutionId}SideNav`, 'projectSideNav', 'projectSideNavV2')}
       />
     </KibanaSectionErrorBoundary>
@@ -54,19 +56,35 @@ export const Navigation = (props: ChromeNavigationProps) => {
 // eslint-disable-next-line import/no-default-export
 export default Navigation;
 
-const useNavigationItems = (): (NavigationItems & { solutionId: SolutionId }) | null => {
+interface NavigationState extends NavigationItems {
+  solutionId: SolutionId;
+}
+
+const useNavigationItems = (): NavigationState | null => {
   const chrome = useChromeService();
   const basePath = useBasePath();
+  const isNextChrome = useIsNextChrome();
 
   const items$ = useMemo(() => {
     const panelStateManager = new PanelStateManager(basePath.get());
+
     return chrome.project.getNavigation$().pipe(
-      map((nav) => ({
-        ...toNavigationItems(nav.navigationTree, nav.activeNodes, panelStateManager),
-        solutionId: nav.solutionId,
-      }))
+      map((nav) => {
+        const { navItems, logoItem, activeItemId } = toNavigationItems(
+          nav.navigationTree,
+          nav.activeNodes,
+          panelStateManager,
+          isNextChrome
+        );
+        return {
+          solutionId: nav.solutionId,
+          logoItem: isNextChrome ? logoItem : logoItem,
+          activeItemId,
+          navItems,
+        };
+      })
     );
-  }, [chrome, basePath]);
+  }, [chrome, basePath, isNextChrome]);
 
   return useObservable(items$, null);
 };

@@ -15,6 +15,12 @@ import type {
   ChromeBadge,
   ChromeBreadcrumb,
   ChromeBreadcrumbsAppendExtension,
+  ChromeBreadcrumbsBadge,
+  ChromeNext,
+  ChromeNextAiButton,
+  ChromeNextHeaderConfig,
+  ChromeNextGlobalSearchConfig,
+  ChromeNextSpaceSelectorConfig,
   ChromeProjectNavigationNode,
   ChromeSetProjectBreadcrumbsParams,
   ChromeUserBanner,
@@ -56,6 +62,11 @@ export interface InternalChromeStart extends ChromeStart {
    * converted to extensions. Used by chrome layout components.
    */
   getBreadcrumbsAppendExtensionsWithBadges$(): Observable<ChromeBreadcrumbsAppendExtension[]>;
+
+  /**
+   * Get an observable of the current breadcrumbs badges set via setBreadcrumbsBadges().
+   */
+  getBreadcrumbsBadges$(): Observable<ChromeBreadcrumbsBadge[]>;
 
   /** Set global footer. Used by the developer toolbar. */
   setGlobalFooter(node: ReactNode): void;
@@ -103,5 +114,27 @@ export interface InternalChromeStart extends ChromeStart {
       breadcrumbs: ChromeBreadcrumb[] | ChromeBreadcrumb,
       params?: Partial<ChromeSetProjectBreadcrumbsParams>
     ): void;
+  };
+
+  /** @internal Extends public `next` with `get$` for Chrome layout components. */
+  next: InternalChromeNext;
+}
+
+/** @internal */
+export interface InternalChromeNext extends ChromeNext {
+  header: ChromeNext['header'] & {
+    get$(): Observable<ChromeNextHeaderConfig | undefined>;
+  };
+  aiButton: ChromeNext['aiButton'] & {
+    get$(): Observable<ChromeNextAiButton[]>;
+  };
+  globalSearch: ChromeNext['globalSearch'] & {
+    get$(): Observable<ChromeNextGlobalSearchConfig | undefined>;
+  };
+  userMenu: ChromeNext['userMenu'] & {
+    get$(): Observable<ReactNode>;
+  };
+  spaceSelector: ChromeNext['spaceSelector'] & {
+    get$(): Observable<ChromeNextSpaceSelectorConfig | undefined>;
   };
 }
