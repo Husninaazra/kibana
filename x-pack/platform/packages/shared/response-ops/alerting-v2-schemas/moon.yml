@@ -19,6 +19,7 @@ project:
 dependsOn:
   - '@kbn/zod'
   - '@kbn/alerting-v2-constants'
+  - '@kbn/alerting-v2-alert-actions'
 tags:
   - shared-common
   - package
