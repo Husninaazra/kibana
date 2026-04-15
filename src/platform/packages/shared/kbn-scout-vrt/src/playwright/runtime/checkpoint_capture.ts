@@ -20,6 +20,7 @@ import type {
   VisualCheckpointCaptureResult,
   VisualRegressionContext,
 } from './types';
+import { waitForVisualStability } from './wait_for_visual_stability';
 
 export const captureVisualCheckpoint = async (
   context: VisualRegressionContext,
@@ -32,11 +33,7 @@ export const captureVisualCheckpoint = async (
 
   fs.mkdirSync(path.dirname(actualOutputPath), { recursive: true });
 
-  await page.evaluate(async () => {
-    if ('fonts' in document) {
-      await document.fonts.ready;
-    }
-  });
+  await waitForVisualStability(page);
 
   await page.screenshot({
     path: actualOutputPath,
