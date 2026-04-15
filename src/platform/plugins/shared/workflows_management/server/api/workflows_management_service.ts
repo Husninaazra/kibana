@@ -20,11 +20,13 @@ import type {
   SecurityServiceStart,
 } from '@kbn/core/server';
 import { isResponseError } from '@kbn/es-errors';
+import { toSlugIdentifier } from '@kbn/std';
 import type { PublicMethodsOf } from '@kbn/utility-types';
 import {
   ExecutionType,
   NonTerminalExecutionStatuses,
   transformWorkflowYamlJsontoEsWorkflow,
+  WORKFLOW_ID_MAX_LENGTH,
 } from '@kbn/workflows';
 import type {
   ConnectorTypeInfo,
@@ -77,6 +79,7 @@ import type {
 import { WORKFLOWS_EXECUTIONS_INDEX, WORKFLOWS_STEP_EXECUTIONS_INDEX } from '../../common';
 import { CONNECTOR_SUB_ACTIONS_MAP } from '../../common/connector_sub_actions_map';
 import { WorkflowConflictError, WorkflowValidationError } from '../../common/lib/errors';
+import { isValidWorkflowId } from '../../common/lib/import';
 
 import { validateWorkflowYaml } from '../../common/lib/validate_workflow_yaml';
 import { updateWorkflowYamlFields } from '../../common/lib/yaml';
@@ -286,7 +289,7 @@ export class WorkflowsService {
       workflowToCreate.definition = undefined;
     }
 
-    const id = workflow.id || this.generateWorkflowId();
+    const id = workflow.id || this.generateWorkflowId(workflowToCreate.name);
 
     const workflowData: WorkflowProperties = {
       name: workflowToCreate.name,
@@ -354,7 +357,11 @@ export class WorkflowsService {
     const now = new Date();
     const triggerDefinitions = this.workflowsExtensions?.getAllTriggerDefinitions() ?? [];
 
-    const { id, workflowData, definition } = this.prepareWorkflowDocument(
+    const {
+      id: baseId,
+      workflowData,
+      definition,
+    } = this.prepareWorkflowDocument(
       workflow,
       zodSchema,
       authenticatedUser,
@@ -363,7 +370,9 @@ export class WorkflowsService {
       triggerDefinitions
     );
 
+    let id = baseId;
     if (workflow.id) {
+      // User-supplied ID: fail on conflict (existing behaviour)
       const existingWorkflow = await this.getWorkflow(workflow.id, spaceId);
       if (existingWorkflow) {
         throw new WorkflowConflictError(
@@ -371,6 +380,9 @@ export class WorkflowsService {
           workflow.id
         );
       }
+    } else {
+      // Server-generated ID: resolve collisions with numeric suffix
+      id = await this.resolveUniqueWorkflowId(baseId, spaceId);
     }
 
     await this.workflowStorage.getClient().index({
@@ -384,6 +396,13 @@ export class WorkflowsService {
     return this.transformStorageDocumentToWorkflowDto(id, workflowData);
   }
 
+  /**
+   * Creates multiple workflows in a single bulk operation.
+   *
+   * Note: with `overwrite: true`, concurrent calls targeting the same ID use
+   * last-write-wins semantics (ES `index` operation). Both callers receive a
+   * success response, but only the last write persists.
+   */
   public async bulkCreateWorkflows(
     workflows: CreateWorkflowCommand[],
     spaceId: string,
@@ -402,10 +421,14 @@ export class WorkflowsService {
 
     const created: WorkflowDetailDto[] = [];
     const failed: Array<{ index: number; id: string; error: string }> = [];
-    const bulkOperations: Array<{ index: { _id: string; document: WorkflowProperties } }> = [];
+    const bulkOperations: Array<
+      | { index: { _id: string; document: WorkflowProperties } }
+      | { create: { _id: string; document: WorkflowProperties } }
+    > = [];
     const validWorkflows: Array<{
       idx: number;
       id: string;
+      hasCustomId: boolean;
       workflowData: WorkflowProperties;
       definition?: WorkflowYaml;
     }> = [];
@@ -432,6 +455,7 @@ export class WorkflowsService {
         validWorkflows.push({
           idx: i,
           id: prepared.id,
+          hasCustomId: !!workflows[i].id,
           workflowData: prepared.workflowData,
           definition: prepared.definition,
         });
@@ -444,6 +468,16 @@ export class WorkflowsService {
       }
     }
 
+    // Phase 1.5: Resolve IDs — deduplicate in-batch and check database for collisions.
+    const overwrite = options?.overwrite ?? false;
+    await this.resolveAndDeduplicateBulkIds(
+      validWorkflows,
+      bulkOperations,
+      failed,
+      overwrite,
+      spaceId
+    );
+
     // Phase 2: Bulk write all valid workflows
     if (bulkOperations.length > 0) {
       const bulkResponse = await this.workflowStorage.getClient().bulk({
@@ -453,7 +487,7 @@ export class WorkflowsService {
 
       // Process bulk response
       bulkResponse.items.forEach((item, itemIndex) => {
-        const operation = item.index;
+        const operation = item.index ?? item.create;
         const validWorkflow = validWorkflows[itemIndex];
 
         if (operation?.error) {
@@ -1805,16 +1839,263 @@ export class WorkflowsService {
   }
 
   private validateWorkflowId(id: string): void {
-    const uuidRegex = /^workflow-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    if (!uuidRegex.test(id)) {
+    if (!isValidWorkflowId(id)) {
       throw new WorkflowValidationError(
-        `Invalid workflow ID format. Expected format: workflow-{uuid}, received: ${id}`
+        `Invalid workflow ID format. Expected format: lowercase alphanumeric characters with optional hyphens in the middle, received: ${id}`
       );
     }
   }
 
-  private generateWorkflowId(): string {
+  private generateWorkflowId(name?: string): string {
+    if (name) {
+      const slug = toSlugIdentifier(name);
+      if (isValidWorkflowId(slug)) {
+        return slug;
+      }
+    }
     return `workflow-${generateUuid()}`;
+  }
+
+  /**
+   * Resolves a unique workflow ID by checking for existing workflows in the
+   * given space and picking the first available candidate.
+   * Only used for server-generated IDs (not user-supplied ones).
+   *
+   * Generates candidate IDs (baseId, baseId-1, baseId-2, ...) and checks them
+   * in a single batch query to avoid sequential network roundtrips.
+   */
+  private async resolveUniqueWorkflowId(baseId: string, spaceId: string): Promise<string> {
+    const MAX_COLLISION_RETRIES = 100;
+
+    // Build all candidate IDs upfront
+    const candidates = [baseId];
+    for (let i = 1; i <= MAX_COLLISION_RETRIES; i++) {
+      const suffix = `-${i}`;
+      candidates.push(`${baseId.slice(0, WORKFLOW_ID_MAX_LENGTH - suffix.length)}${suffix}`);
+    }
+
+    // Check which candidates already exist in a single batch query.
+    // Intentionally does NOT exclude soft-deleted workflows (no must_not deleted_at)
+    // to avoid reassigning an ID that belongs to a soft-deleted workflow.
+    const response = await this.workflowStorage.getClient().search({
+      query: {
+        bool: {
+          must: [{ ids: { values: candidates } }, { term: { spaceId } }],
+        },
+      },
+      size: candidates.length,
+      track_total_hits: false,
+    });
+    const existingIds = new Set(response.hits.hits.map((hit) => hit._id));
+
+    // Return the first candidate that doesn't exist
+    const available = candidates.find((c) => !existingIds.has(c));
+    if (available) {
+      return available;
+    }
+
+    // All candidates taken — fall back to a UUID-based ID to guarantee uniqueness.
+    return `workflow-${generateUuid()}`;
+  }
+
+  /**
+   * Phase 1.5 of bulkCreateWorkflows: resolves server-generated IDs against the
+   * database and in-batch collisions, checks user-supplied IDs for conflicts,
+   * deduplicates within the batch, and rebuilds bulkOperations with the correct
+   * ES operation type (create vs index) based on the overwrite flag.
+   *
+   * Mutates validWorkflows, bulkOperations, and failed in place.
+   */
+  private async resolveAndDeduplicateBulkIds(
+    validWorkflows: Array<{
+      idx: number;
+      id: string;
+      hasCustomId: boolean;
+      workflowData: WorkflowProperties;
+      definition?: WorkflowYaml;
+    }>,
+    bulkOperations: Array<
+      | { index: { _id: string; document: WorkflowProperties } }
+      | { create: { _id: string; document: WorkflowProperties } }
+    >,
+    failed: Array<{ index: number; id: string; error: string }>,
+    overwrite: boolean,
+    spaceId: string
+  ): Promise<void> {
+    const seenIds = new Set<string>();
+
+    // Separate server-generated IDs (need collision resolution) from user-supplied IDs.
+    // User-supplied IDs are reserved in seenIds first so that server-generated resolution
+    // routes around them — explicit user IDs always take priority.
+    const serverGenWorkflows: typeof validWorkflows = [];
+    const userSuppliedIds: string[] = [];
+
+    for (const vw of validWorkflows) {
+      if (vw.hasCustomId) {
+        userSuppliedIds.push(vw.id);
+        seenIds.add(vw.id);
+      } else {
+        serverGenWorkflows.push(vw);
+      }
+    }
+
+    // For server-generated IDs: resolve unique IDs in batch
+    // (handles both in-batch dedup and database collision avoidance)
+    if (serverGenWorkflows.length > 0) {
+      const resolvedIds = await this.resolveUniqueWorkflowIdsBatch(
+        serverGenWorkflows.map((vw) => vw.id),
+        seenIds,
+        spaceId
+      );
+      for (let j = 0; j < serverGenWorkflows.length; j++) {
+        serverGenWorkflows[j].id = resolvedIds[j];
+      }
+    }
+
+    // For user-supplied IDs with overwrite: false — best-effort check for conflicts in the
+    // database. The ES `create` operation in the bulk call is the real atomicity guarantee;
+    // this pre-check provides a cleaner error message when a conflict is detected early.
+    if (!overwrite && userSuppliedIds.length > 0) {
+      const existingUserIds = await this.checkExistingIds(userSuppliedIds, spaceId);
+      for (let i = 0; i < validWorkflows.length; i++) {
+        if (validWorkflows[i].hasCustomId && existingUserIds.has(validWorkflows[i].id)) {
+          failed.push({
+            index: validWorkflows[i].idx,
+            id: validWorkflows[i].id,
+            error: `Workflow with id '${validWorkflows[i].id}' already exists`,
+          });
+          validWorkflows.splice(i, 1);
+          bulkOperations.splice(i, 1);
+          i--;
+        }
+      }
+    }
+
+    // Deduplicate user-supplied IDs within the batch (first wins, later ones fail).
+    // Server-generated IDs are already guaranteed unique by resolveUniqueWorkflowIdsBatch.
+    const seenUserIds = new Set<string>();
+    for (let i = 0; i < validWorkflows.length; i++) {
+      if (validWorkflows[i].hasCustomId) {
+        const { id } = validWorkflows[i];
+        if (seenUserIds.has(id)) {
+          failed.push({
+            index: validWorkflows[i].idx,
+            id,
+            error: `Duplicate workflow id '${id}' in batch`,
+          });
+          validWorkflows.splice(i, 1);
+          bulkOperations.splice(i, 1);
+          i--;
+        } else {
+          seenUserIds.add(id);
+        }
+      }
+    }
+
+    // Rebuild bulkOperations with correct IDs and operation type
+    for (let i = 0; i < validWorkflows.length; i++) {
+      const vw = validWorkflows[i];
+      if (overwrite) {
+        bulkOperations[i] = { index: { _id: vw.id, document: vw.workflowData } };
+      } else {
+        bulkOperations[i] = { create: { _id: vw.id, document: vw.workflowData } };
+      }
+    }
+  }
+
+  /**
+   * Batched version of resolveUniqueWorkflowId for multiple base IDs.
+   * Generates candidate IDs for each base, checks them all in a single ES query,
+   * and picks the first available candidate per base ID while also respecting
+   * the in-batch `seenIds` set to avoid collisions within the same batch.
+   */
+  private async resolveUniqueWorkflowIdsBatch(
+    baseIds: string[],
+    seenIds: Set<string>,
+    spaceId: string
+  ): Promise<string[]> {
+    const MAX_COLLISION_RETRIES = 100;
+
+    // Build candidate lists per base ID.
+    // Note: truncation of near-max-length IDs could cause candidate overlap between
+    // different base IDs. The seenIds check in the resolution loop below prevents
+    // double-assignment, and the UUID fallback guarantees eventual uniqueness.
+    const candidatesByIndex: string[][] = [];
+    const allCandidates = new Set<string>();
+
+    for (const baseId of baseIds) {
+      const candidates = [baseId];
+      for (let i = 1; i <= MAX_COLLISION_RETRIES; i++) {
+        const suffix = `-${i}`;
+        candidates.push(`${baseId.slice(0, WORKFLOW_ID_MAX_LENGTH - suffix.length)}${suffix}`);
+      }
+      candidatesByIndex.push(candidates);
+      for (const c of candidates) {
+        allCandidates.add(c);
+      }
+    }
+
+    // Batch query to check which candidates already exist.
+    // Intentionally does NOT exclude soft-deleted workflows (no must_not deleted_at)
+    // to avoid reassigning an ID that belongs to a soft-deleted workflow.
+    // Chunked to stay within ES default max_result_window (10,000).
+    const candidateArray = [...allCandidates];
+    const existingIds = new Set<string>();
+    const ES_MAX_IDS_PER_QUERY = 10_000;
+
+    for (let offset = 0; offset < candidateArray.length; offset += ES_MAX_IDS_PER_QUERY) {
+      const chunk = candidateArray.slice(offset, offset + ES_MAX_IDS_PER_QUERY);
+      const response = await this.workflowStorage.getClient().search({
+        query: {
+          bool: {
+            must: [{ ids: { values: chunk } }, { term: { spaceId } }],
+          },
+        },
+        size: chunk.length,
+        track_total_hits: false,
+      });
+      for (const hit of response.hits.hits) {
+        if (hit._id) {
+          existingIds.add(hit._id);
+        }
+      }
+    }
+
+    // Resolve each base ID to the first available candidate
+    const resolvedIds: string[] = [];
+    for (const candidates of candidatesByIndex) {
+      const available = candidates.find((c) => !existingIds.has(c) && !seenIds.has(c));
+      const resolvedId = available ?? `workflow-${generateUuid()}`;
+      resolvedIds.push(resolvedId);
+      seenIds.add(resolvedId);
+    }
+
+    return resolvedIds;
+  }
+
+  /**
+   * Checks which of the given IDs already exist in the given space.
+   * Returns the set of IDs that exist.
+   *
+   * Intentionally includes soft-deleted workflows (no must_not deleted_at filter)
+   * to prevent reassigning an ID that belongs to a soft-deleted workflow.
+   */
+  private async checkExistingIds(ids: string[], spaceId: string): Promise<Set<string>> {
+    if (ids.length === 0) {
+      return new Set();
+    }
+
+    const response = await this.workflowStorage.getClient().search({
+      query: {
+        bool: {
+          must: [{ ids: { values: ids } }, { term: { spaceId } }],
+        },
+      },
+      size: ids.length,
+      track_total_hits: false,
+    });
+
+    return new Set(response.hits.hits.map((hit) => hit._id).filter((id): id is string => !!id));
   }
 
   public async getAvailableConnectors(
