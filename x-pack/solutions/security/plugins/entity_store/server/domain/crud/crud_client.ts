@@ -13,11 +13,11 @@ import type {
   Result,
   SortOrder,
 } from '@elastic/elasticsearch/lib/api/types';
-import type { ElasticsearchClient } from '@kbn/core/server';
+import type { ElasticsearchClient, SavedObjectsClientContract } from '@kbn/core/server';
 import type { Entity } from '../../../common/domain/definitions/entity.gen';
 import type { EntityType } from '../../../common';
 import { hashEuid, getEuidFromObject } from '../../../common/domain/euid';
-import { getEntitiesAlias, ENTITY_LATEST } from '../../../common/domain/entity_index';
+import { getLatestEntitiesIndexName } from '../../../common/domain/entity_index';
 import { BadCRUDRequestError, EntityNotFoundError, EntityAlreadyExistsError } from '../errors';
 import { validateAndTransformDoc } from './utils';
 import { runWithSpan } from '../../telemetry/traces';
@@ -27,6 +27,8 @@ import {
   type SearchEntitiesV2Params,
   type SearchEntitiesV2Result,
 } from '../search_entities/search_entities';
+import { ensureEntityStoreInstalled } from '../asset_manager/install_assets';
+import { EngineDescriptorClient, EntityStoreGlobalStateClient } from '../saved_objects';
 
 const RETRY_ON_CONFLICT = 3;
 
@@ -34,6 +36,7 @@ interface CRUDClientDependencies {
   logger: Logger;
   esClient: ElasticsearchClient;
   namespace: string;
+  soClient: SavedObjectsClientContract;
 }
 
 export interface ListEntitiesParams {
@@ -84,12 +87,34 @@ export class CRUDClient {
   private readonly logger: Logger;
   private readonly esClient: ElasticsearchClient;
   private readonly namespace: string;
+  private readonly engineDescriptorClient: EngineDescriptorClient;
+  private readonly globalStateClient: EntityStoreGlobalStateClient;
 
   constructor(deps: CRUDClientDependencies) {
     this.logger = deps.logger;
     this.esClient = deps.esClient;
     this.namespace = deps.namespace;
+    this.engineDescriptorClient = new EngineDescriptorClient(
+      deps.soClient,
+      deps.namespace,
+      deps.logger
+    );
+    this.globalStateClient = new EntityStoreGlobalStateClient(
+      deps.soClient,
+      deps.namespace,
+      deps.logger
+    );
     this.initWithTracing();
+  }
+
+  private async ensureInstalled(): Promise<void> {
+    await ensureEntityStoreInstalled({
+      esClient: this.esClient,
+      logger: this.logger,
+      namespace: this.namespace,
+      engineDescriptorClient: this.engineDescriptorClient,
+      globalStateClient: this.globalStateClient,
+    });
   }
 
   private initWithTracing(): void {
@@ -233,6 +258,7 @@ export class CRUDClient {
   // ID will be validated and used if correct
   // 3. Identity only - no ID and identifying data - ID will be generated
   public async updateEntity(entityType: EntityType, doc: Entity, force: boolean): Promise<void> {
+    await this.ensureInstalled();
     const generatedId = getEuidFromObject(entityType, doc);
     const valid = validateAndTransformDoc(
       'update',
@@ -244,7 +270,7 @@ export class CRUDClient {
     );
     try {
       const { result } = await this.esClient.update({
-        index: getEntitiesAlias(ENTITY_LATEST, this.namespace),
+        index: getLatestEntitiesIndexName(this.namespace),
         id: hashEuid(valid.id),
         doc: valid.doc,
         retry_on_conflict: RETRY_ON_CONFLICT,
@@ -273,6 +299,7 @@ export class CRUDClient {
     objects,
     force = false,
   }: BulkUpdateEntityParams): Promise<BulkObjectResponse[]> {
+    await this.ensureInstalled();
     const operations: (BulkOperationContainer | BulkUpdateAction)[] = [];
     this.logger.debug(`Preparing ${objects.length} entities for bulk update`);
     for (const { type: entityType, doc } of objects) {
@@ -292,7 +319,7 @@ export class CRUDClient {
     }
     this.logger.debug(`Bulk updating ${objects.length} entities`);
     const resp = await this.esClient.bulk({
-      index: getEntitiesAlias(ENTITY_LATEST, this.namespace),
+      index: getLatestEntitiesIndexName(this.namespace),
       operations,
       refresh: 'wait_for',
     });
@@ -317,6 +344,7 @@ export class CRUDClient {
 
   // createEntity generates EUID and creates the entity in the LATEST index
   public async createEntity(entityType: EntityType, doc: Entity): Promise<void> {
+    await this.ensureInstalled();
     const id = getEuidFromObject(entityType, doc);
     if (!id) {
       throw new BadCRUDRequestError(`Could not derive EUID from document`);
@@ -324,7 +352,7 @@ export class CRUDClient {
     const valid = validateAndTransformDoc('create', entityType, this.namespace, doc, id, true);
     try {
       const { result } = await this.esClient.create({
-        index: getEntitiesAlias(ENTITY_LATEST, this.namespace),
+        index: getLatestEntitiesIndexName(this.namespace),
         id: hashEuid(valid.id),
         document: valid.doc,
         refresh: 'wait_for',
@@ -344,7 +372,7 @@ export class CRUDClient {
     try {
       this.logger.debug(`Deleting Entity ID ${id}`);
       await this.esClient.delete({
-        index: getEntitiesAlias(ENTITY_LATEST, this.namespace),
+        index: getLatestEntitiesIndexName(this.namespace),
         id: hashEuid(id),
       });
     } catch (error) {
@@ -402,7 +430,7 @@ export class CRUDClient {
     }
 
     const resp = await this.esClient.search<Entity>({
-      index: getEntitiesAlias(ENTITY_LATEST, this.namespace),
+      index: getLatestEntitiesIndexName(this.namespace),
       query,
       size,
       sort: [{ '@timestamp': 'desc' }, { _shard_doc: 'desc' }],
