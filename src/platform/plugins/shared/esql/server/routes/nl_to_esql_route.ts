@@ -86,7 +86,15 @@ const resolveConnectorId = async ({
   return undefined;
 };
 
-const buildSystemPrompt = (sourceNames: string[], fieldsContext?: string): string => {
+const buildSystemPrompt = (
+  sourceNames: string[],
+  fieldsContext?: string,
+  currentQuery?: string
+): string => {
+  if (currentQuery) {
+    return buildSurgicalPrompt(sourceNames, fieldsContext, currentQuery);
+  }
+
   let prompt = `Produce the ES|QL query fenced by the esql tag. Don't explain it.
 
 <AvailableSources>
@@ -108,6 +116,56 @@ Use these exact field names in the query.
   return prompt;
 };
 
+const buildSurgicalPrompt = (
+  sourceNames: string[],
+  fieldsContext: string | undefined,
+  currentQuery: string
+): string => {
+  let prompt = `You are an ES|QL expert. The user has an existing ES|QL query.
+The target comment line is marked with >>> and <<< delimiters in the query below.
+That comment is a natural-language instruction describing what ES|QL code should replace it.
+Other comment lines (without >>> <<<) are regular documentation comments — ignore them as instructions.
+
+Your task: output ONLY the ES|QL pipe(s) that should replace the marked comment. Do not output the full query.
+Fence the replacement code with the esql tag. Do not explain it.
+
+If the instruction asks to modify or extend an existing pipe command (e.g. "also add ...", "change ...", "add a column"),
+output the complete modified version of that pipe. Otherwise output only new pipe(s).
+
+Before the code block, output exactly one of these lines:
+  REPLACES_NEXT: true
+  REPLACES_NEXT: false
+Output "true" when your generated code is a modified version of the pipe immediately after the marked comment
+(i.e. it should replace that pipe, not be added alongside it).
+Output "false" when your generated code is new and should be inserted without removing any existing pipe.
+
+<CurrentQuery>
+${currentQuery}
+</CurrentQuery>
+
+<AvailableSources>
+${sourceNames.join(', ')}
+</AvailableSources>`;
+
+  if (fieldsContext) {
+    prompt += `
+
+<FieldsContext>
+${fieldsContext}
+</FieldsContext>`;
+  }
+
+  return prompt;
+};
+
+const extractSurgicalResponse = (content: string): { esql: string; replacesNext: boolean } => {
+  const codeMatch = content.match(/```esql\s*([\s\S]*?)```/);
+  const esql = codeMatch ? codeMatch[1].trim() : content.trim();
+  const flagMatch = content.match(/REPLACES_NEXT:\s*(true|false)/i);
+  const replacesNext = flagMatch ? flagMatch[1].toLowerCase() === 'true' : false;
+  return { esql, replacesNext };
+};
+
 const extractEsqlQuery = (content: string): string => {
   const match = content.match(/```esql\s*([\s\S]*?)```/);
   return match ? match[1].trim() : content.trim();
@@ -123,8 +181,9 @@ export const registerNLtoESQLRoute = (
       path: NL_TO_ESQL_ROUTE,
       validate: {
         body: schema.object({
-          query: schema.string(),
+          nlInstruction: schema.string(),
           sources: schema.maybe(schema.arrayOf(schema.string(), { maxSize: 50 })),
+          currentQuery: schema.maybe(schema.string({ maxLength: 50000 })),
         }),
       },
       security: {
@@ -137,7 +196,7 @@ export const registerNLtoESQLRoute = (
     async (requestHandlerContext, request, response) => {
       const logger = context.logger.get();
       try {
-        const { query, sources } = request.body;
+        const { nlInstruction, sources, currentQuery } = request.body;
         const core = await requestHandlerContext.core;
         const client = core.elasticsearch.client.asCurrentUser;
         const [, { inference }] = await getStartServices();
@@ -171,15 +230,22 @@ export const registerNLtoESQLRoute = (
           naturalLanguageToEsql({
             client: inference.getClient({ request }),
             connectorId,
-            input: query,
+            input: nlInstruction,
             functionCalling: 'auto',
             logger,
-            system: buildSystemPrompt(sourceNames, fieldsContext),
+            system: buildSystemPrompt(sourceNames, fieldsContext, currentQuery),
           })
         );
 
+        const rawContent = result.content ?? '';
+        if (currentQuery) {
+          const { esql, replacesNext } = extractSurgicalResponse(rawContent);
+          return response.ok({
+            body: { content: esql, replacesNext },
+          });
+        }
         return response.ok({
-          body: { content: extractEsqlQuery(result.content ?? '') },
+          body: { content: extractEsqlQuery(rawContent) },
         });
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : String(error);
