@@ -32,17 +32,34 @@ import { StepIcon } from '../../../shared/ui/step_icons/step_icon';
 import { flattenOptions, getActionOptions } from '../lib/get_action_options';
 import {
   type ActionOptionData,
+  type EditorCommand,
   isActionConnectorGroup,
   isActionConnectorOption,
   isActionGroup,
   isActionOption,
+  type JumpToStepEntry,
 } from '../types';
+
+export type { EditorCommand, JumpToStepEntry };
 
 export interface ActionsMenuProps {
   onActionSelected: (action: ActionOptionData) => void;
+  commands?: EditorCommand[];
+  jumpToStepEntries?: JumpToStepEntry[];
+  onCommandSelected?: (commandId: string) => void;
+  onJumpToStep?: (lineNumber: number) => void;
 }
 
-export function ActionsMenu({ onActionSelected }: ActionsMenuProps) {
+const STEPS_PREFIX = 'Steps: ';
+const MAX_VISIBLE_STEPS = 7;
+
+export function ActionsMenu({
+  onActionSelected,
+  commands,
+  jumpToStepEntries,
+  onCommandSelected,
+  onJumpToStep,
+}: ActionsMenuProps) {
   const styles = useMemoCss(componentStyles);
   const [searchTerm, setSearchTerm] = useState<string>('');
   const { euiTheme } = useEuiTheme();
@@ -72,7 +89,44 @@ export function ActionsMenu({ onActionSelected }: ActionsMenuProps) {
       setOptions(nextOptions);
     }
   }, [defaultOptions, currentPath]);
-  const renderActionOption = (option: ActionOptionData, searchValue: string) => {
+
+  const renderActionOption = (rawOption: EuiSelectableOption, searchValue: string) => {
+    const optionId = String((rawOption as unknown as Record<string, unknown>).id ?? '');
+    const effectiveSearch = searchValue.startsWith(STEPS_PREFIX)
+      ? searchValue.slice(STEPS_PREFIX.length).trim()
+      : searchValue.startsWith('#')
+      ? searchValue.slice(1).trim()
+      : searchValue;
+
+    if (optionId.startsWith('__cmd:') || optionId.startsWith('__jump:')) {
+      return (
+        <EuiText size="s">
+          <EuiHighlight search={effectiveSearch}>{rawOption.label}</EuiHighlight>
+        </EuiText>
+      );
+    }
+
+    if (optionId === '__viewAll' || optionId === '__viewExisting') {
+      return (
+        <EuiFlexGroup
+          alignItems="center"
+          justifyContent="spaceBetween"
+          gutterSize="xs"
+          css={styles.viewAllLink}
+        >
+          <EuiFlexItem grow={false}>
+            <EuiText size="xs" color="primary">
+              {rawOption.label}
+            </EuiText>
+          </EuiFlexItem>
+          <EuiFlexItem grow={false}>
+            <EuiIcon type="arrowRight" size="s" color="primary" aria-hidden={true} />
+          </EuiFlexItem>
+        </EuiFlexGroup>
+      );
+    }
+
+    const option = rawOption as unknown as ActionOptionData;
     const shouldUseGroupStyle = isActionGroup(option);
     return (
       <EuiFlexGroup alignItems="center" css={styles.actionOption}>
@@ -105,7 +159,7 @@ export function ActionsMenu({ onActionSelected }: ActionsMenuProps) {
               <EuiFlexGroup alignItems="center" gutterSize="s">
                 <EuiTitle size="xxxs" css={styles.actionTitle}>
                   <h6>
-                    <EuiHighlight search={searchValue}>{option.label}</EuiHighlight>
+                    <EuiHighlight search={effectiveSearch}>{option.label}</EuiHighlight>
                   </h6>
                 </EuiTitle>
                 {option.stability === 'tech_preview' && (
@@ -135,7 +189,7 @@ export function ActionsMenu({ onActionSelected }: ActionsMenuProps) {
           </EuiFlexItem>
           <EuiFlexItem>
             <EuiText size="xs" className="eui-displayBlock" css={styles.actionDescription}>
-              <EuiHighlight search={searchValue}>{option.description || ''}</EuiHighlight>
+              <EuiHighlight search={effectiveSearch}>{option.description || ''}</EuiHighlight>
             </EuiText>
           </EuiFlexItem>
         </EuiFlexGroup>
@@ -143,8 +197,156 @@ export function ActionsMenu({ onActionSelected }: ActionsMenuProps) {
     );
   };
 
+  const displayOptions: EuiSelectableOption[] = useMemo(() => {
+    const result: EuiSelectableOption[] = [];
+    const term = searchTerm.trim().toLowerCase();
+    const isStepsMode = searchTerm.startsWith(STEPS_PREFIX);
+    const isHashMode = !isStepsMode && searchTerm.trimStart().startsWith('#');
+    const hasSearch = term.length > 0;
+
+    // Inside a sub-group: show only group options
+    if (currentPath.length > 0) {
+      for (const opt of options) {
+        result.push(opt as unknown as EuiSelectableOption);
+      }
+      return result;
+    }
+
+    // # mode: show only jump-to-step entries
+    if (isHashMode) {
+      const jumpTerm = term.slice(1).trim();
+      const filteredJumps = (jumpToStepEntries ?? []).filter(
+        (entry) => !jumpTerm || entry.id.toLowerCase().includes(jumpTerm)
+      );
+      if (filteredJumps.length > 0) {
+        result.push({
+          label: i18n.translate('workflows.actionsMenu.jumpToStepGroupLabel', {
+            defaultMessage: 'Jump to a step',
+          }),
+          isGroupLabel: true,
+        });
+        for (const entry of filteredJumps) {
+          result.push({
+            id: `__jump:${entry.id}`,
+            label: entry.label,
+            className: 'compactOption',
+          } as unknown as EuiSelectableOption);
+        }
+      }
+      return result;
+    }
+
+    // "Steps: X" mode: show ALL matching step options without limit
+    if (isStepsMode) {
+      result.push({
+        label: i18n.translate('workflows.actionsMenu.addStepGroupLabel', {
+          defaultMessage: 'Add step',
+        }),
+        isGroupLabel: true,
+      });
+      for (const opt of options) {
+        result.push(opt as unknown as EuiSelectableOption);
+      }
+      return result;
+    }
+
+    // Normal mode
+    result.push({
+      label: i18n.translate('workflows.actionsMenu.addStepGroupLabel', {
+        defaultMessage: 'Add step',
+      }),
+      isGroupLabel: true,
+    });
+    const visibleOptions = hasSearch ? options.slice(0, MAX_VISIBLE_STEPS) : options;
+    for (const opt of visibleOptions) {
+      result.push(opt as unknown as EuiSelectableOption);
+    }
+
+    if (hasSearch && options.length > MAX_VISIBLE_STEPS) {
+      result.push({
+        label: i18n.translate('workflows.actionsMenu.viewAllSteps', {
+          defaultMessage: 'View all steps to add',
+        }),
+        id: '__viewAll',
+        className: 'compactOption',
+      } as unknown as EuiSelectableOption);
+    }
+
+    const filteredCmds = (commands ?? []).filter(
+      (cmd) => !term || cmd.label.toLowerCase().includes(term)
+    );
+    if (filteredCmds.length > 0) {
+      result.push({
+        label: i18n.translate('workflows.actionsMenu.commandsGroupLabel', {
+          defaultMessage: 'Commands',
+        }),
+        isGroupLabel: true,
+      });
+      for (const cmd of filteredCmds) {
+        result.push({
+          id: `__cmd:${cmd.id}`,
+          label: cmd.label,
+          className: 'compactOption',
+        } as unknown as EuiSelectableOption);
+      }
+    }
+
+    if (hasSearch) {
+      const filteredJumps = (jumpToStepEntries ?? []).filter(
+        (entry) => entry.id.toLowerCase().includes(term) || entry.label.toLowerCase().includes(term)
+      );
+      if (filteredJumps.length > 0) {
+        result.push({
+          label: i18n.translate('workflows.actionsMenu.jumpToStepGroupLabel', {
+            defaultMessage: 'Jump to a step',
+          }),
+          isGroupLabel: true,
+        });
+        for (const entry of filteredJumps) {
+          result.push({
+            id: `__jump:${entry.id}`,
+            label: entry.label,
+            className: 'compactOption',
+          } as unknown as EuiSelectableOption);
+        }
+        if ((jumpToStepEntries ?? []).length > filteredJumps.length) {
+          result.push({
+            label: i18n.translate('workflows.actionsMenu.viewAllExistingSteps', {
+              defaultMessage: 'View all existing steps',
+            }),
+            id: '__viewExisting',
+            className: 'compactOption',
+          } as unknown as EuiSelectableOption);
+        }
+      }
+    }
+
+    return result;
+  }, [options, searchTerm, commands, jumpToStepEntries, currentPath]);
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const handleChange = (_: Array<ActionOptionData>, __: any, selectedOption: ActionOptionData) => {
+  const handleChange = (_: any, __: any, selectedOption: any) => {
+    const optionId: string = selectedOption?.id ?? '';
+
+    if (optionId === '__viewAll') {
+      const currentQuery = searchTerm.trim();
+      setSearchTerm(`${STEPS_PREFIX}${currentQuery}`);
+      return;
+    }
+    if (optionId === '__viewExisting') {
+      setSearchTerm('#');
+      return;
+    }
+    if (optionId.startsWith('__cmd:')) {
+      onCommandSelected?.(optionId.slice(6));
+      return;
+    }
+    if (optionId.startsWith('__jump:')) {
+      const entry = jumpToStepEntries?.find((e) => e.id === optionId.slice(7));
+      if (entry) onJumpToStep?.(entry.lineStart);
+      return;
+    }
+
     if (isActionGroup(selectedOption)) {
       const nextPath = selectedOption.pathIds ?? [...currentPath, selectedOption.id];
       setCurrentPath([...nextPath]);
@@ -204,21 +406,33 @@ export function ActionsMenu({ onActionSelected }: ActionsMenuProps) {
   const isActionSearchMatch = (option: ActionOptionData, normalizedTerm: string) =>
     getActionMatchRank(option, normalizedTerm) <= MAX_ACTION_MATCH_RANK;
 
-  const optionMatcher = ({
-    option,
-    searchValue,
-    normalizedSearchValue,
-  }: {
-    option: ActionOptionData;
-    searchValue: string;
-    normalizedSearchValue: string;
-  }) => {
-    const term = searchValue.trim().toLowerCase() || normalizedSearchValue;
-    return isActionSearchMatch(option, term);
-  };
+  // Filtering is handled by handleSearchChange + displayOptions;
+  // override EuiSelectable's built-in matcher so it doesn't double-filter.
+  const optionMatcher = () => true;
 
   const handleSearchChange = (searchValue: string) => {
     setSearchTerm(searchValue);
+
+    if (searchValue.startsWith(STEPS_PREFIX)) {
+      const query = searchValue.slice(STEPS_PREFIX.length).trim().toLowerCase();
+      if (query.length === 0) {
+        setOptions(flatOptions);
+      } else {
+        const matches = flatOptions
+          .filter((option) => isActionSearchMatch(option, query))
+          .sort((a, b) => {
+            const rankDiff = getActionMatchRank(a, query) - getActionMatchRank(b, query);
+            return rankDiff !== 0 ? rankDiff : a.label.localeCompare(b.label);
+          });
+        setOptions(matches);
+      }
+      return;
+    }
+
+    if (searchValue.trimStart().startsWith('#')) {
+      return;
+    }
+
     if (searchValue.length > 0) {
       const term = searchValue.trim().toLowerCase();
       if (term.length === 0) {
@@ -229,10 +443,7 @@ export function ActionsMenu({ onActionSelected }: ActionsMenuProps) {
         .filter((option) => isActionSearchMatch(option, term))
         .sort((a, b) => {
           const rankDiff = getActionMatchRank(a, term) - getActionMatchRank(b, term);
-          if (rankDiff !== 0) {
-            return rankDiff;
-          }
-          return a.label.localeCompare(b.label);
+          return rankDiff !== 0 ? rankDiff : a.label.localeCompare(b.label);
         });
       setOptions(matches);
     } else {
@@ -242,20 +453,25 @@ export function ActionsMenu({ onActionSelected }: ActionsMenuProps) {
 
   return (
     <EuiSelectable
-      aria-label="Selectable example with custom list items"
+      aria-label={i18n.translate('workflows.actionsMenu.ariaLabel', {
+        defaultMessage: 'Actions menu',
+      })}
       searchable
-      options={options as EuiSelectableOption<ActionOptionData>[]}
+      options={displayOptions}
       onChange={handleChange}
       optionMatcher={optionMatcher}
       searchProps={{
         id: 'actions-menu-search',
         name: 'actions-menu-search',
+        placeholder: i18n.translate('workflows.actionsMenu.searchPlaceholder', {
+          defaultMessage: 'Search step, command or # to go to a step',
+        }),
         value: searchTerm,
         onChange: handleSearchChange,
       }}
       listProps={{
-        rowHeight: 64,
         showIcons: false,
+        isVirtualized: false,
       }}
       renderOption={renderActionOption}
       css={styles.selectable}
@@ -269,8 +485,8 @@ export function ActionsMenu({ onActionSelected }: ActionsMenuProps) {
                 {currentPath.length === 0 ? (
                   <h3>
                     <FormattedMessage
-                      id="workflows.actionsMenu.selectAction"
-                      defaultMessage="Select an action"
+                      id="workflows.actionsMenu.title"
+                      defaultMessage="Actions menu"
                     />
                   </h3>
                 ) : (
@@ -305,11 +521,23 @@ const componentStyles = {
         paddingBlock: euiTheme.size.m,
         paddingInline: '16px',
       },
+      '& .euiSelectableListItem.compactOption': {
+        paddingBlock: euiTheme.size.s,
+      },
+      '& .euiSelectableList': {
+        maxHeight: '420px',
+        overflowY: 'auto',
+      },
+      '& .euiSelectableList__groupLabel': {
+        borderBottom: euiTheme.border.thin,
+      },
+      '& .euiSelectableList__groupLabel ~ .euiSelectableList__groupLabel': {
+        marginTop: '24px',
+      },
     }),
   title: css({
     display: 'flex',
     alignItems: 'flex-start',
-    // to avoid layout shift when the header is button
     minHeight: '24px',
   }),
   header: ({ euiTheme }: UseEuiTheme) =>
@@ -319,6 +547,15 @@ const componentStyles = {
   actionOption: css({
     gap: '12px',
   }),
+  viewAllLink: ({ euiTheme }: UseEuiTheme) =>
+    css({
+      cursor: 'pointer',
+      width: '100%',
+      color: euiTheme.colors.primaryText,
+      '& .euiIcon': {
+        color: euiTheme.colors.primaryText,
+      },
+    }),
   iconOuter: ({ euiTheme }: UseEuiTheme) =>
     css({
       width: '40px',
@@ -355,6 +592,6 @@ const componentStyles = {
       lineHeight: euiFontSize(euiThemeContext, 's').lineHeight,
     }),
   techPreviewBadge: css({
-    marginBottom: '-4px', // to align with the action title
+    marginBottom: '-4px',
   }),
 };
