@@ -6,7 +6,7 @@
  */
 
 import React from 'react';
-import { mountWithIntl } from '@kbn/test-jest-helpers';
+import { render, screen } from '@testing-library/react';
 import { XmattersSeverityOptions } from '../types';
 import XmattersParamsFields from './xmatters_params';
 
@@ -19,6 +19,7 @@ describe('XmattersParamsFields renders', () => {
   afterAll(() => {
     jest.useRealTimers();
   });
+
   test('all params fields is rendered', () => {
     const actionParams = {
       alertActionGroupName: 'Small t-shirt',
@@ -30,7 +31,7 @@ describe('XmattersParamsFields renders', () => {
       tags: 'test1, test2',
     };
 
-    const wrapper = mountWithIntl(
+    render(
       <XmattersParamsFields
         actionParams={actionParams}
         errors={{
@@ -51,22 +52,19 @@ describe('XmattersParamsFields renders', () => {
         ]}
       />
     );
-    expect(wrapper.find('[data-test-subj="severitySelect"]').length > 0).toBeTruthy();
-    expect(wrapper.find('[data-test-subj="tagsInput"]').length > 0).toBeTruthy();
-
-    expect(wrapper.find('[data-test-subj="severitySelect"]').first().prop('value')).toStrictEqual(
-      'high'
-    );
-    expect(wrapper.find('[data-test-subj="tagsInput"]').first().prop('value')).toStrictEqual(
-      'test1, test2'
-    );
+    const severitySelect = screen.getByTestId('severitySelect') as HTMLSelectElement;
+    const tagsInput = screen.getByTestId('tagsInput') as HTMLInputElement;
+    expect(severitySelect).toBeInTheDocument();
+    expect(tagsInput).toBeInTheDocument();
+    expect(severitySelect.value).toStrictEqual('high');
+    expect(tagsInput.value).toStrictEqual('test1, test2');
   });
 
   test('default params for testing', () => {
     const actionParams = {};
     const editAction = jest.fn();
 
-    mountWithIntl(
+    render(
       <XmattersParamsFields
         actionParams={actionParams}
         errors={{

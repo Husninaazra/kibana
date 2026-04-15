@@ -6,8 +6,10 @@
  */
 
 import React from 'react';
-import { mountWithIntl } from '@kbn/test-jest-helpers';
-import { EuiFilterButton, EuiSelectableListItem } from '@elastic/eui';
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { renderWithI18n } from '@kbn/test-jest-helpers';
+import { I18nProvider } from '@kbn/i18n-react';
 import { RuleStatusFilter } from './rule_status_filter';
 
 const onChangeMock = jest.fn();
@@ -18,47 +20,63 @@ describe('RuleStatusFilter', () => {
   });
 
   it('renders correctly', () => {
-    const wrapper = mountWithIntl(
+    const { container } = renderWithI18n(
       <RuleStatusFilter selectedStatuses={[]} onChange={onChangeMock} />
     );
 
-    expect(wrapper.find(EuiSelectableListItem).exists()).toBeFalsy();
-    expect(wrapper.find(EuiFilterButton).exists()).toBeTruthy();
+    // Popover not open — selectable list items not visible
+    expect(screen.queryByTestId('ruleStatusFilterSelect')).not.toBeInTheDocument();
+    // Filter button is rendered
+    expect(screen.getByTestId('ruleStatusFilterButton')).toBeInTheDocument();
 
-    expect(wrapper.find('.euiNotificationBadge').last().text()).toEqual('0');
+    // Badge shows 0 active filters
+    const badge = container.querySelector('.euiNotificationBadge');
+    expect(badge).toHaveTextContent('0');
   });
 
-  it('can open the popover correctly', () => {
-    const wrapper = mountWithIntl(
-      <RuleStatusFilter selectedStatuses={[]} onChange={onChangeMock} />
-    );
+  it('can open the popover correctly', async () => {
+    renderWithI18n(<RuleStatusFilter selectedStatuses={[]} onChange={onChangeMock} />);
 
-    expect(wrapper.find('[data-test-subj="ruleStateFilterSelect"]').exists()).toBeFalsy();
+    expect(screen.queryByTestId('ruleStatusFilterSelect')).not.toBeInTheDocument();
 
-    wrapper.find(EuiFilterButton).find('button').simulate('click');
+    await userEvent.click(screen.getByTestId('ruleStatusFilterButton'));
 
-    const statusItems = wrapper.find(EuiSelectableListItem);
+    // 3 options should now be visible
+    const selectContainer = screen.getByTestId('ruleStatusFilterSelect');
+    const statusItems = within(selectContainer).getAllByRole('option');
     expect(statusItems.length).toEqual(3);
   });
 
-  it('can select statuses', () => {
-    const wrapper = mountWithIntl(
+  it('can select statuses', async () => {
+    const { rerender } = renderWithI18n(
       <RuleStatusFilter selectedStatuses={[]} onChange={onChangeMock} />
     );
 
-    wrapper.find(EuiFilterButton).find('button').simulate('click');
+    await userEvent.click(screen.getByTestId('ruleStatusFilterButton'));
 
-    wrapper.find(EuiSelectableListItem).at(0).simulate('click');
+    // Click first option (enabled)
+    await userEvent.click(screen.getByTestId('ruleStatusFilterOption-enabled'), {
+      pointerEventsCheck: 0,
+    });
     expect(onChangeMock).toHaveBeenCalledWith(['enabled']);
 
-    wrapper.setProps({
-      selectedStatuses: ['enabled'],
-    });
+    // Re-render with updated props (simulates parent state update after selection)
+    rerender(
+      <I18nProvider>
+        <RuleStatusFilter selectedStatuses={['enabled']} onChange={onChangeMock} />
+      </I18nProvider>
+    );
 
-    wrapper.find(EuiSelectableListItem).at(0).simulate('click');
+    // Click first option again to deselect
+    await userEvent.click(screen.getByTestId('ruleStatusFilterOption-enabled'), {
+      pointerEventsCheck: 0,
+    });
     expect(onChangeMock).toHaveBeenCalledWith([]);
 
-    wrapper.find(EuiSelectableListItem).at(1).simulate('click');
+    // Click second option (disabled) — 'enabled' is still checked in DOM from last rerender
+    await userEvent.click(screen.getByTestId('ruleStatusFilterOption-disabled'), {
+      pointerEventsCheck: 0,
+    });
     expect(onChangeMock).toHaveBeenCalledWith(['enabled', 'disabled']);
   });
 });

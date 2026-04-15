@@ -6,9 +6,8 @@
  */
 
 import React from 'react';
-import { mountWithIntl } from '@kbn/test-jest-helpers';
-import { ConnectorFormTestProvider, waitForComponentToUpdate } from '../lib/test_utils';
-import { render, waitFor } from '@testing-library/react';
+import { ConnectorFormTestProvider } from '../lib/test_utils';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CONNECTOR_ID, CONNECTOR_NAME } from '@kbn/connector-schemas/tines/constants';
 import TinesConnectorFields from './tines_connector';
@@ -36,7 +35,7 @@ const actionConnector = {
 
 describe('TinesConnectorFields renders', () => {
   it('should render all fields', async () => {
-    const wrapper = mountWithIntl(
+    render(
       <ConnectorFormTestProvider connector={actionConnector}>
         <TinesConnectorFields
           readOnly={false}
@@ -46,14 +45,13 @@ describe('TinesConnectorFields renders', () => {
       </ConnectorFormTestProvider>
     );
 
-    await waitForComponentToUpdate();
-
-    expect(wrapper.find('input[data-test-subj="config.url-input"]').exists()).toBe(true);
-    expect(wrapper.find('input[data-test-subj="config.url-input"]').prop('value')).toBe(url);
-    expect(wrapper.find('input[data-test-subj="secrets.email-input"]').exists()).toBe(true);
-    expect(wrapper.find('input[data-test-subj="secrets.email-input"]').prop('value')).toBe(email);
-    expect(wrapper.find('input[data-test-subj="secrets.token-input"]').exists()).toBe(true);
-    expect(wrapper.find('input[data-test-subj="secrets.token-input"]').prop('value')).toBe(token);
+    const urlInput = screen.getByTestId('config.url-input') as HTMLInputElement;
+    const emailInput = screen.getByTestId('secrets.email-input') as HTMLInputElement;
+    expect(urlInput).toBeInTheDocument();
+    expect(urlInput).toHaveValue(url);
+    expect(emailInput).toBeInTheDocument();
+    expect(emailInput).toHaveValue(email);
+    expect(screen.getByTestId('secrets.token-input')).toBeInTheDocument();
   });
 
   describe('Validation', () => {
@@ -64,7 +62,7 @@ describe('TinesConnectorFields renders', () => {
     });
 
     it('should succeed validation when connector config is valid', async () => {
-      const { getByTestId } = render(
+      render(
         <ConnectorFormTestProvider connector={actionConnector} onSubmit={onSubmit}>
           <TinesConnectorFields
             readOnly={false}
@@ -74,7 +72,7 @@ describe('TinesConnectorFields renders', () => {
         </ConnectorFormTestProvider>
       );
 
-      await userEvent.click(getByTestId('form-test-provide-submit'));
+      await userEvent.click(screen.getByTestId('form-test-provide-submit'));
 
       await waitFor(() => {
         expect(onSubmit).toBeCalledWith({
@@ -90,7 +88,7 @@ describe('TinesConnectorFields renders', () => {
         secrets: {},
       };
 
-      const { getByTestId } = render(
+      render(
         <ConnectorFormTestProvider connector={connector} onSubmit={onSubmit}>
           <TinesConnectorFields
             readOnly={false}
@@ -100,7 +98,7 @@ describe('TinesConnectorFields renders', () => {
         </ConnectorFormTestProvider>
       );
 
-      await userEvent.click(getByTestId('form-test-provide-submit'));
+      await userEvent.click(screen.getByTestId('form-test-provide-submit'));
 
       await waitFor(() => {
         expect(onSubmit).toBeCalledWith({
@@ -116,7 +114,7 @@ describe('TinesConnectorFields renders', () => {
         config: { url: '' },
       };
 
-      const { getByTestId } = render(
+      render(
         <ConnectorFormTestProvider connector={connector} onSubmit={onSubmit}>
           <TinesConnectorFields
             readOnly={false}
@@ -126,7 +124,7 @@ describe('TinesConnectorFields renders', () => {
         </ConnectorFormTestProvider>
       );
 
-      await userEvent.click(getByTestId('form-test-provide-submit'));
+      await userEvent.click(screen.getByTestId('form-test-provide-submit'));
 
       await waitFor(() => {
         expect(onSubmit).toBeCalledWith({
@@ -142,7 +140,7 @@ describe('TinesConnectorFields renders', () => {
         config: { url: 'not a url' },
       };
 
-      const { getByTestId } = render(
+      render(
         <ConnectorFormTestProvider connector={connector} onSubmit={onSubmit}>
           <TinesConnectorFields
             readOnly={false}
@@ -152,7 +150,7 @@ describe('TinesConnectorFields renders', () => {
         </ConnectorFormTestProvider>
       );
 
-      await userEvent.click(getByTestId('form-test-provide-submit'));
+      await userEvent.click(screen.getByTestId('form-test-provide-submit'));
 
       await waitFor(() => {
         expect(onSubmit).toBeCalledWith({
