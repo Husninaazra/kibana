@@ -87,7 +87,8 @@
       "agentBuilder",
       "llmTasks",
       "cps",
-      "searchInferenceEndpoints"
+      "searchInferenceEndpoints",
+      "workflowsExtensions"
     ],
     "requiredBundles": [
       "esUiShared",
@@ -99,7 +100,8 @@
       "ml",
       "unifiedSearch",
       "esql",
-      "agentBuilder"
+      "agentBuilder",
+      "workflowsExtensions"
     ],
     "extraPublicDirs": [
       "common"
