@@ -46,17 +46,29 @@ apiTest.describe(
         expect(response.body.steps).toBeDefined();
         expect(Array.isArray(response.body.steps)).toBe(true);
 
-        for (const step of response.body.steps) {
-          const approvedStep = APPROVED_STEP_DEFINITIONS.find(({ id }) => id === step.id);
+        const approvedStepsMap = new Map(APPROVED_STEP_DEFINITIONS.map((def) => [def.id, def]));
+
+        // Registered ⊆ approved: every step returned by the server must be listed in the fixture
+        // with a matching handler hash (catches new or changed handlers not yet approved).
+        for (const registeredStep of response.body.steps) {
+          const approvedStep = approvedStepsMap.get(registeredStep.id);
 
           expect(approvedStep, {
-            message: `Step "${step.id}" is not in the approved list`,
+            message: `Step "${registeredStep.id}" is not in the approved list`,
           }).toBeDefined();
 
-          expect(step.handlerHash, {
-            message: `Step "${step.id}" has an invalid handler hash`,
+          expect(registeredStep.handlerHash, {
+            message: `Step "${registeredStep.id}" has an invalid handler hash`,
           }).toBe(approvedStep?.handlerHash);
         }
+
+        const registeredStepsSet = new Set(
+          response.body.steps.map((step: { id: string }) => step.id)
+        );
+        const staleSteps = APPROVED_STEP_DEFINITIONS.filter(
+          (approved) => !registeredStepsSet.has(approved.id)
+        );
+        expect(staleSteps).toStrictEqual([]);
       }
     );
   }
