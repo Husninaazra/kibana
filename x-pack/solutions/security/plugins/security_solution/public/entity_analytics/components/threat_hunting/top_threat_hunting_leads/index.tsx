@@ -5,25 +5,33 @@
  * 2.0.
  */
 
-import React from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
+import useResizeObserver from 'use-resize-observer/polyfilled';
 import {
-  EuiBadge,
+  EuiAccordion,
   EuiButton,
   EuiButtonEmpty,
+  EuiButtonIcon,
   EuiEmptyPrompt,
   EuiFlexGroup,
   EuiFlexItem,
+  EuiIcon,
   EuiLoadingSpinner,
   EuiPanel,
+  EuiPopover,
   EuiSwitch,
+  EuiText,
   EuiTitle,
-  EuiToolTip,
 } from '@elastic/eui';
+import { css } from '@emotion/react';
+import { AiButton } from '@kbn/shared-ux-ai-components';
 import type { HuntingLead } from './types';
 import { LeadCard } from './lead_card';
 import * as i18n from './translations';
 
 const MAX_VISIBLE_CARDS = 5;
+const MIN_CARD_WIDTH = 200;
+const CARD_GAP = 8;
 
 interface TopThreatHuntingLeadsProps {
   leads: HuntingLead[];
@@ -31,13 +39,14 @@ interface TopThreatHuntingLeadsProps {
   isLoading: boolean;
   isGenerating: boolean;
   hasGenerated?: boolean;
+  lastRunTimestamp?: string | null;
+  isScheduled: boolean;
+  onToggleSchedule: (enabled: boolean) => void;
   onSeeAll: () => void;
   onLeadClick: (lead: HuntingLead) => void;
   onHuntInChat: () => void;
   onLeadInfoClick?: (lead: HuntingLead) => void;
   onGenerate: () => void;
-  isScheduled?: boolean;
-  onToggleSchedule?: (enabled: boolean) => void;
 }
 
 export const TopThreatHuntingLeads: React.FC<TopThreatHuntingLeadsProps> = ({
@@ -46,118 +55,208 @@ export const TopThreatHuntingLeads: React.FC<TopThreatHuntingLeadsProps> = ({
   isLoading,
   isGenerating,
   hasGenerated,
+  lastRunTimestamp,
+  isScheduled,
+  onToggleSchedule,
   onSeeAll,
   onLeadClick,
   onHuntInChat,
   onLeadInfoClick,
   onGenerate,
-  isScheduled,
-  onToggleSchedule,
 }) => {
-  return (
-    <EuiPanel hasBorder data-test-subj="topThreatHuntingLeads">
-      <EuiFlexGroup alignItems="center" gutterSize="m" responsive={false}>
-        <EuiFlexItem grow={false}>
-          <EuiFlexGroup alignItems="center" gutterSize="s" responsive={false}>
-            <EuiFlexItem grow={false}>
-              <EuiTitle size="xs">
-                <h3>{i18n.TOP_HUNTING_LEADS_TITLE}</h3>
-              </EuiTitle>
-            </EuiFlexItem>
-            {totalCount > 0 && (
-              <EuiFlexItem grow={false}>
-                <EuiBadge color="hollow">{totalCount}</EuiBadge>
-              </EuiFlexItem>
-            )}
-          </EuiFlexGroup>
-        </EuiFlexItem>
-        <EuiFlexItem />
-        <EuiFlexItem grow={false}>
-          <EuiFlexGroup gutterSize="s" responsive={false} alignItems="center">
-            {onToggleSchedule && (
-              <EuiFlexItem grow={false}>
-                <EuiToolTip content={i18n.SCHEDULE_TOOLTIP}>
-                  <EuiSwitch
-                    label={i18n.AUTO_REFRESH}
-                    checked={!!isScheduled}
-                    onChange={(e) => onToggleSchedule(e.target.checked)}
-                    compressed
-                    data-test-subj="leadScheduleToggle"
-                  />
-                </EuiToolTip>
-              </EuiFlexItem>
-            )}
-            <EuiFlexItem grow={false}>
-              <EuiButton
-                size="s"
-                iconType="sparkles"
-                isLoading={isGenerating}
-                onClick={onGenerate}
-                data-test-subj="generateLeadsButton"
-              >
-                {isGenerating ? i18n.GENERATING_LEADS : i18n.GENERATE_LEADS}
-              </EuiButton>
-            </EuiFlexItem>
-            {leads.length > 0 && (
-              <>
-                <EuiFlexItem grow={false}>
-                  <EuiButtonEmpty
-                    size="s"
-                    iconType="discuss"
-                    onClick={onHuntInChat}
-                    data-test-subj="huntInChatButton"
-                  >
-                    {i18n.HUNT_IN_CHAT}
-                  </EuiButtonEmpty>
-                </EuiFlexItem>
-                <EuiFlexItem grow={false}>
-                  <EuiButtonEmpty
-                    size="s"
-                    iconType="list"
-                    onClick={onSeeAll}
-                    data-test-subj="seeAllLeadsButton"
-                  >
-                    {i18n.SEE_ALL_LEADS}
-                  </EuiButtonEmpty>
-                </EuiFlexItem>
-              </>
-            )}
-          </EuiFlexGroup>
-        </EuiFlexItem>
-      </EuiFlexGroup>
+  const [isOptionsOpen, setIsOptionsOpen] = useState(false);
+  const toggleOptions = useCallback(() => setIsOptionsOpen((prev) => !prev), []);
+  const closeOptions = useCallback(() => setIsOptionsOpen(false), []);
 
-      {isLoading || isGenerating ? (
-        <EuiFlexGroup
-          direction="column"
-          justifyContent="center"
-          alignItems="center"
-          style={{ minHeight: 120 }}
-        >
-          <EuiFlexItem grow={false}>
-            <EuiLoadingSpinner size="l" data-test-subj="leadsLoadingSpinner" />
-          </EuiFlexItem>
-          {isGenerating && (
+  const { ref: cardsRef, width: cardsWidth = 0 } = useResizeObserver<HTMLDivElement>();
+  const visibleCards = useMemo(() => {
+    if (!cardsWidth) return MAX_VISIBLE_CARDS;
+    const count = Math.floor((cardsWidth + CARD_GAP) / (MIN_CARD_WIDTH + CARD_GAP));
+    return Math.max(1, Math.min(count, MAX_VISIBLE_CARDS));
+  }, [cardsWidth]);
+
+  const buttonContent = (
+    <EuiFlexGroup
+      alignItems="center"
+      gutterSize="s"
+      responsive={false}
+      css={css`
+        white-space: nowrap;
+      `}
+    >
+      <EuiFlexItem grow={false}>
+        <EuiTitle size="xs">
+          <h3>{i18n.TOP_THREAT_HUNTING_LEADS_TITLE}</h3>
+        </EuiTitle>
+      </EuiFlexItem>
+      <EuiFlexItem grow={false}>
+        <EuiIcon type="flask" aria-hidden={true} />
+      </EuiFlexItem>
+    </EuiFlexGroup>
+  );
+
+  const extraAction = (
+    <EuiFlexGroup gutterSize="s" responsive={false} alignItems="center">
+      {leads.length > 0 ? (
+        <>
+          {lastRunTimestamp && (
             <EuiFlexItem grow={false}>
-              <p>{i18n.GENERATING_LEADS_DESCRIPTION}</p>
+              <EuiText
+                size="xs"
+                color="subdued"
+                data-test-subj="leadsGeneratedTimestamp"
+                css={css`
+                  white-space: nowrap;
+                `}
+              >
+                {i18n.getGeneratedOnLabel(lastRunTimestamp)}
+              </EuiText>
             </EuiFlexItem>
           )}
-        </EuiFlexGroup>
-      ) : leads.length === 0 ? (
-        <EuiEmptyPrompt
-          iconType={hasGenerated ? 'inspect' : 'searchProfilerApp'}
-          title={<h3>{hasGenerated ? i18n.NO_DATA_TITLE : i18n.NO_LEADS_TITLE}</h3>}
-          body={<p>{hasGenerated ? i18n.NO_DATA_DESCRIPTION : i18n.NO_LEADS_DESCRIPTION}</p>}
-          data-test-subj="leadsEmptyPrompt"
-        />
+          <EuiFlexItem grow={false}>
+            <EuiButtonEmpty
+              size="s"
+              iconType="refresh"
+              isLoading={isGenerating}
+              onClick={onGenerate}
+              data-test-subj="refreshLeadsButton"
+            >
+              {i18n.REGENERATE}
+            </EuiButtonEmpty>
+          </EuiFlexItem>
+        </>
       ) : (
-        <EuiFlexGroup gutterSize="m" wrap responsive style={{ marginTop: 12 }}>
-          {leads.slice(0, MAX_VISIBLE_CARDS).map((lead) => (
-            <EuiFlexItem key={lead.id} grow={1}>
-              <LeadCard lead={lead} onClick={onLeadClick} onInfoClick={onLeadInfoClick} />
-            </EuiFlexItem>
-          ))}
-        </EuiFlexGroup>
+        <EuiFlexItem grow={false}>
+          <EuiButton
+            size="s"
+            iconType="sparkles"
+            isLoading={isGenerating}
+            onClick={onGenerate}
+            data-test-subj="generateLeadsButton"
+          >
+            {isGenerating ? i18n.GENERATING_LEADS : i18n.GENERATE_LEADS}
+          </EuiButton>
+        </EuiFlexItem>
       )}
+      {leads.length > 0 && (
+        <>
+          <EuiFlexItem grow={false}>
+            <EuiButtonEmpty
+              size="s"
+              iconType="list"
+              onClick={onSeeAll}
+              data-test-subj="seeAllLeadsButton"
+            >
+              {i18n.getSeeAllLeadsLabel(totalCount)}
+            </EuiButtonEmpty>
+          </EuiFlexItem>
+          <EuiFlexItem grow={false}>
+            <AiButton
+              size="s"
+              iconType="productAgent"
+              onClick={onHuntInChat}
+              data-test-subj="huntInChatButton"
+            >
+              {i18n.HUNT_WITH_AI}
+            </AiButton>
+          </EuiFlexItem>
+        </>
+      )}
+      <EuiFlexItem grow={false}>
+        <EuiPopover
+          isOpen={isOptionsOpen}
+          closePopover={closeOptions}
+          ownFocus={false}
+          anchorPosition="downRight"
+          panelPaddingSize="m"
+          aria-label={i18n.OPTIONS}
+          button={
+            <EuiButtonIcon
+              iconType="boxesVertical"
+              aria-label={i18n.OPTIONS}
+              onClick={toggleOptions}
+              data-test-subj="leadsOptionsButton"
+            />
+          }
+        >
+          <EuiSwitch
+            label={i18n.AUTO_GENERATE_LABEL}
+            checked={isScheduled}
+            onChange={(e) => onToggleSchedule(e.target.checked)}
+            data-test-subj="autoGenerateSwitch"
+          />
+        </EuiPopover>
+      </EuiFlexItem>
+    </EuiFlexGroup>
+  );
+
+  return (
+    <EuiPanel
+      hasBorder
+      data-test-subj="topThreatHuntingLeads"
+      color="subdued"
+      css={css`
+        container-type: inline-size;
+      `}
+    >
+      <EuiAccordion
+        id="huntingLeadsAccordion"
+        buttonContent={buttonContent}
+        extraAction={extraAction}
+        initialIsOpen
+        paddingSize="m"
+        css={css`
+          @container (max-width: 920px) {
+            .euiAccordion__triggerWrapper {
+              flex-wrap: wrap;
+              row-gap: 8px;
+            }
+            .euiAccordion__button {
+              flex: 0 1 auto;
+            }
+          }
+        `}
+      >
+        {isLoading || isGenerating ? (
+          <EuiFlexGroup
+            direction="column"
+            justifyContent="center"
+            alignItems="center"
+            style={{ minHeight: 120 }}
+          >
+            <EuiFlexItem grow={false}>
+              <EuiLoadingSpinner size="l" data-test-subj="leadsLoadingSpinner" />
+            </EuiFlexItem>
+            {isGenerating && (
+              <EuiFlexItem grow={false}>
+                <p>{i18n.GENERATING_LEADS_DESCRIPTION}</p>
+              </EuiFlexItem>
+            )}
+          </EuiFlexGroup>
+        ) : leads.length === 0 ? (
+          <EuiEmptyPrompt
+            iconType={hasGenerated ? 'inspect' : 'searchProfilerApp'}
+            title={<h3>{hasGenerated ? i18n.NO_DATA_TITLE : i18n.NO_LEADS_TITLE}</h3>}
+            body={<p>{hasGenerated ? i18n.NO_DATA_DESCRIPTION : i18n.NO_LEADS_DESCRIPTION}</p>}
+            data-test-subj="leadsEmptyPrompt"
+          />
+        ) : (
+          <div ref={cardsRef}>
+            <EuiFlexGroup gutterSize="m" responsive={false} wrap={false}>
+              {leads.slice(0, visibleCards).map((lead) => (
+                <EuiFlexItem
+                  key={lead.id}
+                  css={css`
+                    min-width: 0;
+                  `}
+                >
+                  <LeadCard lead={lead} onClick={onLeadClick} onInfoClick={onLeadInfoClick} />
+                </EuiFlexItem>
+              ))}
+            </EuiFlexGroup>
+          </div>
+        )}
+      </EuiAccordion>
     </EuiPanel>
   );
 };
