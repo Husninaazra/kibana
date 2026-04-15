@@ -37,7 +37,8 @@ export type {
   LensBaseLayer,
   LensXYConfigBase,
   LensBreakdownConfig,
+  LensYBoundsConfig,
 } from './types';
 
-export { lensApiStateSchema } from './schema';
-export type { LensApiState as LensApiSchemaType } from './schema';
+export { lensApiConfigSchema, extendLensApiConfigSchema } from './schema';
+export type { LensApiConfig } from './schema';
