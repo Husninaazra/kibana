@@ -18,6 +18,9 @@ export const AGENT_BUILDER_BUILTIN_TOOLS = [
   // Streams / Significant Events
   ...Object.values(platformStreamsSigEventsTools),
 
+  // Fleet
+  `${internalNamespaces.fleet}.list_installed_integrations`,
+
   // Observability
   `${internalNamespaces.observability}.get_anomaly_detection_jobs`,
   `${internalNamespaces.observability}.run_log_rate_analysis`,
@@ -44,6 +47,8 @@ export const AGENT_BUILDER_BUILTIN_TOOLS = [
   `${internalNamespaces.security}.alerts`,
   `${internalNamespaces.security}.get_entity`,
   `${internalNamespaces.security}.search_entities`,
+  `${internalNamespaces.security}.find_prebuilt_rules`,
+  `${internalNamespaces.security}.install_prebuilt_rules`,
 
   // Streams
   `${internalNamespaces.streams}.list_streams`,
@@ -119,6 +124,7 @@ export const AGENT_BUILDER_BUILTIN_SKILLS = [
   'alert-analysis',
   'detection-rule-edit',
   'threat-hunting',
+  'threat-coverage-initialization',
 
   // O11Y
   'observability.rca',
